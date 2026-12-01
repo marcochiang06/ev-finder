@@ -164,10 +164,10 @@ def test_corners_and_btts():
                 max_sharp_age=None)
     bets = find_bets([_corner_event()], **args)
     keys = {(b.market, b.selection, b.point) for b in bets}
-    assert ("alternate_totals_corners", "Over", 9.5) in keys
+    assert ("totals_corners", "Over", 9.5) in keys
     assert ("btts", "Yes", None) in keys
     # 10.5 is an alt line, skipped on main-lines mode, found with all lines
-    assert ("alternate_totals_corners", "Over", 10.5) not in keys
+    assert ("totals_corners", "Over", 10.5) not in keys
     bets = find_bets([_corner_event()], main_only=False, **args)
     assert any(b.point == 10.5 for b in bets)
 
@@ -181,3 +181,40 @@ def test_add_event_markets_merges(monkeypatch):
     ev_finder.add_event_markets([ev], ["btts"], ["pinnacle", "paddypower"], "k")
     books = {b["key"]: [m["key"] for m in b["markets"]] for b in ev["bookmakers"]}
     assert books == {"pinnacle": ["h2h", "btts"], "paddypower": ["btts"]}
+
+
+def test_paddy_alt_totals_vs_pinnacle_main_totals_and_double_chance():
+    from ev_finder import find_bets
+    ev = {"id": "x2", "sport_key": "soccer_epl", "commence_time": "2030-12-02T20:00:00Z",
+          "home_team": "Chelsea", "away_team": "Fulham", "bookmakers": [
+        {"key": "pinnacle", "markets": [
+            {"key": "h2h", "outcomes": [{"name": "Chelsea", "price": 1.80}, {"name": "Draw", "price": 3.80},
+                                        {"name": "Fulham", "price": 4.60}]},
+            {"key": "totals", "outcomes": [{"name": "Over", "price": 1.93, "point": 2.5},
+                                           {"name": "Under", "price": 1.97, "point": 2.5}]},
+            {"key": "alternate_totals", "outcomes": [{"name": "Over", "price": 1.40, "point": 1.5},
+                                                     {"name": "Under", "price": 2.95, "point": 1.5}]},
+            {"key": "double_chance", "outcomes": [{"name": "Chelsea or Draw", "price": 1.25}]}]},
+        {"key": "paddypower", "markets": [
+            {"key": "alternate_totals", "outcomes": [{"name": "Over", "price": 2.05, "point": 2.5},
+                                                     {"name": "Over", "price": 1.50, "point": 1.5}]},
+            {"key": "double_chance", "outcomes": [{"name": "Chelsea or Draw", "price": 1.42},
+                                                  {"name": "Draw or Fulham", "price": 1.80},
+                                                  {"name": "Chelsea or Fulham", "price": 1.25}]}]},
+    ]}
+    args = dict(sharp="pinnacle", soft_books=["paddypower"], method="multiplicative", min_ev=-100,
+                kelly_fraction=0.25, bankroll=1000, max_kelly=2.0, min_odds=1.0, max_odds=100,
+                max_sharp_age=None)
+    bets = {(b.market, b.selection, b.point): b for b in find_bets([ev], **args)}
+    # PP alternate_totals 2.5 matched to Pinnacle's main totals line; 1.5 skipped (not main)
+    assert ("totals", "Over", 2.5) in bets and ("totals", "Over", 1.5) not in bets
+    over = bets[("totals", "Over", 2.5)]
+    assert abs(over.fair_prob - (1 / 1.93) / (1 / 1.93 + 1 / 1.97)) < 1e-4
+    # double chance = sum of two devigged 1X2 probabilities
+    q = [1 / 1.80, 1 / 3.80, 1 / 4.60]
+    p = [x / sum(q) for x in q]
+    assert abs(bets[("double_chance", "Chelsea or Draw", None)].fair_prob - (p[0] + p[1])) < 1e-4
+    assert abs(bets[("double_chance", "Draw or Fulham", None)].fair_prob - (p[1] + p[2])) < 1e-4
+    # with all lines, the 1.5 line is matched to Pinnacle's alternate 1.5
+    bets = {(b.market, b.selection, b.point) for b in find_bets([ev], main_only=False, **args)}
+    assert ("totals", "Over", 1.5) in bets

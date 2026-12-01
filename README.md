@@ -31,7 +31,7 @@ No dependencies beyond Python 3.10+ (pytest only for the tests).
     python ev_finder.py --devig worst --max-sharp-age 10    # conservative mode
     ./run.sh --sports football --day tomorrow --bankroll 1000  # top football leagues, tomorrow (UK time)
     ./run.sh --sports football --day tomorrow --list-markets   # which markets each bookie has (1 credit/game, 3 games)
-    ./run.sh --sports football --day tomorrow --extra-markets  # + draw no bet, BTTS, corners, cards (per game)
+    ./run.sh --sports football --day tomorrow --extra-markets  # + goals totals, corners, BTTS, double chance (per game)
 
 Key options: `--books`, `--markets` (h2h,spreads,totals), `--devig`
 (multiplicative | additive | power | shin | worst), `--min-ev`, `--bankroll`,
@@ -76,6 +76,15 @@ Each account gets a heat score from 0 to 100, which sets its status: GREEN, AMBE
 `ev_finder.py` reads `bets.csv` automatically, shows each account's status, lists
 bets at cooler accounts first, and can hide RED accounts with `--hide-red`.
 The thresholds at the top of `betlog.py` are rough guesses to tune.
+
+## Football markets (`--extra-markets`)
+Uses the markets both Pinnacle and Paddy Power carry: 1X2, goals over/under, corners
+over/under, both teams to score and double chance. Correct score and first-half markets are skipped.
+- Paddy Power lists goal totals only as `alternate_totals`. They're matched to
+  Pinnacle's main totals line at the same number (Over 2.5 vs Over 2.5).
+- Double chance is priced from Pinnacle's devigged 1X2 (e.g. Home or Draw = P(home) + P(draw)),
+  because its three outcomes overlap and can't be devigged directly.
+- Cost: about 1 credit per league for 1X2, plus about 5 credits per game.
 
 ## How it works
 - For each event, every Pinnacle market is grouped into complete markets

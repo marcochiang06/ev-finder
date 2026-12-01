@@ -94,8 +94,10 @@ def in_window(ev: dict, window: tuple[datetime, datetime] | None) -> bool:
 
 # Football markets beyond the main three, fetched per game. Only ones that are
 # a complete set of outcomes (so they can be devigged) belong here.
-EXTRA_FOOTBALL = ["draw_no_bet", "btts", "alternate_totals_corners", "alternate_totals_cards"]
-NOT_DEVIGGABLE = {"double_chance"}  # outcomes overlap, so they never sum to 100%
+# Chosen from what Pinnacle AND Paddy Power both carry (checked 2026-12-01). Paddy Power
+# has no plain "totals", only "alternate_totals"; Pinnacle's "totals" gives the main line.
+EXTRA_FOOTBALL = ["totals", "alternate_totals", "alternate_totals_corners", "btts", "double_chance"]
+NOT_DEVIGGABLE = {"double_chance"}  # outcomes overlap; priced from the devigged 1X2 instead
 
 
 def _api_get(path: str, params: dict) -> object | None:
@@ -268,6 +270,12 @@ def _line_key(market: str, outcome: dict, home: str) -> float | None:
     return pt if outcome["name"] == home else -pt  # spreads / handicaps
 
 
+def family(market_key: str) -> str:
+    """alternate_totals -> totals, alternate_totals_corners -> totals_corners, h2h_3_way -> h2h."""
+    k = market_key.removeprefix("alternate_")
+    return "h2h" if k == "h2h_3_way" else k
+
+
 def _group(market: dict, home: str) -> dict:
     groups: dict = {}
     for o in market["outcomes"]:
@@ -310,70 +318,99 @@ def find_bets(
         if start and start < now:
             continue  # skip live/started games: pre-match Pinnacle lines only
 
-        for sm in books[sharp]["markets"]:
-            mkey = sm["key"]
-            sharp_ts = _parse_ts(sm.get("last_update") or books[sharp].get("last_update"))
+        # Pinnacle markets merged by family: "alternate_totals" and "totals" are the same
+        # bet type (goals over/under), just more lines. Main market prices win on duplicates.
+        fams: dict[str, dict] = {}
+        for sm in sorted(books[sharp]["markets"], key=lambda m: m["key"].startswith("alternate_")):
+            f = family(sm["key"])
+            slot = fams.setdefault(f, {"outcomes": {}, "ts": sm.get("last_update")})
+            for o in sm["outcomes"]:
+                slot["outcomes"].setdefault((o["name"], o.get("point")), o)
+
+        fair: dict[str, dict] = {}  # family -> {(name, point): (fair_prob, pinnacle_price)}
+        ages: dict[str, float | None] = {}
+        for f, slot in fams.items():
+            if f in NOT_DEVIGGABLE:
+                continue
+            sharp_ts = _parse_ts(slot["ts"] or books[sharp].get("last_update"))
             age = (now - sharp_ts).total_seconds() / 60 if sharp_ts else None
             if max_sharp_age is not None and age is not None and age > max_sharp_age:
                 continue
-
-            # fair probability for every (selection, point) Pinnacle prices
-            fair: dict = {}
-            grouped = _group(sm, home)
+            ages[f] = age
+            grouped = _group({"key": f, "outcomes": list(slot["outcomes"].values())}, home)
             has_lines = any(k is not None for k in grouped)
             groups = list(grouped.values())
             if main_only and has_lines:
                 # main line = the Pinnacle line whose two prices are closest together
                 pairs = [g for g in groups if len(g) == 2]
                 groups = [min(pairs, key=lambda g: abs(g[0]["price"] - g[1]["price"]))] if pairs else []
+            fair[f] = {}
             for outs in groups:
                 if len(outs) < 2 or (has_lines and len(outs) != 2):
                     continue
                 probs = fair_probs([o["price"] for o in outs], method)
                 for o, p in zip(outs, probs):
-                    fair[(o["name"], o.get("point"))] = (p, o["price"])
+                    fair[f][(o["name"], o.get("point"))] = (p, o["price"])
 
+        # Double chance: built from the devigged 1X2, since its outcomes overlap.
+        # Needs only Pinnacle's 1X2, so it works even if Pinnacle has no double chance.
+        if len(fair.get("h2h", {})) == 3:
+            h2h = {n: p for (n, _), (p, _) in fair["h2h"].items()}
+            pin_dc = {n: o["price"] for (n, _), o in fams.get("double_chance", {"outcomes": {}})["outcomes"].items()}
+            dc = {}
             for bk in soft_books:
-                if bk not in books:
-                    continue
-                for m in books[bk]["markets"]:
-                    if m["key"] != mkey:
+                for m in books.get(bk, {}).get("markets", []):
+                    if m["key"] != "double_chance":
                         continue
                     for o in m["outcomes"]:
-                        k = (o["name"], o.get("point"))
-                        if k not in fair:
-                            continue  # line not offered at Pinnacle (e.g. alt handicap)
-                        p, sharp_price = fair[k]
-                        price = o["price"]
-                        if not (min_odds <= price <= max_odds):
-                            continue
-                        ev_pct = (p * price - 1) * 100
-                        if ev_pct < min_ev:
-                            continue
-                        if max_ev is not None and ev_pct > max_ev:
-                            continue  # huge edges look like errors/stale lines; voids and flags
+                        parts = [x.strip() for x in o["name"].replace("/", " or ").split(" or ")]
+                        if len(parts) == 2 and parts[0] != parts[1] and all(x in h2h for x in parts):
+                            dc[(o["name"], None)] = (h2h[parts[0]] + h2h[parts[1]], pin_dc.get(o["name"], 0.0))
+            fair["double_chance"], ages["double_chance"] = dc, ages.get("h2h")
 
-                        full_kelly = (p * price - 1) / (price - 1)
-                        kelly = min(full_kelly * kelly_fraction, max_kelly / 100)
-                        bets.append(
-                            Bet(
-                                sport=ev.get("sport_key", ""),
-                                commence=ev.get("commence_time", ""),
-                                event=name,
-                                market=mkey,
-                                selection=o["name"],
-                                point=o.get("point"),
-                                book=bk,
-                                odds=price,
-                                sharp_odds=sharp_price,
-                                fair_prob=round(p, 4),
-                                fair_odds=round(1 / p, 3),
-                                ev_pct=round(ev_pct, 2),
-                                kelly_pct=round(kelly * 100, 2),
-                                stake=_round_stake(kelly * bankroll, round_to),
-                                sharp_age_min=round(age, 1) if age is not None else None,
-                            )
+        for bk in soft_books:
+            if bk not in books:
+                continue
+            for m in books[bk]["markets"]:
+                f = family(m["key"])
+                if f not in fair:
+                    continue
+                age = ages.get(f)
+                for o in m["outcomes"]:
+                    k = (o["name"], o.get("point"))
+                    if k not in fair[f]:
+                        continue  # line not priced (or not main) at Pinnacle
+                    p, sharp_price = fair[f][k]
+                    price = o["price"]
+                    if not (min_odds <= price <= max_odds):
+                        continue
+                    ev_pct = (p * price - 1) * 100
+                    if ev_pct < min_ev:
+                        continue
+                    if max_ev is not None and ev_pct > max_ev:
+                        continue  # huge edges look like errors/stale lines; voids and flags
+
+                    full_kelly = (p * price - 1) / (price - 1)
+                    kelly = min(full_kelly * kelly_fraction, max_kelly / 100)
+                    bets.append(
+                        Bet(
+                            sport=ev.get("sport_key", ""),
+                            commence=ev.get("commence_time", ""),
+                            event=name,
+                            market=f,
+                            selection=o["name"],
+                            point=o.get("point"),
+                            book=bk,
+                            odds=price,
+                            sharp_odds=sharp_price,
+                            fair_prob=round(p, 4),
+                            fair_odds=round(1 / p, 3),
+                            ev_pct=round(ev_pct, 2),
+                            kelly_pct=round(kelly * 100, 2),
+                            stake=_round_stake(kelly * bankroll, round_to),
+                            sharp_age_min=round(age, 1) if age is not None else None,
                         )
+                    )
     bets.sort(key=lambda b: b.ev_pct, reverse=True)
     return bets
 
@@ -634,7 +671,9 @@ def main(argv: list[str] | None = None) -> None:
                     help="only games starting today/tomorrow (UK time)")
     ap.add_argument("--sports", default="upcoming",
                     help="comma list of Odds API sport keys, 'football' (top leagues), or 'upcoming' (default)")
-    ap.add_argument("--markets", default="h2h,spreads,totals")
+    ap.add_argument("--markets", default=None,
+                    help="markets in the main (cheap, per-league) request. Default h2h,spreads,totals, "
+                         "or just h2h when --extra-markets is used")
     ap.add_argument("--sharp", default="pinnacle")
     # The Odds API has no bet365 key for UK/EU (only bet365_au, AFL/NRL, paid).
     # Default = 9 UK soft books, so Pinnacle + 9 = 10 books = 1 region of quota.
@@ -673,6 +712,8 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
 
     soft = [b.strip() for b in a.books.split(",") if b.strip()]
+    if a.markets is None:
+        a.markets = "h2h" if a.extra_markets else "h2h,spreads,totals"
     markets = [m.strip() for m in a.markets.split(",") if m.strip()]
 
     window = day_window(a.day) if a.day else None
@@ -687,7 +728,7 @@ def main(argv: list[str] | None = None) -> None:
         if a.list_markets:
             list_event_markets(events, [a.sharp] + soft, key)
             return
-        extra = [m.strip() for m in a.extra_markets.split(",") if m.strip() and m.strip() not in NOT_DEVIGGABLE]
+        extra = [m.strip() for m in a.extra_markets.split(",") if m.strip()]
         if extra:
             add_event_markets(events, extra, [a.sharp] + soft, key)
         if a.save_raw:
