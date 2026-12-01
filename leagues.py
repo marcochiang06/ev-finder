@@ -1,7 +1,8 @@
 """Which football competitions to scan.
 
 LEAGUES in .env (or --leagues) picks a set: top5 (the default: top 5 leagues, Champions
-League, Europa League, Championship, Eredivisie), top10 or all. Domestic cups are not included. You can also list
+League, Europa League, Championship, Eredivisie), top10 or all. Domestic cups for England,
+Italy, Germany and Spain are included too. You can also list
 your own names, comma separated, e.g. LEAGUES=top5,eredivisie,scottish premiership.
 
 Names are matched on the competition name the odds feed gives (sport_title), and on
@@ -107,6 +108,33 @@ BELGIAN = _clubs("anderlecht", "club brugge", "brugge", "genk", "gent", "standar
                  "mechelen", "westerlo", "cercle brugge", "oh leuven", "leuven", "sint truiden",
                  "stvv", "dender", "kortrijk", "beerschot", "la louviere")
 
+SPANISH = _clubs("real madrid", "barcelona", "fc barcelona", "atletico madrid", "atletico de madrid", "atl madrid",
+                 "athletic bilbao", "athletic club", "real sociedad", "real betis", "betis", "sevilla", "villarreal",
+                 "valencia", "celta vigo", "celta", "osasuna", "getafe", "girona", "mallorca", "rayo vallecano",
+                 "alaves", "deportivo alaves", "espanyol", "levante", "elche", "real oviedo", "oviedo", "las palmas",
+                 "leganes", "valladolid", "real valladolid", "cadiz", "granada", "almeria", "racing santander",
+                 "deportivo la coruna", "sporting gijon", "real zaragoza", "zaragoza", "eibar", "malaga", "huesca",
+                 "tenerife", "burgos", "albacete", "cordoba", "mirandes", "castellon", "eldense", "cartagena")
+DUTCH = _clubs("ajax", "psv", "psv eindhoven", "feyenoord", "az alkmaar", "az", "twente", "fc twente", "utrecht",
+               "fc utrecht", "sparta rotterdam", "nec", "nec nijmegen", "go ahead eagles", "heerenveen",
+               "sc heerenveen", "groningen", "fc groningen", "fortuna sittard", "heracles", "pec zwolle", "zwolle",
+               "nac breda", "willem ii", "rkc waalwijk", "almere city", "excelsior", "telstar", "volendam",
+               "fc volendam", "vitesse", "cambuur", "de graafschap", "roda jc")
+
+# Countries in the default set: a game counts when BOTH teams are clubs from the same one of
+# these, whatever name the feed gives the competition (OddsRelay venues name them differently).
+TOP_COUNTRIES = {"england": None, "spain": SPANISH, "italy": None, "germany": None, "france": None,
+                 "netherlands": DUTCH}
+
+# Domestic cups: one team (at least) must be a club from that country; the other can be lower league.
+CUPS = {
+    "coppa italia": "italy", "italian cup": "italy", "italy cup": "italy",
+    "dfb pokal": "germany", "german cup": "germany", "germany cup": "germany", "pokal": "germany",
+    "fa cup": "england", "efl cup": "england", "carabao cup": "england", "league cup": "england",
+    "english cup": "england",
+    "copa del rey": "spain", "spanish cup": "spain", "spain cup": "spain",
+}
+
 # plain name -> (the set it belongs to, the clubs both teams must match)
 AMBIGUOUS = {
     "premier league": ("top5", ENGLISH),
@@ -120,6 +148,20 @@ AMBIGUOUS = {
 }
 
 
+LOWER = re.compile(r"\b(league one|league two|league 1|league 2|national league|serie b|serie c|"
+                   r"2 bundesliga|bundesliga 2|3 liga|segunda|laliga 2|la liga 2|laliga hypermotion|"
+                   r"ligue 2|national|eerste divisie|keuken kampioen|primera federacion|regionalliga)\b")
+
+FOREIGN = re.compile(r"\b(russia\w*|israel\w*|scot\w*|wales|welsh|irish|ireland|northern|usa|mls|"
+                     r"brazil\w*|argentin\w*|mexic\w*|portug\w*|belgi\w*|austria\w*|swiss|switzerland|"
+                     r"turk\w*|greek|greece|danish|denmark|swed\w*|norw\w*|polish|poland|czech|croatia\w*|"
+                     r"serbia\w*|ukrain\w*|roman\w*|bulgaria\w*|hungar\w*|japan\w*|chin\w*|korea\w*|"
+                     r"austral\w*|saudi|egypt\w*|alger\w*|morocc\w*|tunisia\w*|south africa\w*|india\w*|"
+                     r"caf|afc|concacaf|conmebol|copa libertadores|libertadores|sudamericana|asia\w*|africa\w*)\b")
+
+TOP_COUNTRIES.update(england=ENGLISH, italy=ITALIAN, germany=GERMAN, france=FRENCH)
+
+
 def keep(event: dict, names: set[str] | None) -> bool:
     title, comp = norm(event.get("sport_title")), norm(event.get("competition_key"))
     teams = norm(f"{event.get('home_team', '')} {event.get('away_team', '')}")
@@ -131,4 +173,22 @@ def keep(event: dict, names: set[str] | None) -> bool:
         if plain in (title, comp) and (f"@{group}" in names or plain in names):
             home, away = norm(event.get("home_team")), norm(event.get("away_team"))
             return bool(clubs.search(home) and clubs.search(away))
-    return title in names or comp in names
+    if title in names or comp in names:
+        return True
+    if "@top5" not in names:
+        return False
+    home, away = norm(event.get("home_team")), norm(event.get("away_team"))
+    both = f"{title} {comp}"
+    for cup, country in CUPS.items():
+        if re.search(rf"\b{cup}\b", both):
+            if country == "england" and re.search(r"\b(scotland|scottish|wales|welsh|irish|northern)\b", both):
+                return False
+            clubs = TOP_COUNTRIES[country]
+            return bool(clubs.search(home) or clubs.search(away))
+    if FOREIGN.search(both):
+        return False  # a competition named after another country or region
+    if LOWER.search(both):
+        return False  # lower divisions stay out
+    if re.search(r"\b(cup|pokal|copa|coppa|coupe|beker|trophy|shield|friendl\w*|club friendlies)\b", both):
+        return False  # other cups and friendlies stay out
+    return any(c.search(home) and c.search(away) for c in TOP_COUNTRIES.values())

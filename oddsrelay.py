@@ -257,6 +257,7 @@ def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime]
                 if conv:
                     bms.append(conv)
         out.append({"id": e["id"], "sport_key": e.get("sport_key", ""), "sport_title": e.get("sport_title", ""),
+                    "competition_key": e.get("competition_key") or "",
                     "commence_time": e.get("commence_time"), "home_team": home, "away_team": away,
                     "bookmakers": bms})
     CREDITS_NOTE["remaining"] = TOKENS.get("X-Tokens-Remaining")

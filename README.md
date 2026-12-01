@@ -33,8 +33,9 @@ spending more than `OR_MAX_TOKENS` tokens. Every bookie on its board was read in
 
 ## Leagues
 `LEAGUES=top5` (default): Premier League, La Liga, Serie A, Bundesliga, Ligue 1, plus the
-Champions League, Europa League, Championship and Eredivisie. Domestic cups (FA Cup, Coppa Italia,
-DFB-Pokal...) are not included. `top10` adds Primeira Liga,
+Champions League, Europa League, Championship, Eredivisie, and the FA Cup, League Cup, Coppa Italia,
+DFB-Pokal and Copa del Rey. A game also counts when both teams are clubs from one of these
+countries, whatever the feed calls the competition. Each run prints the competitions it left out. `top10` adds Primeira Liga,
 Belgian Pro League, Scottish Premiership and Conference League. `all` scans everything.
 You can add names: `LEAGUES=top5,eredivisie`. Women's, youth (U17–U23), reserve and B-team
 games are always skipped. `./run.sh --list-leagues` shows every competition in the feed

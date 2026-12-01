@@ -915,8 +915,19 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"{'KEEP' if k else '    '}  {n:>3}  {t}")
             return
         before = len(events)
+        all_events = events
         events = [ev for ev in events if lg.keep(ev, names)]
         print(f"Leagues '{a.leagues}': kept {len(events)} of {before} games", file=sys.stderr)
+        dropped: dict = {}
+        for ev in all_events:
+            if not lg.keep(ev, names):
+                t = ev.get("sport_title") or ev.get("sport_key", "")
+                ck = ev.get("competition_key") or ""
+                label = f"{t} [{ck}]" if ck and ck != t else t
+                dropped[label] = dropped.get(label, 0) + 1
+        if dropped:
+            top = sorted(dropped.items(), key=lambda x: -x[1])[:25]
+            print("  Left out: " + "; ".join(f"{t} ({n})" for t, n in top), file=sys.stderr)
 
     bets = find_bets(
         events, a.sharp, soft, a.devig, a.min_ev, a.kelly_fraction, a.bankroll,
