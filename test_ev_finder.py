@@ -111,7 +111,7 @@ def test_betlog_heat(tmp_path):
     bets = _run()
     from ev_finder import apply_heat
     tagged = apply_heat(bets, log, hide_red=False)
-    assert {b.account for b in tagged if b.book == "williamhill"} == {"GREEN"}
+    assert {b.account for b in tagged if b.book == "williamhill"} == {"GREEN 3/5"}
     assert tagged[0].book == "williamhill"  # cool account listed first
 
 
@@ -256,3 +256,22 @@ def test_long_odds_need_more_edge_and_gap():
     assert find_bets([ev(2.95)], **args) == []
     b = find_bets([ev(3.10)], **args)  # ~ +8%
     assert b and b[0].gap_min == 12.0
+
+
+def test_weekly_limits_and_accas_due(tmp_path):
+    import betlog
+    from ev_finder import apply_heat
+    log = tmp_path / "bets.csv"
+    for i in range(5):
+        betlog.main(["--log", str(log), "add", "--book", "skybet", "--selection", f"S{i}", "--odds", "2", "--stake", "10"])
+    betlog.main(["--log", str(log), "add", "--book", "skybet", "--kind", "mug", "--selection", "acca", "--odds", "9", "--stake", "2"])
+    rows = betlog.read_log(log)
+    w = betlog.weekly(rows, "skybet")
+    assert (w.ev_bets, w.limit, w.full, w.accas_due) == (5, 5, True, 4)
+    pp = betlog.weekly(rows, "paddypower")
+    assert (pp.ev_bets, pp.limit, pp.full) == (0, 10, False)
+    bets = _run(soft_books=["bet365"])
+    for b in bets:
+        b.book = "skybet"
+    tagged = apply_heat(bets, log, hide_red=False)
+    assert all(b.account.startswith("FULL") for b in tagged)

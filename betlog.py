@@ -164,6 +164,57 @@ def current_bankroll(start: float, rows: list[dict]) -> float:
     return round(start + settled_pnl(rows), 2)
 
 
+def _env(name: str, default: str) -> str:
+    import os
+    if os.environ.get(name):
+        return os.environ[name]
+    env = HERE / ".env"
+    if env.exists():
+        for line in env.read_text().splitlines():
+            if line.strip().startswith(f"{name}="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return default
+
+
+def _book_map(text: str) -> dict[str, float]:
+    out = {}
+    for part in text.split(","):
+        if ":" in part:
+            k, v = part.split(":", 1)
+            out[k.strip()] = float(v)
+    return out
+
+
+# Weekly plan per account (rolling 7 days). Sky Bet, Unibet and William Hill are handled
+# more gently than Paddy Power: half the value bets and one £2 acca per value bet.
+WEEKLY_EV_LIMITS = _book_map(_env("WEEKLY_EV_LIMITS", "paddypower:10,skybet:5,unibet_uk:5,williamhill:5"))
+ACCAS_PER_EV = _book_map(_env("ACCAS_PER_EV", "paddypower:0.34,skybet:1,unibet_uk:1,williamhill:1"))
+
+
+@dataclass
+class Week:
+    book: str
+    ev_bets: int
+    limit: int | None
+    accas: int
+    accas_due: int
+
+    @property
+    def full(self) -> bool:
+        return self.limit is not None and self.ev_bets >= self.limit
+
+
+def weekly(rows: list[dict], book: str, now: datetime | None = None) -> Week:
+    import math
+    now = now or datetime.now(timezone.utc)
+    wk = [r for r in rows if r["book"] == book and _ts(r["placed_at"]) >= now - timedelta(days=7)]
+    ev = sum(r["kind"] == "ev" for r in wk)
+    mug = sum(r["kind"] == "mug" for r in wk)
+    lim = WEEKLY_EV_LIMITS.get(book)
+    due = max(0, math.ceil(ev * ACCAS_PER_EV.get(book, 0.34) - 1e-9) - mug)
+    return Week(book, ev, int(lim) if lim is not None else None, mug, due)
+
+
 def starting_bankroll() -> float:
     import os
     if os.environ.get("BANKROLL"):
@@ -197,6 +248,10 @@ def cmd_add(a, path: Path) -> None:
     print(f"Logged bet #{new_id}")
     h = book_heat(rows, a.book)
     print(f"{a.book}: {h.status} ({h.score})" + (f" - {'; '.join(h.reasons)}" if h.reasons else ""))
+    w = weekly(rows, a.book)
+    if w.limit is not None:
+        print(f"This week at {a.book}: {w.ev_bets}/{w.limit} value bets, £2 accas due: {w.accas_due}"
+              + ("  (limit reached, rest this account)" if w.full else ""))
 
 
 def cmd_settle(a, path: Path) -> None:
@@ -235,6 +290,14 @@ def cmd_report(a, path: Path) -> None:
     open_stakes = sum(_f(r["stake"]) or 0 for r in rows if not r["result"])
     print(f"Bankroll £{current_bankroll(start, rows):,.2f}  (start £{start:,.0f}, settled P/L "
           f"£{settled_pnl(rows):+,.2f}, £{open_stakes:,.2f} in open bets)\n")
+    books = sorted(set(WEEKLY_EV_LIMITS) | {r["book"] for r in rows})
+    print("This week (last 7 days)")
+    print(f'{"Book":<14}{"Value bets":>12}{"£2 accas":>10}{"Accas due":>11}')
+    for bk in books:
+        w = weekly(rows, bk)
+        lim = f"{w.ev_bets}/{w.limit}" if w.limit is not None else str(w.ev_bets)
+        print(f"{bk:<14}{lim:>12}{w.accas:>10}{w.accas_due:>11}" + ("  FULL, rest this account" if w.full else ""))
+    print()
     heats = all_heat(rows)
     if not heats:
         print("No bets logged yet.")

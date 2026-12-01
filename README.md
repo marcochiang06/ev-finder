@@ -73,6 +73,14 @@ multiply (+3% and +3% is about +6.1%), and a double looks like a normal punter's
   (Pinnacle's no-vig closing odds) also records your CLV.
 - `python3 betlog.py report` shows the bankroll, P/L and how each account looks.
 
+## Weekly limits per account
+Rolling 7 days, from `bets.csv`. Sky Bet, Unibet and William Hill get gentler treatment:
+- Value bets per week: Paddy Power 10, the others 5 (`WEEKLY_EV_LIMITS` in `.env`).
+- £2 accas: about 1 per 3 value bets at Paddy Power, 1 per value bet at the others (`ACCAS_PER_EV`).
+- `betlog.py report` shows each account's week and how many accas are due. Log an acca with
+  `python3 betlog.py add --book skybet --kind mug --selection "acca" --odds 8 --stake 2`.
+- When an account hits its limit, its bets show as FULL, greyed out and listed last.
+
 ## Bet log and account heat (`betlog.py`)
 Log every bet, value or mug, and add Pinnacle's fair closing odds after kick-off:
 

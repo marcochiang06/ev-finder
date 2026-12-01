@@ -46,10 +46,10 @@ def _env_setting(name: str, default: str) -> str:
 
 
 # Soft books to compare. Change with BOOKS=paddypower,skybet in .env, or --books.
-# Other UK keys: williamhill,betfred_uk,betvictor,betway
+# Other UK keys: betfred_uk,betvictor,betway
 # Ruled out by Marco (2026-12-01): betmgm, coral, ladbrokes_uk, midnite, ballybet
 # Not on The Odds API (checked 2026-12-01): midnite, BallyBet UK.
-DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,unibet_uk")
+DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,unibet_uk,williamhill")
 
 
 # --------------------------------------------------------------------------- #
@@ -435,16 +435,20 @@ def find_bets(
 
 def apply_heat(bets: list[Bet], log_path: Path, hide_red: bool) -> list[Bet]:
     """Tag each bet with its account's heat and list cooler accounts first."""
-    if not log_path.exists():
-        return bets
-    from betlog import all_heat, read_log
-    heats = all_heat(read_log(log_path))
+    from betlog import all_heat, read_log, weekly
+    rows = read_log(log_path) if log_path.exists() else []
+    heats = all_heat(rows)
     for b in bets:
         b.account = heats[b.book].status if b.book in heats else "NEW"
+        w = weekly(rows, b.book)
+        if w.full:
+            b.account = f"FULL {w.ev_bets}/{w.limit}"  # weekly value-bet limit reached
+        elif w.limit is not None:
+            b.account += f" {w.ev_bets}/{w.limit}"
     if hide_red:
-        bets = [b for b in bets if b.account != "RED"]
-    rank = {"NEW": 0, "GREEN": 0, "AMBER": 1, "RED": 2}
-    return sorted(bets, key=lambda b: (rank.get(b.account, 0), -b.ev_pct))
+        bets = [b for b in bets if not b.account.startswith("RED")]
+    rank = {"NEW": 0, "GREEN": 0, "AMBER": 1, "RED": 2, "FULL": 3}
+    return sorted(bets, key=lambda b: (rank.get(b.account.split()[0] if b.account else "", 0), -b.ev_pct))
 
 
 @dataclass
@@ -479,7 +483,7 @@ def find_doubles(
     """
     by_book: dict[str, list[Bet]] = {}
     for b in bets:
-        if skip_red and b.account == "RED":
+        if skip_red and b.account.split()[:1] in (["RED"], ["FULL"]):
             continue
         by_book.setdefault(b.book, []).append(b)
 
@@ -640,7 +644,7 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
         return f"<button class=cp data-cmd=\"{e(cmd)}\">Copy log command</button>"
 
     rows = "".join(
-        f"<tr class='{e(b.account.lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>£{b.stake:.0f}</b></td>"
+        f"<tr class='{e((b.account.split() or [''])[0].lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>£{b.stake:.0f}</b></td>"
         f"<td>{e(b.book)}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
         f"<td>{b.fair_odds:.2f}{gap_note(b)}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
         f"<td>{e(b.commence[:16].replace('T', ' '))}</td>"
@@ -675,7 +679,7 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
 body{{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;margin:16px}}
 table{{border-collapse:collapse;width:100%}}td,th{{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}
 th{{color:var(--mut);font-weight:500}}.ev{{color:var(--ev);font-weight:600}}small,.m{{color:var(--mut)}}
-tr.amber .acct{{color:var(--amber)}}tr.red{{opacity:.5}}tr.red .acct{{color:var(--red)}}
+tr.amber .acct{{color:var(--amber)}}tr.red,tr.full{{opacity:.5}}tr.red .acct{{color:var(--red)}}
 div.wrap{{overflow-x:auto}}small.warn{{color:var(--amber)}}button.cp{{font:12px system-ui;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}}.sum{{border:1px solid var(--line);border-radius:8px;padding:10px 12px}}</style>
 <h1>EV bets</h1><p class=m>{e(BANKROLL_NOTE.get("text", ""))}. Updated {stamp}. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown, and check Pinnacle hasn't moved first.</p>
 <p class=sum>{e(summary)}</p>
