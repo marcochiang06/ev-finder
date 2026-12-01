@@ -46,9 +46,10 @@ def _env_setting(name: str, default: str) -> str:
 
 
 # Soft books to compare. Change with BOOKS=paddypower,skybet in .env, or --books.
-# Other UK keys: williamhill,skybet,ladbrokes_uk,coral,betfred_uk,betvictor,unibet_uk,betway
+# Other UK keys: williamhill,betfred_uk,betvictor,betway
+# Ruled out by Marco (2026-12-01): betmgm, coral, ladbrokes_uk, midnite, ballybet
 # Not on The Odds API (checked 2026-12-01): midnite, BallyBet UK.
-DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet")
+DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,unibet_uk")
 
 
 # --------------------------------------------------------------------------- #
