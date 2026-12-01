@@ -109,8 +109,9 @@ over/under, both teams to score and double chance. Correct score and first-half 
   +EV under every devig assumption.
 
 ## Assumptions to confirm (marked guesses)
-- **bet365 is not on The Odds API** for UK/EU (only `bet365_au`, AFL/NRL, paid).
-  Default books are 9 UK softs instead. bet365 needs a different data source.
+- **Books:** default soft books are Paddy Power, Sky Bet and Unibet (`BOOKS` in `.env`).
+  bet365, Midnite and BallyBet UK aren't on The Odds API. Ruled out: BetMGM, Coral,
+  Ladbrokes, Midnite, BallyBet.
 - **Freshness:** Pinnacle on The Odds API comes from its public site and can lag. Each
   bookie is scraped on its own schedule, so the two prices aren't from the same second.
   Every bet shows how many minutes apart the two prices were (⚠ over 5). Check
