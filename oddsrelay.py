@@ -207,7 +207,7 @@ def _convert_book(book: dict, home: str, away: str) -> dict | None:
 
 
 def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime] | None,
-                 key: str, max_tokens: int, sports: str = "soccer") -> list[dict]:
+                 key: str, max_tokens: int, sports: str = "soccer", keep=None) -> list[dict]:
     """Soft books from region uk + Pinnacle from region global, merged into Odds API shape."""
     if sharp != "pinnacle":
         raise OddsRelayError("With OddsRelay the sharp book must be pinnacle.")
@@ -229,14 +229,16 @@ def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime]
     if not uk:
         return []
     pin: dict[str, dict] = {}
-    ids = [e["id"] for e in uk]
+    # Only ask for Pinnacle on games the league filter keeps: that's most of the token cost.
+    ids = [e["id"] for e in uk if keep is None or keep(e)]
+    print(f"  Asking Pinnacle for {len(ids)} games in your leagues", file=sys.stderr)
     for i in range(0, len(ids), 50):
         for e in _walk({**base, "region": "global", "bookmakers": "pinnacle",
                         "eventIds": ",".join(ids[i:i + 50])}, key, budget):
             pin[e["id"]] = e
             for old in e.get("previous_ids") or []:
                 pin.setdefault(old, e)
-    print(f"  OddsRelay global: Pinnacle on {len(pin and {id(v) for v in pin.values()})} of them. "
+    print(f"  OddsRelay global: Pinnacle on {len({id(v) for v in pin.values()})} of them. "
           f"Tokens left: {TOKENS.get('X-Tokens-Remaining', '?')}", file=sys.stderr)
 
     out = []

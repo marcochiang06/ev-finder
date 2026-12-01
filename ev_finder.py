@@ -854,6 +854,12 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
 
     soft = [b.strip() for b in a.books.split(",") if b.strip()]
+    # Books on hold because the feed's prices didn't match the bookie's own site (BallyBet, 1 Dec 2026).
+    # Set PAUSED_BOOKS= (empty) in .env to bring them back.
+    paused = [b.strip() for b in _env_setting("PAUSED_BOOKS", "ballybet").split(",") if b.strip()]
+    if any(b in soft for b in paused):
+        print(f"Paused (prices not verified): {', '.join(b for b in soft if b in paused)}", file=sys.stderr)
+        soft = [b for b in soft if b not in paused]
     a.leagues_given = a.leagues is not None
     a.leagues = a.leagues or _env_setting("LEAGUES", "top5")
     if a.markets is None:
@@ -872,8 +878,13 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit("Add ODDSRELAY_API_KEY=... to your .env (or use --provider theoddsapi)")
         or_sport = "soccer" if a.sports.strip().lower() in ("football", "soccer", "upcoming") else a.sports
         print(f"Odds from OddsRelay ({or_sport})", file=sys.stderr)
+        keep = None
+        if not a.list_leagues and or_sport == "soccer":
+            import leagues as lg
+            _names = lg.allowed_names(a.leagues)
+            keep = lambda ev: lg.keep(ev, _names)
         events = oddsrelay.fetch_events(soft, a.sharp, window, key,
-                                        int(_env_setting("OR_MAX_TOKENS", "5000")), or_sport)
+                                        int(_env_setting("OR_MAX_TOKENS", "5000")), or_sport, keep=keep)
         if oddsrelay.TOKENS.get("X-Tokens-Remaining"):
             CREDITS["remaining"] = f"{oddsrelay.TOKENS['X-Tokens-Remaining']} OddsRelay tokens"
         if a.save_raw:
