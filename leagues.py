@@ -170,6 +170,15 @@ def keep(event: dict, names: set[str] | None) -> bool:
         return False
     if names is None:
         return True
+    home, away = norm(event.get("home_team")), norm(event.get("away_team"))
+    # "Championship" / "Premier League" are used by many countries and OddsRelay sometimes files a
+    # Scottish Championship game under the English key, so these always need two English clubs.
+    if re.search(r"\b(championship|premier league)\b", f"{title} {comp}") and "@top5" in names \
+            and not FOREIGN.search(f"{title} {comp}"):
+        if ENGLISH.search(home) and ENGLISH.search(away):
+            return True
+        if not re.search(r"\b(scot\w*|wales|welsh)\b", f"{title} {comp}"):
+            return False
     if title in names or comp in names:
         return True
     for plain, (group, clubs) in AMBIGUOUS.items():
