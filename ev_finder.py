@@ -47,9 +47,9 @@ def _env_setting(name: str, default: str) -> str:
 
 # Soft books to compare. Change with BOOKS=paddypower,skybet in .env, or --books.
 # Other UK keys: betfred_uk,betvictor,betway
-# Ruled out by Marco (2026-12-01): betmgm, coral, ladbrokes_uk, midnite, ballybet
-# Not on The Odds API (checked 2026-12-01): midnite, BallyBet UK.
-DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,unibet_uk,williamhill")
+# Ruled out by Marco (2026-12-01): betmgm, coral, ladbrokes_uk, midnite
+# BallyBet comes only through OddsRelay; The Odds API run skips it. Midnite is on neither.
+DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,unibet_uk,williamhill,ballybet")
 
 
 # --------------------------------------------------------------------------- #
@@ -747,6 +747,8 @@ def main(argv: list[str] | None = None) -> None:
                          + ",".join(EXTRA_FOOTBALL) + "). Costs about 1 credit per market per game")
     ap.add_argument("--list-markets", action="store_true",
                     help="show which markets each bookie has for the first 3 games, then stop")
+    ap.add_argument("--provider", choices=["oddsrelay", "theoddsapi"], default=None,
+                    help="odds source. Default: OddsRelay when ODDSRELAY_API_KEY is in .env, else The Odds API")
     ap.add_argument("--day", choices=["today", "tomorrow"],
                     help="only games starting today/tomorrow (UK time)")
     ap.add_argument("--sports", default="upcoming",
@@ -808,10 +810,25 @@ def main(argv: list[str] | None = None) -> None:
 
     window = day_window(a.day) if a.day else None
     sports = FOOTBALL if a.sports.strip().lower() in ("football", "soccer") else a.sports.split(",")
+    provider = a.provider or ("oddsrelay" if _env_setting("ODDSRELAY_API_KEY", "") else "theoddsapi")
     if a.sample:
         events = [e for e in json.loads(Path(a.sample).read_text()) if in_window(e, window)]
+    elif provider == "oddsrelay":
+        import oddsrelay
+        key = _env_setting("ODDSRELAY_API_KEY", "")
+        if not key:
+            sys.exit("Add ODDSRELAY_API_KEY=... to your .env (or use --provider theoddsapi)")
+        or_sport = "soccer" if a.sports.strip().lower() in ("football", "soccer", "upcoming") else a.sports
+        print(f"Odds from OddsRelay ({or_sport})", file=sys.stderr)
+        events = oddsrelay.fetch_events(soft, a.sharp, window, key,
+                                        int(_env_setting("OR_MAX_TOKENS", "5000")), or_sport)
+        if oddsrelay.TOKENS.get("X-Tokens-Remaining"):
+            CREDITS["remaining"] = f"{oddsrelay.TOKENS['X-Tokens-Remaining']} OddsRelay tokens"
+        if a.save_raw:
+            Path(a.save_raw).write_text(json.dumps(events, indent=1))
     else:
         key = load_api_key()
+        soft = [b for b in soft if b != "ballybet"]  # not on The Odds API
         events = []
         for sport in sports:
             events += fetch_odds(sport.strip(), markets, [a.sharp] + soft, key, window)
@@ -839,6 +856,9 @@ def main(argv: list[str] | None = None) -> None:
     )
     bets = apply_heat(bets, Path(a.log), a.hide_red)
     summary = summary_text(scan_summary(events, a.sharp, soft, a.sports))
+    if not a.sample and provider == "oddsrelay":
+        summary += (" Source: OddsRelay. Every bookie on it was read within the last 2.5 minutes, "
+                    "but check Pinnacle hasn't moved before you bet.")
     # near misses: same filters, but below the EV threshold
     near = [b for b in find_bets(
         events, a.sharp, soft, a.devig, -100.0, a.kelly_fraction, a.bankroll,

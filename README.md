@@ -24,6 +24,13 @@ No dependencies beyond Python 3.10+ (pytest only for the tests).
 2. Create a `.env` file next to `ev_finder.py` containing `ODDS_API_KEY=yourkey`
    (or export it). Don't paste it in chat or commit it.
 
+## Odds source
+**OddsRelay** (default when `ODDSRELAY_API_KEY` is in `.env`). Soft books come from its UK
+board (Paddy Power, Sky Bet, Unibet, William Hill, BallyBet) and Pinnacle from its global board,
+merged by event. Each call is priced first with `quote=true` (free), and a run stops before
+spending more than `OR_MAX_TOKENS` tokens. Every bookie on its board was read in the last
+2.5 minutes. The Odds API is the fallback: `--provider theoddsapi` (no BallyBet there).
+
 ## Run
     python ev_finder.py --sample sample_odds.json          # offline demo
     python ev_finder.py                                     # all upcoming games, default UK books

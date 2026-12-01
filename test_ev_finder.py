@@ -277,3 +277,63 @@ def test_weekly_limits_and_accas_due(tmp_path):
         b.book = "skybet"
     tagged = apply_heat(bets, log, hide_red=False)
     assert all(b.account.startswith("FULL") for b in tagged)
+
+
+# ---- OddsRelay ------------------------------------------------------------ #
+def test_oddsrelay_merge_and_normalise(monkeypatch):
+    import oddsrelay
+    from ev_finder import find_bets
+    uk_event = {"id": "or_evt_1", "sport_key": "soccer_premier_league", "sport_title": "Premier League",
+                "commence_time": "2030-12-02T20:00:00Z", "home_team": "Arsenal", "away_team": "Chelsea",
+                "bookmakers": [{"key": "paddy_power", "title": "Paddy Power", "region": "uk", "last_update": "x",
+                    "markets": [
+                        {"key": "h2h", "last_update": "x", "outcomes": [
+                            {"name": "Arsenal", "price": 2.20, "side": "home"},
+                            {"name": "The Draw", "price": 3.3, "side": "draw"},
+                            {"name": "Chelsea", "price": 3.4, "side": "away"}]},
+                        {"key": "over_under", "last_update": "x", "outcomes": [
+                            {"name": "Over 2.5 Goals", "price": 2.05, "side": "over", "point": 2.5}]},
+                        {"key": "double_chance", "last_update": "x", "outcomes": [
+                            {"name": "1X", "price": 1.40}, {"name": "Draw or Chelsea", "price": 1.70}]},
+                        {"key": "btts", "last_update": "x", "outcomes": [{"name": "YES", "price": 1.75}]}]},
+                    {"key": "coral", "title": "Coral", "region": "uk", "markets": []}]}
+    # Pinnacle's listing has the teams the other way round
+    gl_event = {"id": "or_evt_1", "home_team": "Chelsea", "away_team": "Arsenal", "bookmakers": [
+        {"key": "pinnacle", "title": "Pinnacle", "region": "global", "markets": [
+            {"key": "h2h", "outcomes": [{"name": "Chelsea", "price": 3.3, "side": "home"},
+                                        {"name": "Draw", "price": 3.5, "side": "draw"},
+                                        {"name": "Arsenal", "price": 2.15, "side": "away"}]},
+            {"key": "over_under", "outcomes": [{"name": "Over 2.5", "price": 1.95, "side": "over", "point": 2.5},
+                                               {"name": "Under 2.5", "price": 1.95, "side": "under", "point": 2.5}]},
+            {"key": "btts", "outcomes": [{"name": "Yes", "price": 1.80}, {"name": "No", "price": 2.05}]}]}]}
+    calls = []
+
+    def fake_get(path, params, key):
+        calls.append(params)
+        if params.get("quote") == "true":
+            return {"cost": 10, "remaining": 1000, "rate_card": "x"}, {}
+        ev = uk_event if params["region"] == "uk" else gl_event
+        return {"meta": {"next_cursor": None}, "data": [ev]}, {}
+    monkeypatch.setattr(oddsrelay, "_get", fake_get)
+    events = oddsrelay.fetch_events(["paddypower", "skybet"], "pinnacle", None, "k", 100)
+    assert all("Bearer" not in str(c) for c in calls)
+    assert {c["region"] for c in calls} == {"uk", "global"}
+    assert calls[-1]["eventIds"] == "or_evt_1" and calls[-1]["bookmakers"] == "pinnacle"
+    books = {b["key"]: b for b in events[0]["bookmakers"]}
+    assert set(books) == {"paddypower", "pinnacle"}
+    pin_h2h = {o["name"]: o["price"] for o in books["pinnacle"]["markets"][0]["outcomes"]}
+    assert pin_h2h == {"Arsenal": 2.15, "Draw": 3.5, "Chelsea": 3.3}  # swap undone
+    pp = {m["key"]: [o["name"] for o in m["outcomes"]] for m in books["paddypower"]["markets"]}
+    assert pp["double_chance"] == ["Arsenal or Draw", "Draw or Chelsea"]
+    assert pp["btts"] == ["Yes"] and pp["totals"] == ["Over"]
+    bets = find_bets(events, "pinnacle", ["paddypower"], "multiplicative", -100, 0.3, 1000, 3, 1.0, 10, None)
+    keys = {(b.market, b.selection) for b in bets}
+    assert {("h2h", "Arsenal"), ("totals", "Over"), ("btts", "Yes"), ("double_chance", "Arsenal or Draw")} <= keys
+
+
+def test_oddsrelay_budget_stops(monkeypatch):
+    import oddsrelay
+    import pytest
+    monkeypatch.setattr(oddsrelay, "_get", lambda p, params, k: ({"cost": 900, "remaining": 5000, "rate_card": "x"}, {}))
+    with pytest.raises(SystemExit):
+        oddsrelay.fetch_events(["paddypower"], "pinnacle", None, "k", 500)

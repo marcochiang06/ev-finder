@@ -1,0 +1,256 @@
+"""OddsRelay (https://oddsrelay.io) as the odds source.
+
+Reads the raw board (GET /v2/odds/raw), which lists every venue's own prices:
+  - region "uk"     -> the soft books (Paddy Power, Sky Bet, Unibet, William Hill, BallyBet)
+  - region "global" -> Pinnacle
+The two are merged by event id (OddsRelay keeps one id per fixture across regions) and
+turned into the same shape The Odds API returns, so the rest of the tool is unchanged.
+
+The key goes in .env as ODDSRELAY_API_KEY and is sent as a header, never in the URL.
+Every call is priced first with quote=true (free); a run stops before spending more than
+OR_MAX_TOKENS (default 5000) tokens.
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+import socket
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime
+
+BASE = "https://api.oddsrelay.io"
+
+# OddsRelay venue key -> the name this tool uses everywhere else (bet log, BOOKS, limits)
+VENUES = {
+    "paddy_power": "paddypower",
+    "sky_bet": "skybet",
+    "unibet": "unibet_uk",
+    "william_hill": "williamhill",
+    "bally_bet": "ballybet",
+    "pinnacle": "pinnacle",
+}
+TO_VENUE = {v: k for k, v in VENUES.items()}
+
+# OddsRelay market key -> this tool's market key
+MARKETS = {
+    "h2h": "h2h",
+    "over_under": "totals",
+    "corners_over_under": "alternate_totals_corners",  # family() maps it to totals_corners
+    "btts": "btts",
+    "double_chance": "double_chance",
+}
+
+TOKENS: dict = {}
+
+
+class OddsRelayError(SystemExit):
+    pass
+
+
+def _get(path: str, params: dict, key: str) -> tuple[dict, dict]:
+    url = f"{BASE}{path}?{urllib.parse.urlencode(params)}"
+    headers = {"Authorization": f"Bearer {key}", "Accept-Encoding": "gzip",
+               "User-Agent": "ev-finder/1.0"}
+    openers = [urllib.request.build_opener()]
+    if urllib.request.getproxies():
+        openers.append(urllib.request.build_opener(urllib.request.ProxyHandler({})))
+    last = None
+    for op in openers:
+        try:
+            with op.open(urllib.request.Request(url, headers=headers), timeout=60) as resp:
+                body = resp.read()
+                if resp.headers.get("Content-Encoding", "").lower() in ("gzip", "x-gzip") or body[:2] == b"\x1f\x8b":
+                    body = gzip.decompress(body)
+                for h in ("X-Tokens-Cost", "X-Tokens-Remaining", "X-Tokens-Reset"):
+                    if resp.headers.get(h) is not None:
+                        TOKENS[h] = resp.headers.get(h)
+                return json.loads(body), dict(resp.headers)
+        except urllib.error.HTTPError as e:
+            raw = e.read()
+            try:
+                raw = gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw
+                err = json.loads(raw).get("error", {})
+            except Exception:
+                err = {"code": str(e.code), "message": raw[:200].decode(errors="replace")}
+            hints = {
+                "missing_api_key": "Add ODDSRELAY_API_KEY=... to your .env.",
+                "invalid_api_key": "OddsRelay rejected the key. Check ODDSRELAY_API_KEY in .env.",
+                "insufficient_tokens": "Not enough OddsRelay tokens left for this request.",
+                "bookmaker_not_in_plan": "Your OddsRelay plan doesn't include one of the books.",
+                "market_not_in_plan": "Your OddsRelay plan doesn't include one of the markets.",
+                "region_not_in_scope": "Your OddsRelay key doesn't cover this region.",
+            }
+            code = err.get("code", e.code)
+            extra = f" Valid: {err['valid']}" if err.get("valid") else ""
+            raise OddsRelayError(f"OddsRelay error {e.code} {code}: {hints.get(code, err.get('message', ''))}{extra}")
+        except urllib.error.URLError as e:
+            last = e
+            continue
+    reason = getattr(last, "reason", last)
+    if isinstance(reason, socket.gaierror):
+        raise OddsRelayError("Couldn't look up api.oddsrelay.io. Check your internet, VPN or DNS filter.")
+    raise OddsRelayError(f"Couldn't reach OddsRelay: {reason}")
+
+
+def _walk(params: dict, key: str, budget: dict) -> list[dict]:
+    """Price the request (free), then read every page if it fits the budget."""
+    q, _ = _get("/v2/odds/raw", {**params, "quote": "true"}, key)
+    cost = int(q.get("cost", 0))
+    left = q.get("remaining")
+    print(f"  OddsRelay quote: {cost} tokens (you have {left})", file=sys.stderr)
+    if cost > budget["left"]:
+        raise OddsRelayError(
+            f"This scan would cost about {cost} OddsRelay tokens, over this run's limit of "
+            f"{budget['left']} (OR_MAX_TOKENS in .env). Narrow it (e.g. --day tomorrow) or raise the limit.")
+    budget["left"] -= cost
+    events, cursor = [], None
+    while True:
+        p = dict(params, limit=250)
+        if cursor:
+            p["cursor"] = cursor
+        data, _ = _get("/v2/odds/raw", p, key)
+        events += data.get("data", [])
+        cursor = (data.get("meta") or {}).get("next_cursor")
+        if not cursor:
+            break
+    return events
+
+
+def _norm_name(o: dict, mkey: str, home: str, away: str) -> str | None:
+    side = o.get("side")
+    name = (o.get("name") or "").strip()
+    low = name.lower()
+    if mkey in ("over_under", "corners_over_under"):
+        if side in ("over", "under"):
+            return side.capitalize()
+        return "Over" if low.startswith("over") else "Under" if low.startswith("under") else None
+    if mkey == "h2h":
+        if side == "home":
+            return home
+        if side == "away":
+            return away
+        if side == "draw" or low in ("draw", "x", "tie"):
+            return "Draw"
+        return home if low == home.lower() else away if low == away.lower() else None
+    if mkey == "btts":
+        return "Yes" if low.startswith("y") else "No" if low.startswith("n") else None
+    if mkey == "double_chance":
+        return _dc_name(name, home, away)
+    return name
+
+
+def _dc_name(name: str, home: str, away: str) -> str | None:
+    """'1X', 'Home or Draw', 'Arsenal/Draw' ... -> 'Arsenal or Draw' (home, draw, away order)."""
+    low = name.lower().replace(" ", "")
+    codes = {"1x": ("home", "draw"), "x2": ("draw", "away"), "12": ("home", "away")}
+    if low in codes:
+        parts = codes[low]
+    else:
+        bits = [b.strip().lower() for b in name.replace("/", " or ").replace("&", " or ").split(" or ") if b.strip()]
+
+        def which(b: str) -> str | None:
+            if b in ("draw", "x", "tie"):
+                return "draw"
+            if b in ("home", "1") or b == home.lower():
+                return "home"
+            if b in ("away", "2") or b == away.lower():
+                return "away"
+            return None
+        parts = tuple(which(b) for b in bits)
+        if len(parts) != 2 or None in parts or parts[0] == parts[1]:
+            return None
+    order = {"home": 0, "draw": 1, "away": 2}
+    label = {"home": home, "draw": "Draw", "away": away}
+    a, b = sorted(parts, key=order.get)
+    return f"{label[a]} or {label[b]}"
+
+
+def _convert_book(book: dict, home: str, away: str) -> dict | None:
+    name = VENUES.get(book["key"])
+    if not name:
+        return None
+    markets = []
+    for m in book.get("markets", []):
+        mk = MARKETS.get(m["key"])
+        if not mk:
+            continue
+        outs = []
+        for o in m.get("outcomes", []):
+            price = o.get("price")
+            n = _norm_name(o, m["key"], home, away)
+            if not n or not price or price <= 1:
+                continue
+            d = {"name": n, "price": float(price)}
+            if o.get("point") is not None and m["key"] in ("over_under", "corners_over_under"):
+                d["point"] = float(o["point"])
+            outs.append(d)
+        if outs:
+            # OddsRelay's last_update is when a price last CHANGED, not when it was read
+            # (a quiet market looks old while still live), so it isn't passed on. Freshness
+            # comes from the board itself: a venue not read in its window (<= 150 s) is dropped.
+            markets.append({"key": mk, "outcomes": outs})
+    return {"key": name, "title": book.get("title", name), "markets": markets} if markets else None
+
+
+def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime] | None,
+                 key: str, max_tokens: int, sports: str = "soccer") -> list[dict]:
+    """Soft books from region uk + Pinnacle from region global, merged into Odds API shape."""
+    if sharp != "pinnacle":
+        raise OddsRelayError("With OddsRelay the sharp book must be pinnacle.")
+    soft = [TO_VENUE[b] for b in books if b in TO_VENUE]
+    unknown = [b for b in books if b not in TO_VENUE]
+    if unknown:
+        print(f"  Not set up for OddsRelay, skipped: {', '.join(unknown)}", file=sys.stderr)
+    if not soft:
+        raise OddsRelayError("None of the books in BOOKS are set up for OddsRelay.")
+    base = {"sports": sports, "markets": ",".join(MARKETS), "oddsFormat": "decimal"}
+    if window:
+        fmt = "%Y-%m-%dT%H:%M:%SZ"
+        base["commenceTimeFrom"] = window[0].strftime(fmt)
+        base["commenceTimeTo"] = window[1].strftime(fmt)
+    budget = {"left": max_tokens}
+
+    uk = _walk({**base, "region": "uk", "bookmakers": ",".join(soft)}, key, budget)
+    print(f"  OddsRelay uk: {len(uk)} games with {', '.join(soft)}", file=sys.stderr)
+    if not uk:
+        return []
+    pin: dict[str, dict] = {}
+    ids = [e["id"] for e in uk]
+    for i in range(0, len(ids), 50):
+        for e in _walk({**base, "region": "global", "bookmakers": "pinnacle",
+                        "eventIds": ",".join(ids[i:i + 50])}, key, budget):
+            pin[e["id"]] = e
+            for old in e.get("previous_ids") or []:
+                pin.setdefault(old, e)
+    print(f"  OddsRelay global: Pinnacle on {len(pin and {id(v) for v in pin.values()})} of them. "
+          f"Tokens left: {TOKENS.get('X-Tokens-Remaining', '?')}", file=sys.stderr)
+
+    out = []
+    for e in uk:
+        home, away = e.get("home_team"), e.get("away_team")
+        if not home or not away:
+            continue
+        bms = [b for b in (_convert_book(b, home, away) for b in e.get("bookmakers", [])) if b]
+        g = pin.get(e["id"])
+        if g:
+            gh, ga = g.get("home_team"), g.get("away_team")
+            # The global listing can have the teams the other way round; side is read
+            # against that reply's own teams, so map them back onto the uk names.
+            swap = gh == away and ga == home
+            pb = next((b for b in g.get("bookmakers", []) if b["key"] == "pinnacle"), None)
+            if pb:
+                conv = _convert_book(pb, away if swap else home, home if swap else away)
+                if conv:
+                    bms.append(conv)
+        out.append({"id": e["id"], "sport_key": e.get("sport_key", ""), "sport_title": e.get("sport_title", ""),
+                    "commence_time": e.get("commence_time"), "home_team": home, "away_team": away,
+                    "bookmakers": bms})
+    CREDITS_NOTE["remaining"] = TOKENS.get("X-Tokens-Remaining")
+    return out
+
+
+CREDITS_NOTE: dict = {}
