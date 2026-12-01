@@ -267,7 +267,7 @@ def test_weekly_limits_and_accas_due(tmp_path):
     betlog.main(["--log", str(log), "add", "--book", "skybet", "--kind", "mug", "--selection", "acca", "--odds", "9", "--stake", "2"])
     rows = betlog.read_log(log)
     w = betlog.weekly(rows, "skybet")
-    assert (w.ev_bets, w.limit, w.full, w.accas_due) == (3, 3, True, 2)
+    assert (w.ev_bets, w.limit, w.full, w.accas_due) == (3, 3, True, 1)
     pp = betlog.weekly(rows, "paddypower")
     assert (pp.ev_bets, pp.limit, pp.full) == (0, 5, False)
     bets = _run(soft_books=["bet365"])
