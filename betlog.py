@@ -173,7 +173,7 @@ def starting_bankroll() -> float:
         for line in env.read_text().splitlines():
             if line.strip().startswith("BANKROLL="):
                 return float(line.split("=", 1)[1].strip().strip('"').strip("'").replace("£", ""))
-    return 2000.0
+    return 1000.0
 
 
 def all_heat(rows: list[dict]) -> dict[str, Heat]:

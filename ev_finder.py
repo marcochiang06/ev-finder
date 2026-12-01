@@ -711,7 +711,7 @@ def main(argv: list[str] | None = None) -> None:
                     choices=["multiplicative", "additive", "power", "shin", "worst"])
     ap.add_argument("--min-ev", type=float, default=2.0, help="minimum EV%% to show")
     ap.add_argument("--bankroll", type=float, default=None,
-                    help="override the bankroll. Default: BANKROLL in .env (2000) plus settled P/L from bets.csv")
+                    help="override the bankroll. Default: BANKROLL in .env (1000) plus settled P/L from bets.csv")
     ap.add_argument("--kelly-fraction", type=float, default=0.25, help="0.25 = quarter Kelly")
     ap.add_argument("--max-kelly", type=float, default=2.0, help="cap stake at this %% of bankroll")
     ap.add_argument("--min-odds", type=float, default=1.30)
@@ -765,7 +765,7 @@ def main(argv: list[str] | None = None) -> None:
 
     if a.bankroll is None:
         from betlog import current_bankroll, read_log
-        start = float(_env_setting("BANKROLL", "2000"))
+        start = float(_env_setting("BANKROLL", "1000"))
         a.bankroll = current_bankroll(start, read_log(Path(a.log)))
         print(f"Bankroll £{a.bankroll:,.2f} (start £{start:,.0f} + settled P/L)", file=sys.stderr)
     BANKROLL_NOTE["text"] = f"Bankroll £{a.bankroll:,.2f}"

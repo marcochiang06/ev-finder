@@ -61,7 +61,7 @@ multiply (+3% and +3% is about +6.1%), and a double looks like a normal punter's
 - The fair price assumes the two games are independent.
 
 ## Bankroll and staking
-- Set `BANKROLL=2000` in `.env`. Each run stakes from that **plus settled P/L in
+- Set `BANKROLL=1000` in `.env`. Each run stakes from that **plus settled P/L in
   `bets.csv`**, so the bankroll updates as you settle bets. `--bankroll` overrides it once.
 - Staking: quarter Kelly (`--kelly-fraction 0.25`), capped at 2% of bankroll per bet,
   rounded to the nearest £5, with a minimum of £5.
