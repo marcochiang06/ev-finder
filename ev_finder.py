@@ -78,6 +78,19 @@ FOOTBALL = [
 ]
 
 
+try:
+    from zoneinfo import ZoneInfo
+    UK_TZ = ZoneInfo("Europe/London")
+except Exception:  # no time zone data: fall back to the computer's own zone
+    UK_TZ = datetime.now().astimezone().tzinfo
+
+
+def uk_time(iso: str | None) -> str:
+    """'2026-12-01T19:45:00Z' -> 'Tue 01 Dec 19:45' in UK time (GMT or BST)."""
+    t = _parse_ts(iso)
+    return t.astimezone(UK_TZ).strftime("%a %d %b %H:%M") if t else ""
+
+
 def day_window(day: str) -> tuple[datetime, datetime]:
     """Start and end of 'today' or 'tomorrow' in UK time, as UTC datetimes."""
     from datetime import timedelta
@@ -645,7 +658,7 @@ def print_table(bets: list[Bet]) -> None:
         ("Market", lambda b: b.market),
         ("Selection", lambda b: b.selection + (f" {b.point:+g}" if b.point is not None and b.market == "spreads" else f" {b.point:g}" if b.point is not None else "")),
         ("Event", lambda b: b.event),
-        ("Start (UTC)", lambda b: b.commence[:16].replace("T", " ")),
+        ("Kick-off (UK)", lambda b: uk_time(b.commence)),
         ("Acct", lambda b: b.account),
         ("Also at", lambda b: b.also),
         ("PinnAge", lambda b: "" if b.sharp_age_min is None else f"{b.sharp_age_min:.0f}m"),
@@ -693,7 +706,7 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
         f"<tr class='{e((b.account.split() or [''])[0].lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>£{b.stake:.0f}</b></td>"
         f"<td>{e(b.book)}{'<br><small>also ' + e(b.also) + '</small>' if b.also else ''}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
         f"<td>{b.fair_odds:.2f}{gap_note(b)}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
-        f"<td>{e(b.commence[:16].replace('T', ' '))}</td>"
+        f"<td>{e(uk_time(b.commence))}</td>"
         f"<td>{copy_btn(log_cmd(b.book, b.event, b.market, sel(b), b.odds, b.stake, b.fair_odds))}</td></tr>"
         for b in bets
     ) or "<tr><td colspan=11>No +EV bets right now.</td></tr>"
@@ -709,15 +722,15 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
         nrows = "".join(
             f"<tr><td class='m'>{b.ev_pct:+.2f}%</td><td>{e(b.book)}</td><td><b>{b.odds:.2f}</b></td>"
             f"<td>{b.fair_odds:.2f}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
-            f"<td>{e(b.commence[:16].replace('T', ' '))}</td></tr>" for b in near)
+            f"<td>{e(uk_time(b.commence))}</td></tr>" for b in near)
         nsec = ("<h2>Closest to +EV</h2><p class=m>Not bets. These are the best prices found that are "
                 "still below your minimum EV, shown so you can see the scan worked.</p>"
                 "<table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th>"
-                "<th>Market</th><th>Game</th><th>Start (UTC)</th></tr>" + nrows + "</table>")
+                "<th>Market</th><th>Game</th><th>Kick-off (UK)</th></tr>" + nrows + "</table>")
     dsec = "" if doubles is None else (
         "<h2>Doubles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Odds</th><th>Leg 1</th><th>Leg 2</th><th></th></tr>"
         + (drows or "<tr><td colspan=6>No +EV doubles.</td></tr>") + "</table>")
-    stamp = datetime.now().strftime("%a %d %b %H:%M")
+    stamp = datetime.now(UK_TZ).strftime("%a %d %b %H:%M") + " UK time"
     accts = "".join(
         f"<span class='acc{' full' if f else ''}'><b>{e(n)}</b> {e(u)} value bets this week"
         + (f" · {d} £2 acca{'s' if d > 1 else ''} due" if d else "") + (" · FULL" if f else "") + "</span>"
@@ -735,7 +748,7 @@ div.wrap{{overflow-x:auto}}.accts{{display:flex;flex-wrap:wrap;gap:8px;margin:0 
 <div class=accts>{accts}</div>
 <p class=sum>{e(summary)}</p>
 <div class=wrap><h2>Singles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
-<th>Bet</th><th>Market</th><th>Game</th><th>Start (UTC)</th><th></th></tr>{rows}</table>{dsec}{nsec}</div>
+<th>Bet</th><th>Market</th><th>Game</th><th>Kick-off (UK)</th><th></th></tr>{rows}</table>{dsec}{nsec}</div>
 <p class=m>After placing a bet, press its button and paste into Terminal (in the ev-finder folder) to log it.
 Settle later with <code>python3 betlog.py settle ID --result win|loss|void</code>. <code>python3 betlog.py report</code> shows your bankroll.</p>
 <script>
