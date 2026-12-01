@@ -358,6 +358,8 @@ def test_league_filter():
     assert ok("Soccer", "Bristol City", "Hull City") and not ok("League One", "Burton Albion", "Wigan Athletic")
     assert not lg.keep({"sport_title": "Championship", "competition_key": "soccer_england_championship",
                         "home_team": "Dunfermline Athletic", "away_team": "Arbroath"}, top5)
+    assert not ok("eFootball - eAdriaticLeague", "FC Inter Milano (Gael)", "AS Roma (Logan)")
+    assert not ok("Serie A", "Inter (Gael)", "Roma (Logan)") and not ok("Esoccer Battle - 8 mins play", "Inter", "Roma")
     assert not ok("Club Friendlies") and not ok("Coupe de France", "Lyon", "Nice")
     assert ok("Championship", "Coventry City", "Ipswich Town", top10) and ok("Premiership", "Celtic", "Rangers", top10)
     assert lg.allowed_names("all") is None

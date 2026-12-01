@@ -45,7 +45,11 @@ SETS["top10"] = SETS["top5"] + [
 
 EXCLUDE = re.compile(r"\b(women|womens|woman|feminin\w*|femen\w*|frauen|ladies|wsl|"
                      r"u ?1[5-9]|u ?2[0-3]|youth|junior|reserves?|academy|amateur|"
-                     r"ii|b team|primavera|premier league 2|pl2)\b")
+                     r"ii|b team|primavera|premier league 2|pl2|"
+                     r"e ?football|e ?sports?|e ?soccer|e ?battle|ebasketball|cyber|esportsbattle|"
+                     r"eadriaticleague|adriatic league|gt leagues|volta|fifa \d+|ea fc|h2h gg)\b")
+# Esports teams carry the player's name in brackets: "FC Inter Milano (Gael)"
+ESPORTS_PLAYER = re.compile(r"\([^)]*\)\s*$")
 
 
 def norm(text: str | None) -> str:
@@ -167,6 +171,8 @@ def keep(event: dict, names: set[str] | None) -> bool:
     title, comp = norm(event.get("sport_title")), norm(event.get("competition_key"))
     teams = norm(f"{event.get('home_team', '')} {event.get('away_team', '')}")
     if EXCLUDE.search(title) or EXCLUDE.search(comp) or EXCLUDE.search(teams):
+        return False
+    if any(ESPORTS_PLAYER.search(event.get(k) or "") for k in ("home_team", "away_team")):
         return False
     if names is None:
         return True
