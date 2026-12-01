@@ -284,7 +284,7 @@ def _group(market: dict, home: str) -> dict:
     return groups
 
 
-MIN_STAKE = 5.0  # smallest stake worth placing; any +EV bet gets at least this
+MIN_STAKE = float(_env_setting("MIN_STAKE", "10"))  # any +EV bet gets at least this (MIN_STAKE in .env)
 
 
 def _round_stake(x: float, step: float) -> float:
@@ -712,8 +712,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--min-ev", type=float, default=2.0, help="minimum EV%% to show")
     ap.add_argument("--bankroll", type=float, default=None,
                     help="override the bankroll. Default: BANKROLL in .env (1000) plus settled P/L from bets.csv")
-    ap.add_argument("--kelly-fraction", type=float, default=0.25, help="0.25 = quarter Kelly")
-    ap.add_argument("--max-kelly", type=float, default=2.0, help="cap stake at this %% of bankroll")
+    ap.add_argument("--kelly-fraction", type=float, default=float(_env_setting("KELLY_FRACTION", "0.4")),
+                    help="share of full Kelly to stake (KELLY_FRACTION in .env, default 0.4)")
+    ap.add_argument("--max-kelly", type=float, default=float(_env_setting("MAX_STAKE_PCT", "3")),
+                    help="cap stake at this %% of bankroll (MAX_STAKE_PCT in .env, default 3 = £30 on £1,000)")
     ap.add_argument("--min-odds", type=float, default=1.30)
     ap.add_argument("--max-odds", type=float, default=float(_env_setting("MAX_ODDS", "2.50")),
                     help="highest odds to bet, singles and each double leg (MAX_ODDS in .env, default 2.50)")

@@ -221,11 +221,12 @@ def test_paddy_alt_totals_vs_pinnacle_main_totals_and_double_chance():
 
 
 def test_min_stake_and_nearest_rounding():
-    from ev_finder import _round_stake
-    assert _round_stake(0.4, 5) == 5
+    from ev_finder import _round_stake, MIN_STAKE
+    assert MIN_STAKE == 10
+    assert _round_stake(0.4, 5) == 10
     assert _round_stake(12.6, 5) == 15
-    assert _round_stake(11.0, 5) == 10
-    assert all(b.stake >= 5 for b in _run())
+    assert _round_stake(21.0, 5) == 20
+    assert all(b.stake >= 10 for b in _run())
 
 
 def test_bankroll_from_log(tmp_path):
