@@ -43,11 +43,29 @@ MIN_SAMPLE = 8         # need this many bets before CLV/ROI count
 # --------------------------------------------------------------------------- #
 # Storage
 # --------------------------------------------------------------------------- #
+# Other spellings of the same bookie -> the name the tool uses (weekly counts merge).
+BOOK_ALIASES = {
+    "unibet": "unibet_uk", "unibetuk": "unibet_uk",
+    "paddy_power": "paddypower", "paddy power": "paddypower", "pp": "paddypower",
+    "sky_bet": "skybet", "sky bet": "skybet",
+    "william_hill": "williamhill", "william hill": "williamhill", "wh": "williamhill",
+    "bally_bet": "ballybet", "bally bet": "ballybet",
+}
+
+
+def canon_book(name: str) -> str:
+    n = (name or "").strip().lower()
+    return BOOK_ALIASES.get(n, n)
+
+
 def read_log(path: Path) -> list[dict]:
     if not path.exists():
         return []
     with open(path, newline="") as f:
-        return list(csv.DictReader(f))
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        r["book"] = canon_book(r.get("book", ""))
+    return rows
 
 
 def write_log(path: Path, rows: list[dict]) -> None:
@@ -235,12 +253,13 @@ def all_heat(rows: list[dict]) -> dict[str, Heat]:
 # Commands
 # --------------------------------------------------------------------------- #
 def cmd_add(a, path: Path) -> None:
+    a.book = canon_book(a.book)
     rows = read_log(path)
     new_id = max((int(r["id"]) for r in rows), default=0) + 1
     rows.append({
         "id": new_id,
         "placed_at": (a.at or datetime.now(timezone.utc).isoformat(timespec="seconds")),
-        "book": a.book, "kind": a.kind, "event": a.event or "", "market": a.market or "",
+        "book": canon_book(a.book), "kind": a.kind, "event": a.event or "", "market": a.market or "",
         "selection": a.selection, "odds": a.odds, "stake": a.stake,
         "fair_odds": a.fair or "", "closing_odds": "", "result": "", "returns": "",
     })
