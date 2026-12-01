@@ -111,7 +111,7 @@ over/under, both teams to score and double chance. Correct score and first-half 
   Default books are 9 UK softs instead. bet365 needs a different data source.
 - Pinnacle on The Odds API comes from its public site and can lag.
 - Defaults follow the plan: power devig, quarter Kelly capped at 2%, EV from +2%
-  (hide over 10%), odds 1.30–6.00, stakes rounded to 5s. `betlog.py report` warns
+  (hide over 10%), odds 1.30–2.50 (`MAX_ODDS` in `.env`), stakes rounded to 5s. `betlog.py report` warns
   when cover bets go over 10% of an account's turnover.
 
 ## Quota

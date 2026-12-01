@@ -715,7 +715,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--kelly-fraction", type=float, default=0.25, help="0.25 = quarter Kelly")
     ap.add_argument("--max-kelly", type=float, default=2.0, help="cap stake at this %% of bankroll")
     ap.add_argument("--min-odds", type=float, default=1.30)
-    ap.add_argument("--max-odds", type=float, default=6.00)
+    ap.add_argument("--max-odds", type=float, default=float(_env_setting("MAX_ODDS", "2.50")),
+                    help="highest odds to bet, singles and each double leg (MAX_ODDS in .env, default 2.50)")
     ap.add_argument("--max-sharp-age", type=float, default=None,
                     help="skip Pinnacle lines older than N minutes")
     ap.add_argument("--all-lines", action="store_true",
