@@ -46,7 +46,7 @@ Key options: `--books`, `--markets` (h2h,spreads,totals), `--devig`
 - **Stakes rounded down** to multiples of 5 (`--round-to`), so they look like
   normal punter stakes, never 23.47.
 
-## Doubles (`--doubles`)
+## Doubles (`--doubles`, off by default)
     python ev_finder.py --doubles --bankroll 2000
 
 Pairs +EV legs from **different games at the same bookie** into doubles. Edges
