@@ -351,7 +351,8 @@ def test_league_filter():
     assert not ok("Russian Premier League") and not ok("CAF Champions League")
     assert not ok("Premier League Women") and not ok("Premier League", "Cardiff U21", "Chelsea")
     assert ok("Serie A", "Inter", "Genoa") and not ok("Serie A", "Flamengo", "Palmeiras")
-    assert not ok("Championship", "Coventry City", "Ipswich Town")
+    assert ok("Championship", "Coventry City", "Ipswich Town") and ok("Eredivisie", "Ajax", "PSV")
+    assert not ok("Championship", "Partick Thistle", "Ayr United") and not ok("Coppa Italia", "Inter", "Genoa")
     assert ok("Championship", "Coventry City", "Ipswich Town", top10) and ok("Premiership", "Celtic", "Rangers", top10)
     assert lg.allowed_names("all") is None
     assert lg.keep({"sport_title": "Eredivisie"}, lg.allowed_names("top5,eredivisie"))

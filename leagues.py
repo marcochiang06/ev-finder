@@ -1,6 +1,7 @@
 """Which football competitions to scan.
 
-LEAGUES in .env (or --leagues) picks a set: top5, top10 or all. You can also list
+LEAGUES in .env (or --leagues) picks a set: top5 (the default: top 5 leagues, Champions
+League, Europa League, Championship, Eredivisie), top10 or all. Domestic cups are not included. You can also list
 your own names, comma separated, e.g. LEAGUES=top5,eredivisie,scottish premiership.
 
 Names are matched on the competition name the odds feed gives (sport_title), and on
@@ -29,11 +30,13 @@ SETS = {
         # Europe
         "uefa champions league", "champions league",
         "uefa europa league", "europa league",
+        # England Championship and Netherlands Eredivisie (added 1 Dec 2026)
+        "efl championship", "england championship", "english championship", "sky bet championship",
+        "eredivisie", "netherlands eredivisie", "dutch eredivisie",
     ],
 }
+SETS["main"] = SETS["top5"]
 SETS["top10"] = SETS["top5"] + [
-    "efl championship", "england championship", "english championship",
-    "eredivisie", "netherlands eredivisie", "dutch eredivisie",
     "primeira liga", "portugal primeira liga", "liga portugal", "liga portugal betclic",
     "belgium pro league", "belgian pro league", "jupiler pro league", "belgium first division a", "scottish premiership", "scotland premiership", "spfl premiership",
     "uefa europa conference league", "uefa conference league", "conference league",
@@ -77,7 +80,11 @@ ENGLISH = _clubs("arsenal", "aston villa", "bournemouth", "afc bournemouth", "br
                  "wolves", "watford", "norwich", "middlesbrough", "coventry", "hull", "west brom",
                  "west bromwich", "blackburn", "bristol city", "cardiff", "swansea", "stoke", "derby",
                  "preston", "millwall", "qpr", "queens park rangers", "plymouth", "portsmouth", "oxford united",
-                 "sheffield wednesday", "sheffield wed", "birmingham", "wrexham", "charlton")
+                 "sheffield wednesday", "sheffield wed", "birmingham", "wrexham", "charlton",
+                 "bolton", "huddersfield", "stockport", "barnsley", "wigan", "reading", "blackpool",
+                 "lincoln", "peterborough", "rotherham", "wycombe", "leyton orient", "mansfield", "exeter",
+                 "northampton", "bradford", "doncaster", "port vale", "afc wimbledon", "burton",
+                 "stevenage", "cambridge united", "bristol rovers", "shrewsbury", "west bromwich albion")
 FRENCH = _clubs("psg", "paris saint germain", "paris sg", "paris fc", "marseille", "olympique de marseille",
                 "lyon", "olympique lyonnais", "monaco", "lille", "nice", "lens", "rennes", "stade rennais",
                 "nantes", "toulouse", "strasbourg", "brest", "reims", "montpellier", "auxerre", "angers",
@@ -106,7 +113,7 @@ AMBIGUOUS = {
     "bundesliga": ("top5", GERMAN),
     "ligue 1": ("top5", FRENCH),
     "serie a": ("top5", ITALIAN),
-    "championship": ("top10", ENGLISH),
+    "championship": ("top5", ENGLISH),
     "premiership": ("top10", SCOTTISH),
     "pro league": ("top10", BELGIAN),
     "first division a": ("top10", BELGIAN),
