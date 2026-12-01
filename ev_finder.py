@@ -33,6 +33,9 @@ API_BASE = "https://api.the-odds-api.com/v4"
 HERE = Path(__file__).resolve().parent
 CREDITS: dict = {}  # filled from the API's response headers
 BANKROLL_NOTE: dict = {}
+ACCOUNTS: list = []  # (book, "0/5 value bets this week", accas due, full?)
+BOOK_NAMES = {"paddypower": "Paddy Power", "skybet": "Sky Bet", "unibet_uk": "Unibet",
+              "williamhill": "William Hill", "ballybet": "BallyBet"}
 def _env_setting(name: str, default: str) -> str:
     """Read a setting from the environment or the .env file next to this script."""
     if os.environ.get(name):
@@ -715,6 +718,10 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
         "<h2>Doubles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Odds</th><th>Leg 1</th><th>Leg 2</th><th></th></tr>"
         + (drows or "<tr><td colspan=6>No +EV doubles.</td></tr>") + "</table>")
     stamp = datetime.now().strftime("%a %d %b %H:%M")
+    accts = "".join(
+        f"<span class='acc{' full' if f else ''}'><b>{e(n)}</b> {e(u)} value bets this week"
+        + (f" · {d} £2 acca{'s' if d > 1 else ''} due" if d else "") + (" · FULL" if f else "") + "</span>"
+        for n, u, d, f in ACCOUNTS)
     page = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>EV bets</title><style>
 :root{{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#e5e5e5;--ev:#0a7d32;--amber:#b06d00;--red:#b3261e}}
@@ -723,8 +730,9 @@ body{{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;ma
 table{{border-collapse:collapse;width:100%}}td,th{{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}
 th{{color:var(--mut);font-weight:500}}.ev{{color:var(--ev);font-weight:600}}small,.m{{color:var(--mut)}}
 tr.amber .acct{{color:var(--amber)}}tr.red,tr.full{{opacity:.5}}tr.red .acct{{color:var(--red)}}
-div.wrap{{overflow-x:auto}}small.warn{{color:var(--amber)}}button.cp{{font:12px system-ui;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}}.sum{{border:1px solid var(--line);border-radius:8px;padding:10px 12px}}</style>
+div.wrap{{overflow-x:auto}}.accts{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}}.acc{{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}}.acc.full{{color:var(--red);border-color:var(--red)}}small.warn{{color:var(--amber)}}button.cp{{font:12px system-ui;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}}.sum{{border:1px solid var(--line);border-radius:8px;padding:10px 12px}}</style>
 <h1>EV bets</h1><p class=m>{e(BANKROLL_NOTE.get("text", ""))}. Updated {stamp}. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown, and check Pinnacle hasn't moved first.</p>
+<div class=accts>{accts}</div>
 <p class=sum>{e(summary)}</p>
 <div class=wrap><h2>Singles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
 <th>Bet</th><th>Market</th><th>Game</th><th>Start (UTC)</th><th></th></tr>{rows}</table>{dsec}{nsec}</div>
@@ -871,6 +879,14 @@ def main(argv: list[str] | None = None) -> None:
         a.bankroll = current_bankroll(start, read_log(Path(a.log)))
         print(f"Bankroll £{a.bankroll:,.2f} (start £{start:,.0f} + settled P/L)", file=sys.stderr)
     BANKROLL_NOTE["text"] = f"Bankroll £{a.bankroll:,.2f}"
+    from betlog import read_log as _rl, weekly as _wk
+    _rows = _rl(Path(a.log)) if Path(a.log).exists() else []
+    for bk in soft:
+        w = _wk(_rows, bk)
+        used = f"{w.ev_bets}/{w.limit}" if w.limit is not None else str(w.ev_bets)
+        ACCOUNTS.append((BOOK_NAMES.get(bk, bk), used, w.accas_due, w.full))
+    print("This week: " + "; ".join(f"{n} {u} value bets" + (f", {d} £2 acca due" if d else "")
+                                     + (" (FULL)" if f else "") for n, u, d, f in ACCOUNTS), file=sys.stderr)
 
     is_football = (a.sports.strip().lower() in ("football", "soccer") or a.sports.startswith("soccer")
                    or (provider == "oddsrelay" and not a.sample))

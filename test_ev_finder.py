@@ -341,14 +341,18 @@ def test_oddsrelay_budget_stops(monkeypatch):
 
 def test_league_filter():
     import leagues as lg
-    top5 = lg.allowed_names("top5")
-    ok = lambda t, h="A", a="B": lg.keep({"sport_title": t, "home_team": h, "away_team": a}, top5)
-    assert ok("Premier League") and ok("Bundesliga") and ok("UEFA Champions League")
-    assert not ok("Russian Premier League") and not ok("Austria Bundesliga") and not ok("CAF Champions League")
-    assert not ok("Premier League Women") and not ok("Premier League", "Cardiff U21", "X")
+    top5, top10 = lg.allowed_names("top5"), lg.allowed_names("top10")
+    ok = lambda t, h="Arsenal", a="Chelsea", n=top5: lg.keep({"sport_title": t, "home_team": h, "away_team": a}, n)
+    assert ok("Premier League") and ok("UEFA Champions League", "Celtic", "Bayern Munich")
+    assert ok("Bundesliga", "Holstein Kiel", "FC Koln") and ok("Ligue 1", "Paris Saint-Germain", "Lens")
+    # same plain names, other countries
+    assert not ok("Premier League", "Hapoel Ironi Kiryat Shmona FC", "Maccabi Tel Aviv FC")
+    assert not ok("Ligue 1", "JS Saoura", "JS Kabylie") and not ok("Bundesliga", "Rapid Wien", "Sturm Graz")
+    assert not ok("Russian Premier League") and not ok("CAF Champions League")
+    assert not ok("Premier League Women") and not ok("Premier League", "Cardiff U21", "Chelsea")
     assert ok("Serie A", "Inter", "Genoa") and not ok("Serie A", "Flamengo", "Palmeiras")
-    assert not ok("Championship") and lg.keep({"sport_title": "Championship", "home_team": "A", "away_team": "B"},
-                                               lg.allowed_names("top10"))
+    assert not ok("Championship", "Coventry City", "Ipswich Town")
+    assert ok("Championship", "Coventry City", "Ipswich Town", top10) and ok("Premiership", "Celtic", "Rangers", top10)
     assert lg.allowed_names("all") is None
     assert lg.keep({"sport_title": "Eredivisie"}, lg.allowed_names("top5,eredivisie"))
 
