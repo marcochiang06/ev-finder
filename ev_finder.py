@@ -32,6 +32,7 @@ from devig import fair_probs
 API_BASE = "https://api.the-odds-api.com/v4"
 HERE = Path(__file__).resolve().parent
 CREDITS: dict = {}  # filled from the API's response headers
+BANKROLL_NOTE: dict = {}
 def _env_setting(name: str, default: str) -> str:
     """Read a setting from the environment or the .env file next to this script."""
     if os.environ.get(name):
@@ -283,11 +284,14 @@ def _group(market: dict, home: str) -> dict:
     return groups
 
 
+MIN_STAKE = 5.0  # smallest stake worth placing; any +EV bet gets at least this
+
+
 def _round_stake(x: float, step: float) -> float:
-    """Round to a natural-looking amount (e.g. 25 not 23.47). Rounds down."""
+    """Round to a natural-looking amount (e.g. 25 not 23.47), never below MIN_STAKE."""
     if step <= 0:
-        return round(x, 2)
-    return float(int(x // step) * step)
+        return max(round(x, 2), MIN_STAKE)
+    return max(float(round(x / step) * step), MIN_STAKE)
 
 
 def find_bets(
@@ -510,7 +514,7 @@ def print_doubles(doubles: list[Double]) -> None:
         return
     print("DOUBLES (legs from different games, same bookie)")
     for d in doubles:
-        print(f"  {d.ev_pct:+.2f}%  stake {d.stake:.2f}  ({d.kelly_pct:.2f}%)  {d.book} {d.account}  @{d.odds:.2f}")
+        print(f"  {d.ev_pct:+.2f}%  stake £{d.stake:.0f}  ({d.kelly_pct:.2f}%)  {d.book} {d.account}  @{d.odds:.2f}")
         print(f"      1. {_leg(d.leg1)}  [{d.leg1.ev_pct:+.1f}%]")
         print(f"      2. {_leg(d.leg2)}  [{d.leg2.ev_pct:+.1f}%]")
 
@@ -569,7 +573,7 @@ def print_table(bets: list[Bet]) -> None:
         return
     cols = [
         ("EV%", lambda b: f"{b.ev_pct:+.2f}"),
-        ("Stake", lambda b: f"{b.stake:.2f}"),
+        ("Stake", lambda b: f"£{b.stake:.0f}"),
         ("Kelly%", lambda b: f"{b.kelly_pct:.2f}"),
         ("Book", lambda b: b.book),
         ("Odds", lambda b: f"{b.odds:.2f}"),
@@ -603,18 +607,31 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
             t += f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}"
         return t
 
+    import shlex
+
+    def log_cmd(book, event, market, selection, odds, stake, fair) -> str:
+        return ("python3 betlog.py add " + " ".join(shlex.quote(x) for x in [
+            "--book", book, "--event", event, "--market", market, "--selection", selection,
+            "--odds", f"{odds:.2f}", "--stake", f"{stake:.0f}", "--fair", f"{fair:.3f}"]))
+
+    def copy_btn(cmd: str) -> str:
+        return f"<button class=cp data-cmd=\"{e(cmd)}\">Copy log command</button>"
+
     rows = "".join(
-        f"<tr class='{e(b.account.lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>{b.stake:.0f}</b></td>"
+        f"<tr class='{e(b.account.lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>£{b.stake:.0f}</b></td>"
         f"<td>{e(b.book)}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
         f"<td>{b.fair_odds:.2f}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
-        f"<td>{e(b.commence[:16].replace('T', ' '))}</td></tr>"
+        f"<td>{e(b.commence[:16].replace('T', ' '))}</td>"
+        f"<td>{copy_btn(log_cmd(b.book, b.event, b.market, sel(b), b.odds, b.stake, b.fair_odds))}</td></tr>"
         for b in bets
-    ) or "<tr><td colspan=10>No +EV bets right now.</td></tr>"
+    ) or "<tr><td colspan=11>No +EV bets right now.</td></tr>"
     drows = ""
     for d in doubles or []:
-        drows += (f"<tr><td class='ev'>{d.ev_pct:+.2f}%</td><td><b>{d.stake:.0f}</b></td><td>{e(d.book)}</td>"
+        dcmd = log_cmd(d.book, f"{d.leg1.event} + {d.leg2.event}", "double",
+                       f"Double: {sel(d.leg1)} + {sel(d.leg2)}", d.odds, d.stake, 1 / d.fair_prob)
+        drows += (f"<tr><td class='ev'>{d.ev_pct:+.2f}%</td><td><b>£{d.stake:.0f}</b></td><td>{e(d.book)}</td>"
                   f"<td><b>{d.odds:.2f}</b></td><td>{e(sel(d.leg1))} @{d.leg1.odds:.2f}<br><small>{e(d.leg1.event)}</small></td>"
-                  f"<td>{e(sel(d.leg2))} @{d.leg2.odds:.2f}<br><small>{e(d.leg2.event)}</small></td></tr>")
+                  f"<td>{e(sel(d.leg2))} @{d.leg2.odds:.2f}<br><small>{e(d.leg2.event)}</small></td><td>{copy_btn(dcmd)}</td></tr>")
     nsec = ""
     if near:
         nrows = "".join(
@@ -626,7 +643,7 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
                 "<table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th>"
                 "<th>Market</th><th>Game</th><th>Start (UTC)</th></tr>" + nrows + "</table>")
     dsec = "" if doubles is None else (
-        "<h2>Doubles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Odds</th><th>Leg 1</th><th>Leg 2</th></tr>"
+        "<h2>Doubles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Odds</th><th>Leg 1</th><th>Leg 2</th><th></th></tr>"
         + (drows or "<tr><td colspan=6>No +EV doubles.</td></tr>") + "</table>")
     stamp = datetime.now().strftime("%a %d %b %H:%M")
     page = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
@@ -637,11 +654,22 @@ body{{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;ma
 table{{border-collapse:collapse;width:100%}}td,th{{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}
 th{{color:var(--mut);font-weight:500}}.ev{{color:var(--ev);font-weight:600}}small,.m{{color:var(--mut)}}
 tr.amber .acct{{color:var(--amber)}}tr.red{{opacity:.5}}tr.red .acct{{color:var(--red)}}
-div.wrap{{overflow-x:auto}}.sum{{border:1px solid var(--line);border-radius:8px;padding:10px 12px}}</style>
-<h1>EV bets</h1><p class=m>Updated {stamp}. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown.</p>
+div.wrap{{overflow-x:auto}}button.cp{{font:12px system-ui;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}}.sum{{border:1px solid var(--line);border-radius:8px;padding:10px 12px}}</style>
+<h1>EV bets</h1><p class=m>{e(BANKROLL_NOTE.get("text", ""))}. Updated {stamp}. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown.</p>
 <p class=sum>{e(summary)}</p>
 <div class=wrap><h2>Singles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
-<th>Bet</th><th>Market</th><th>Game</th><th>Start (UTC)</th></tr>{rows}</table>{dsec}{nsec}</div>"""
+<th>Bet</th><th>Market</th><th>Game</th><th>Start (UTC)</th><th></th></tr>{rows}</table>{dsec}{nsec}</div>
+<p class=m>After placing a bet, press its button and paste into Terminal (in the ev-finder folder) to log it.
+Settle later with <code>python3 betlog.py settle ID --result win|loss|void</code>. <code>python3 betlog.py report</code> shows your bankroll.</p>
+<script>
+document.addEventListener("click", ev => {{
+  const b = ev.target.closest("button.cp"); if (!b) return;
+  const t = b.dataset.cmd, done = () => {{ b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy log command", 1500); }};
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  function fallback() {{ const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a);
+    a.select(); try {{ document.execCommand("copy"); done(); }} catch (e) {{ prompt("Copy this:", t); }} a.remove(); }}
+}});
+</script>"""
     Path(path).write_text(page, encoding="utf-8")
     print(f"Wrote {path}", file=sys.stderr)
     if open_it:
@@ -682,7 +710,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--devig", default="power",
                     choices=["multiplicative", "additive", "power", "shin", "worst"])
     ap.add_argument("--min-ev", type=float, default=2.0, help="minimum EV%% to show")
-    ap.add_argument("--bankroll", type=float, default=1000.0)
+    ap.add_argument("--bankroll", type=float, default=None,
+                    help="override the bankroll. Default: BANKROLL in .env (2000) plus settled P/L from bets.csv")
     ap.add_argument("--kelly-fraction", type=float, default=0.25, help="0.25 = quarter Kelly")
     ap.add_argument("--max-kelly", type=float, default=2.0, help="cap stake at this %% of bankroll")
     ap.add_argument("--min-odds", type=float, default=1.30)
@@ -694,7 +723,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--max-ev", type=float, default=10.0,
                     help="hide edges above this EV%% (likely errors; betting them gets accounts flagged)")
     ap.add_argument("--round-to", type=float, default=5.0,
-                    help="round stakes down to a multiple of this (0 = no rounding)")
+                    help="round stakes to the nearest multiple of this, minimum 5 (0 = no rounding)")
     ap.add_argument("--doubles", action="store_true",
                     help="also pair +EV legs from different games into doubles")
     ap.add_argument("--double-min-odds", type=float, default=2.5)
@@ -733,6 +762,13 @@ def main(argv: list[str] | None = None) -> None:
             add_event_markets(events, extra, [a.sharp] + soft, key)
         if a.save_raw:
             Path(a.save_raw).write_text(json.dumps(events, indent=1))
+
+    if a.bankroll is None:
+        from betlog import current_bankroll, read_log
+        start = float(_env_setting("BANKROLL", "2000"))
+        a.bankroll = current_bankroll(start, read_log(Path(a.log)))
+        print(f"Bankroll £{a.bankroll:,.2f} (start £{start:,.0f} + settled P/L)", file=sys.stderr)
+    BANKROLL_NOTE["text"] = f"Bankroll £{a.bankroll:,.2f}"
 
     bets = find_bets(
         events, a.sharp, soft, a.devig, a.min_ev, a.kelly_fraction, a.bankroll,

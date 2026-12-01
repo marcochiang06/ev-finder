@@ -218,3 +218,22 @@ def test_paddy_alt_totals_vs_pinnacle_main_totals_and_double_chance():
     # with all lines, the 1.5 line is matched to Pinnacle's alternate 1.5
     bets = {(b.market, b.selection, b.point) for b in find_bets([ev], main_only=False, **args)}
     assert ("totals", "Over", 1.5) in bets
+
+
+def test_min_stake_and_nearest_rounding():
+    from ev_finder import _round_stake
+    assert _round_stake(0.4, 5) == 5
+    assert _round_stake(12.6, 5) == 15
+    assert _round_stake(11.0, 5) == 10
+    assert all(b.stake >= 5 for b in _run())
+
+
+def test_bankroll_from_log(tmp_path):
+    import betlog
+    log = tmp_path / "bets.csv"
+    betlog.main(["--log", str(log), "add", "--book", "paddypower", "--selection", "A", "--odds", "2.0", "--stake", "20"])
+    betlog.main(["--log", str(log), "add", "--book", "paddypower", "--selection", "B", "--odds", "3.0", "--stake", "10"])
+    betlog.main(["--log", str(log), "add", "--book", "paddypower", "--selection", "C", "--odds", "1.5", "--stake", "50"])
+    betlog.main(["--log", str(log), "settle", "1", "--result", "win"])   # +20
+    betlog.main(["--log", str(log), "settle", "2", "--result", "loss"])  # -10
+    assert betlog.current_bankroll(2000, betlog.read_log(log)) == 2010  # bet 3 still open

@@ -60,6 +60,17 @@ multiply (+3% and +3% is about +6.1%), and a double looks like a normal punter's
 - A leg listed in a double is an alternative to betting it as a single. Don't do both.
 - The fair price assumes the two games are independent.
 
+## Bankroll and staking
+- Set `BANKROLL=2000` in `.env`. Each run stakes from that **plus settled P/L in
+  `bets.csv`**, so the bankroll updates as you settle bets. `--bankroll` overrides it once.
+- Staking: quarter Kelly (`--kelly-fraction 0.25`), capped at 2% of bankroll per bet,
+  rounded to the nearest £5, with a minimum of £5.
+- Each bet on the results page has a **Copy log command** button. Paste it into Terminal
+  in this folder after you place the bet. Settle it after the game:
+  `python3 betlog.py settle 1 --result win` (or loss/void). Adding `--closing 2.00`
+  (Pinnacle's no-vig closing odds) also records your CLV.
+- `python3 betlog.py report` shows the bankroll, P/L and how each account looks.
+
 ## Bet log and account heat (`betlog.py`)
 Log every bet, value or mug, and add Pinnacle's fair closing odds after kick-off:
 

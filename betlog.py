@@ -155,6 +155,27 @@ def book_heat(rows: list[dict], book: str, now: datetime | None = None) -> Heat:
                 pnl_all, mug_cost, mug_share, min(score, 100), why)
 
 
+def settled_pnl(rows: list[dict]) -> float:
+    return sum((_f(r["returns"]) or 0) - (_f(r["stake"]) or 0) for r in rows if r["result"])
+
+
+def current_bankroll(start: float, rows: list[dict]) -> float:
+    """Starting bankroll plus profit/loss on settled bets."""
+    return round(start + settled_pnl(rows), 2)
+
+
+def starting_bankroll() -> float:
+    import os
+    if os.environ.get("BANKROLL"):
+        return float(os.environ["BANKROLL"])
+    env = HERE / ".env"
+    if env.exists():
+        for line in env.read_text().splitlines():
+            if line.strip().startswith("BANKROLL="):
+                return float(line.split("=", 1)[1].strip().strip('"').strip("'").replace("£", ""))
+    return 2000.0
+
+
 def all_heat(rows: list[dict]) -> dict[str, Heat]:
     return {b: book_heat(rows, b) for b in sorted({r["book"] for r in rows})}
 
@@ -209,7 +230,12 @@ def cmd_list(a, path: Path) -> None:
 
 
 def cmd_report(a, path: Path) -> None:
-    heats = all_heat(read_log(path))
+    rows = read_log(path)
+    start = starting_bankroll()
+    open_stakes = sum(_f(r["stake"]) or 0 for r in rows if not r["result"])
+    print(f"Bankroll £{current_bankroll(start, rows):,.2f}  (start £{start:,.0f}, settled P/L "
+          f"£{settled_pnl(rows):+,.2f}, £{open_stakes:,.2f} in open bets)\n")
+    heats = all_heat(rows)
     if not heats:
         print("No bets logged yet.")
         return
