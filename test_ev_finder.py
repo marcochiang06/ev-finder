@@ -100,7 +100,7 @@ def test_betlog_heat(tmp_path):
         betlog.main(["--log", str(log), "settle", str(i + 1), "--result", "win" if i % 2 else "loss",
                      "--closing", "2.00"])
     # williamhill: mixed, no CLV
-    for i in range(6):
+    for i in range(4):
         betlog.main(["--log", str(log), "add", "--book", "williamhill", "--kind", "mug" if i % 2 else "ev",
                      "--selection", f"W{i}", "--odds", "3", "--stake", "5"])
     heats = betlog.all_heat(betlog.read_log(log))
@@ -111,7 +111,7 @@ def test_betlog_heat(tmp_path):
     bets = _run()
     from ev_finder import apply_heat
     tagged = apply_heat(bets, log, hide_red=False)
-    assert {b.account for b in tagged if b.book == "williamhill"} == {"GREEN 3/5"}
+    assert {b.account for b in tagged if b.book == "williamhill"} == {"GREEN 2/3"}
     assert tagged[0].book == "williamhill"  # cool account listed first
 
 
@@ -262,14 +262,14 @@ def test_weekly_limits_and_accas_due(tmp_path):
     import betlog
     from ev_finder import apply_heat
     log = tmp_path / "bets.csv"
-    for i in range(5):
+    for i in range(3):
         betlog.main(["--log", str(log), "add", "--book", "skybet", "--selection", f"S{i}", "--odds", "2", "--stake", "10"])
     betlog.main(["--log", str(log), "add", "--book", "skybet", "--kind", "mug", "--selection", "acca", "--odds", "9", "--stake", "2"])
     rows = betlog.read_log(log)
     w = betlog.weekly(rows, "skybet")
-    assert (w.ev_bets, w.limit, w.full, w.accas_due) == (5, 5, True, 4)
+    assert (w.ev_bets, w.limit, w.full, w.accas_due) == (3, 3, True, 2)
     pp = betlog.weekly(rows, "paddypower")
-    assert (pp.ev_bets, pp.limit, pp.full) == (0, 10, False)
+    assert (pp.ev_bets, pp.limit, pp.full) == (0, 5, False)
     bets = _run(soft_books=["bet365"])
     for b in bets:
         b.book = "skybet"

@@ -186,8 +186,8 @@ def _book_map(text: str) -> dict[str, float]:
 
 
 # Weekly plan per account (rolling 7 days). Sky Bet, Unibet and William Hill are handled
-# more gently than Paddy Power: half the value bets and one £2 acca per value bet.
-WEEKLY_EV_LIMITS = _book_map(_env("WEEKLY_EV_LIMITS", "paddypower:10,skybet:5,unibet_uk:5,williamhill:5"))
+# more gently than Paddy Power: fewer value bets and one £2 acca per value bet.
+WEEKLY_EV_LIMITS = _book_map(_env("WEEKLY_EV_LIMITS", "paddypower:5,skybet:3,unibet_uk:3,williamhill:3"))
 ACCAS_PER_EV = _book_map(_env("ACCAS_PER_EV", "paddypower:0.34,skybet:1,unibet_uk:1,williamhill:1"))
 
 
