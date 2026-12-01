@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Log every bet you place and watch how 'sharp' each bookie account looks.
+
+Bookies limit accounts mainly for beating the closing line (CLV), for only ever
+betting value, and for betting patterns that look automated. This log tracks
+those signals per account and gives each one a heat score (0-100).
+
+    python betlog.py add --book bet365 --event "Arsenal v Brentford" \
+        --selection "Arsenal" --market h2h --odds 1.50 --stake 25 --fair 1.47
+    python betlog.py add --book bet365 --kind mug --selection "4-fold acca" --odds 12 --stake 5
+    python betlog.py settle 7 --result win --closing 1.44
+    python betlog.py list --open
+    python betlog.py report
+
+--fair      fair (no-vig Pinnacle) odds when you placed the bet; the EV finder shows it.
+--closing   fair Pinnacle odds just before kick-off. This gives your CLV.
+--kind      ev (a value bet) or mug (a fun/cover bet).
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DEFAULT_LOG = HERE / "bets.csv"
+FIELDS = ["id", "placed_at", "book", "kind", "event", "market", "selection",
+          "odds", "stake", "fair_odds", "closing_odds", "result", "returns"]
+
+# Thresholds behind the heat score. Rough guesses; tune as you learn what gets you limited.
+CLV_HOT = 3.0          # avg CLV % that looks clearly sharp
+EV_SHARE_HOT = 0.85    # share of bets that are value bets
+BETS_PER_DAY_HOT = 4   # bets/day on one account over the last 7 days
+ROI_HOT = 15.0         # profit / turnover %, last 30 days
+MUG_SHARE_MAX = 0.10   # cover bets should stay under this share of turnover
+MIN_SAMPLE = 8         # need this many bets before CLV/ROI count
+
+
+# --------------------------------------------------------------------------- #
+# Storage
+# --------------------------------------------------------------------------- #
+def read_log(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def write_log(path: Path, rows: list[dict]) -> None:
+    tmp = path.with_suffix(".tmp")
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    tmp.replace(path)
+
+
+def _f(x: str) -> float | None:
+    try:
+        return float(x) if x not in ("", None) else None
+    except ValueError:
+        return None
+
+
+def _ts(x: str) -> datetime:
+    return datetime.fromisoformat(x)
+
+
+# --------------------------------------------------------------------------- #
+# Account heat
+# --------------------------------------------------------------------------- #
+@dataclass
+class Heat:
+    book: str
+    bets_30d: int
+    ev_share: float
+    bets_per_day_7d: float
+    avg_clv: float | None
+    clv_n: int
+    roi_30d: float | None
+    pnl_all: float
+    mug_cost: float
+    mug_share: float
+    score: int
+    reasons: list[str]
+
+    @property
+    def status(self) -> str:
+        return "RED" if self.score >= 60 else "AMBER" if self.score >= 30 else "GREEN"
+
+
+def clv_pct(row: dict) -> float | None:
+    """How much better your price was than Pinnacle's fair closing price."""
+    o, c = _f(row["odds"]), _f(row["closing_odds"])
+    if not o or not c or row["kind"] != "ev":
+        return None
+    return (o / c - 1) * 100
+
+
+def book_heat(rows: list[dict], book: str, now: datetime | None = None) -> Heat:
+    now = now or datetime.now(timezone.utc)
+    mine = [r for r in rows if r["book"] == book]
+    last30 = [r for r in mine if _ts(r["placed_at"]) >= now - timedelta(days=30)]
+    last7 = [r for r in mine if _ts(r["placed_at"]) >= now - timedelta(days=7)]
+
+    ev_share = (sum(r["kind"] == "ev" for r in last30) / len(last30)) if last30 else 0.0
+    per_day = len(last7) / 7
+
+    clvs = [c for r in mine if (c := clv_pct(r)) is not None]
+    avg_clv = sum(clvs) / len(clvs) if clvs else None
+
+    settled30 = [r for r in last30 if r["result"]]
+    turnover = sum(_f(r["stake"]) or 0 for r in settled30)
+    profit = sum((_f(r["returns"]) or 0) - (_f(r["stake"]) or 0) for r in settled30)
+    roi = profit / turnover * 100 if turnover and len(settled30) >= MIN_SAMPLE else None
+
+    settled = [r for r in mine if r["result"]]
+    pnl_all = sum((_f(r["returns"]) or 0) - (_f(r["stake"]) or 0) for r in settled)
+    mug_cost = -sum((_f(r["returns"]) or 0) - (_f(r["stake"]) or 0) for r in settled if r["kind"] == "mug")
+
+    t30 = sum(_f(r["stake"]) or 0 for r in last30)
+    mug_share = sum(_f(r["stake"]) or 0 for r in last30 if r["kind"] == "mug") / t30 if t30 else 0.0
+
+    score, why = 0, []
+    if avg_clv is not None and len(clvs) >= MIN_SAMPLE:
+        pts = max(0, min(45, round(avg_clv / CLV_HOT * 30)))
+        if pts:
+            score += pts
+            why.append(f"avg CLV {avg_clv:+.1f}% over {len(clvs)} bets")
+    if len(last30) >= 5 and ev_share >= EV_SHARE_HOT:
+        score += 20
+        why.append(f"{ev_share:.0%} of bets are value bets (add mug bets)")
+    elif len(last30) >= 5 and ev_share >= 0.7:
+        score += 10
+        why.append(f"{ev_share:.0%} of bets are value bets")
+    if per_day >= BETS_PER_DAY_HOT:
+        score += 15
+        why.append(f"{per_day:.1f} bets/day this week")
+    if roi is not None and roi >= ROI_HOT:
+        score += 15
+        why.append(f"ROI {roi:+.0f}% last 30 days")
+    stakes = [_f(r["stake"]) for r in last30 if r["kind"] == "ev"]
+    if len(stakes) >= 5 and any(s and s % 1 for s in stakes):
+        score += 5
+        why.append("odd-looking stakes (use round amounts)")
+
+    if mug_share > MUG_SHARE_MAX:
+        why.append(f"cover bets are {mug_share:.0%} of turnover (plan: under 10%), costing you EV")
+
+    return Heat(book, len(last30), ev_share, per_day, avg_clv, len(clvs), roi,
+                pnl_all, mug_cost, mug_share, min(score, 100), why)
+
+
+def all_heat(rows: list[dict]) -> dict[str, Heat]:
+    return {b: book_heat(rows, b) for b in sorted({r["book"] for r in rows})}
+
+
+# --------------------------------------------------------------------------- #
+# Commands
+# --------------------------------------------------------------------------- #
+def cmd_add(a, path: Path) -> None:
+    rows = read_log(path)
+    new_id = max((int(r["id"]) for r in rows), default=0) + 1
+    rows.append({
+        "id": new_id,
+        "placed_at": (a.at or datetime.now(timezone.utc).isoformat(timespec="seconds")),
+        "book": a.book, "kind": a.kind, "event": a.event or "", "market": a.market or "",
+        "selection": a.selection, "odds": a.odds, "stake": a.stake,
+        "fair_odds": a.fair or "", "closing_odds": "", "result": "", "returns": "",
+    })
+    write_log(path, rows)
+    print(f"Logged bet #{new_id}")
+    h = book_heat(rows, a.book)
+    print(f"{a.book}: {h.status} ({h.score})" + (f" - {'; '.join(h.reasons)}" if h.reasons else ""))
+
+
+def cmd_settle(a, path: Path) -> None:
+    rows = read_log(path)
+    row = next((r for r in rows if r["id"] == str(a.id)), None)
+    if not row:
+        sys.exit(f"No bet #{a.id}")
+    if a.result:
+        row["result"] = a.result
+        stake, odds = float(row["stake"]), float(row["odds"])
+        if a.returns is not None:
+            row["returns"] = a.returns
+        else:
+            row["returns"] = {"win": round(stake * odds, 2), "loss": 0, "void": stake}[a.result]
+    if a.closing:
+        row["closing_odds"] = a.closing
+    write_log(path, rows)
+    c = clv_pct(row)
+    print(f"Bet #{a.id} updated" + (f", CLV {c:+.2f}%" if c is not None else ""))
+
+
+def cmd_list(a, path: Path) -> None:
+    rows = read_log(path)
+    if a.open:
+        rows = [r for r in rows if not r["result"] or not r["closing_odds"] and r["kind"] == "ev"]
+    for r in rows[-a.n:]:
+        c = clv_pct(r)
+        print(f'#{r["id"]:>4} {r["placed_at"][:16]} {r["book"]:<12} {r["kind"]:<3} '
+              f'{r["selection"][:30]:<30} @{float(r["odds"]):<6.2f} {float(r["stake"]):>7.2f} '
+              f'{r["result"] or "open":<5}' + (f" CLV {c:+.1f}%" if c is not None else ""))
+
+
+def cmd_report(a, path: Path) -> None:
+    heats = all_heat(read_log(path))
+    if not heats:
+        print("No bets logged yet.")
+        return
+    print(f'{"Book":<14}{"Status":<8}{"Heat":>5}{"Bets30d":>9}{"Value%":>8}{"/day":>6}'
+          f'{"CLV%":>8}{"ROI30%":>8}{"P/L":>9}{"MugCost":>9}{"Mug%":>6}')
+    for h in sorted(heats.values(), key=lambda h: -h.score):
+        print(f"{h.book:<14}{h.status:<8}{h.score:>5}{h.bets_30d:>9}{h.ev_share*100:>7.0f}%"
+              f"{h.bets_per_day_7d:>6.1f}"
+              f"{'' if h.avg_clv is None else f'{h.avg_clv:+.1f}':>8}"
+              f"{'' if h.roi_30d is None else f'{h.roi_30d:+.0f}':>8}"
+              f"{h.pnl_all:>9.2f}{h.mug_cost:>9.2f}{h.mug_share*100:>5.0f}%")
+        for r in h.reasons:
+            print(f"{'':<14}- {r}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--log", default=str(DEFAULT_LOG), help="bet log CSV (default bets.csv)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("add", help="log a bet you placed")
+    p.add_argument("--book", required=True)
+    p.add_argument("--kind", choices=["ev", "mug"], default="ev")
+    p.add_argument("--event")
+    p.add_argument("--market")
+    p.add_argument("--selection", required=True)
+    p.add_argument("--odds", type=float, required=True)
+    p.add_argument("--stake", type=float, required=True)
+    p.add_argument("--fair", type=float, help="fair Pinnacle odds at the time")
+    p.add_argument("--at", help="ISO time placed (default now)")
+
+    p = sub.add_parser("settle", help="add result and/or closing odds")
+    p.add_argument("id", type=int)
+    p.add_argument("--result", choices=["win", "loss", "void"])
+    p.add_argument("--returns", type=float, help="actual return, for cash-outs or half-wins")
+    p.add_argument("--closing", type=float, help="fair Pinnacle closing odds")
+
+    p = sub.add_parser("list", help="show recent bets")
+    p.add_argument("--open", action="store_true", help="only bets missing result or closing odds")
+    p.add_argument("-n", type=int, default=30)
+
+    sub.add_parser("report", help="heat score per bookie")
+
+    a = ap.parse_args(argv)
+    {"add": cmd_add, "settle": cmd_settle, "list": cmd_list, "report": cmd_report}[a.cmd](a, Path(a.log))
+
+
+if __name__ == "__main__":
+    main()

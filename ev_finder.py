@@ -1,0 +1,727 @@
+#!/usr/bin/env python3
+"""Find +EV prices at soft bookmakers using Pinnacle as the sharp line.
+
+Data source: The Odds API v4 (https://the-odds-api.com). Put your key in the
+ODDS_API_KEY environment variable (or a .env file next to this script).
+Never paste the key into chat or commit it.
+
+Examples
+    python ev_finder.py --sample sample_odds.json
+    python ev_finder.py --sports soccer_epl,basketball_nba --books williamhill,skybet
+    python ev_finder.py --sports upcoming --min-ev 2 --bankroll 2000 --csv bets.csv
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+import socket
+import ssl
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, asdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+from devig import fair_probs
+
+API_BASE = "https://api.the-odds-api.com/v4"
+HERE = Path(__file__).resolve().parent
+CREDITS: dict = {}  # filled from the API's response headers
+def _env_setting(name: str, default: str) -> str:
+    """Read a setting from the environment or the .env file next to this script."""
+    if os.environ.get(name):
+        return os.environ[name]
+    env_file = HERE / ".env"
+    if env_file.exists():
+        for line in env_file.read_text().splitlines():
+            if line.strip().startswith(f"{name}="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return default
+
+
+# Soft books to compare. Change with BOOKS=paddypower,skybet in .env, or --books.
+# Other UK keys: williamhill,skybet,ladbrokes_uk,coral,betfred_uk,betvictor,unibet_uk,betway
+DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower")
+
+
+# --------------------------------------------------------------------------- #
+# Fetching
+# --------------------------------------------------------------------------- #
+def load_api_key() -> str:
+    key = os.environ.get("ODDS_API_KEY")
+    env_file = HERE / ".env"
+    if not key and env_file.exists():
+        for line in env_file.read_text().splitlines():
+            if line.strip().startswith("ODDS_API_KEY="):
+                key = line.split("=", 1)[1].strip().strip('"').strip("'")
+    if not key:
+        sys.exit("Set ODDS_API_KEY in your environment or in a .env file next to ev_finder.py")
+    return key
+
+
+# Shortcut for --sports football: the big, high-volume leagues only (each league = 1 API call).
+FOOTBALL = [
+    "soccer_epl", "soccer_efl_champ", "soccer_spain_la_liga", "soccer_italy_serie_a",
+    "soccer_germany_bundesliga", "soccer_france_ligue_one",
+    "soccer_uefa_champs_league", "soccer_uefa_europa_league",
+]
+
+
+def day_window(day: str) -> tuple[datetime, datetime]:
+    """Start and end of 'today' or 'tomorrow' in UK time, as UTC datetimes."""
+    from datetime import timedelta
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo("Europe/London")
+    except Exception:
+        tz = datetime.now().astimezone().tzinfo
+    d = datetime.now(tz).date() + timedelta(days=1 if day == "tomorrow" else 0)
+    start = datetime(d.year, d.month, d.day, tzinfo=tz)
+    return start.astimezone(timezone.utc), (start + timedelta(days=1)).astimezone(timezone.utc)
+
+
+def in_window(ev: dict, window: tuple[datetime, datetime] | None) -> bool:
+    if not window:
+        return True
+    t = _parse_ts(ev.get("commence_time"))
+    return t is not None and window[0] <= t < window[1]
+
+
+# Football markets beyond the main three, fetched per game. Only ones that are
+# a complete set of outcomes (so they can be devigged) belong here.
+EXTRA_FOOTBALL = ["draw_no_bet", "btts", "alternate_totals_corners", "alternate_totals_cards"]
+NOT_DEVIGGABLE = {"double_chance"}  # outcomes overlap, so they never sum to 100%
+
+
+def _api_get(path: str, params: dict) -> object | None:
+    """Small GET helper for the per-game endpoints. Warns and returns None on errors."""
+    url = f"{API_BASE}{path}?{urllib.parse.urlencode(params)}"
+    openers = [urllib.request.build_opener()]
+    if urllib.request.getproxies():
+        openers.append(urllib.request.build_opener(urllib.request.ProxyHandler({})))
+    for op in openers:
+        try:
+            with op.open(url, timeout=30) as resp:
+                if resp.headers.get("x-requests-remaining") is not None:
+                    CREDITS["remaining"] = resp.headers.get("x-requests-remaining")
+                return json.load(resp)
+        except urllib.error.HTTPError as e:
+            print(f"  {path}: {e.code} {e.read().decode(errors='replace')[:150]}", file=sys.stderr)
+            return None
+        except urllib.error.URLError:
+            continue
+    print(f"  {path}: couldn't connect", file=sys.stderr)
+    return None
+
+
+def list_event_markets(events: list[dict], bookmakers: list[str], key: str, n: int = 3) -> None:
+    """Print which market keys each bookie has for the first n games (1 credit per game)."""
+    for ev in events[:n]:
+        data = _api_get(f"/sports/{ev['sport_key']}/events/{ev['id']}/markets",
+                        {"apiKey": key, "bookmakers": ",".join(bookmakers)})
+        print(f"\n{ev['home_team']} v {ev['away_team']}")
+        if not data:
+            continue
+        have = {b["key"]: {m["key"] for m in b.get("markets", [])} for b in data.get("bookmakers", [])}
+        for bk in bookmakers:
+            print(f"  {bk:<12} {', '.join(sorted(have.get(bk, []))) or '(none)'}")
+        both = set.intersection(*(have.get(b, set()) for b in bookmakers)) if have else set()
+        print(f"  {'IN ALL':<12} {', '.join(sorted(both)) or '(none)'}")
+    print(f"\nAPI credits left: {CREDITS.get('remaining')}")
+
+
+def add_event_markets(events: list[dict], markets: list[str], bookmakers: list[str], key: str) -> None:
+    """Fetch extra markets game by game and merge them into the events (costs per game)."""
+    for ev in events:
+        data = _api_get(f"/sports/{ev['sport_key']}/events/{ev['id']}/odds", {
+            "apiKey": key, "markets": ",".join(markets), "bookmakers": ",".join(bookmakers),
+            "oddsFormat": "decimal", "dateFormat": "iso"})
+        if not data:
+            continue
+        books = {b["key"]: b for b in ev.setdefault("bookmakers", [])}
+        for b in data.get("bookmakers", []):
+            if b["key"] in books:
+                books[b["key"]]["markets"] += b.get("markets", [])
+            else:
+                ev["bookmakers"].append(b)
+    print(f"Extra markets fetched for {len(events)} games, credits left {CREDITS.get('remaining')}",
+          file=sys.stderr)
+
+
+def fetch_odds(sport: str, markets: list[str], bookmakers: list[str], key: str,
+               window: tuple[datetime, datetime] | None = None) -> list[dict]:
+    params = {
+        "apiKey": key,
+        "markets": ",".join(markets),
+        "bookmakers": ",".join(bookmakers),  # cheaper than regions: 10 books = 1 region of quota
+        "oddsFormat": "decimal",
+        "dateFormat": "iso",
+    }
+    if window:
+        fmt = "%Y-%m-%dT%H:%M:%SZ"
+        params["commenceTimeFrom"] = window[0].strftime(fmt)
+        params["commenceTimeTo"] = window[1].strftime(fmt)
+    url = f"{API_BASE}/sports/{sport}/odds?{urllib.parse.urlencode(params)}"
+    host = urllib.parse.urlparse(API_BASE).hostname
+    try:
+        try:
+            resp = urllib.request.urlopen(url, timeout=30)
+        except urllib.error.URLError as e:
+            # Python (unlike curl) also uses the Mac's system proxy settings. A stale
+            # or VPN-set proxy there fails the lookup, so retry once going direct.
+            proxies = urllib.request.getproxies()
+            if isinstance(getattr(e, "reason", None), socket.gaierror) and proxies:
+                print(f"Proxy {proxies} failed, retrying without it...", file=sys.stderr)
+                direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                resp = direct.open(url, timeout=30)
+            else:
+                raise
+        with resp:
+            remaining = resp.headers.get("x-requests-remaining")
+            used = resp.headers.get("x-requests-last")
+            data = json.load(resp)
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="replace")[:300]
+        hints = {
+            401: "Your API key was rejected. Check the key in .env (no spaces or quotes).",
+            422: f"The Odds API didn't accept the request for sport '{sport}'. Check the sport key and markets.",
+            429: "You're out of API credits or sending requests too fast. Check your usage at the-odds-api.com.",
+        }
+        if e.code in (404, 422) and "," not in sport:
+            print(f"[{sport}] skipped: {e.code} {detail[:120]}", file=sys.stderr)
+            return []
+        sys.exit(f"Odds API error {e.code}: {hints.get(e.code, 'unexpected error')}\n{detail}")
+    except urllib.error.URLError as e:
+        reason = getattr(e, "reason", e)
+        if isinstance(reason, socket.gaierror):
+            sys.exit(
+                f"Couldn't look up {host}, so your computer can't find the Odds API server.\n"
+                "Usually this is one of:\n"
+                "  - no internet connection\n"
+                "  - a VPN, ad blocker, DNS filter (NextDNS, Pi-hole), or work/school network\n"
+                "    that blocks betting-related sites\n"
+                f"Test it: open https://{host}/v4/sports in your browser, or run\n"
+                f"  nslookup {host}\n"
+                "If that fails too, turn off the VPN/filter or allow that domain, then run again."
+            )
+        if isinstance(reason, ssl.SSLError) or "CERTIFICATE_VERIFY_FAILED" in str(reason):
+            sys.exit(
+                "Python couldn't verify the Odds API's security certificate.\n"
+                "On a Mac with Python from python.org, open Finder > Applications > Python 3.x\n"
+                "and double-click 'Install Certificates.command', then run again."
+            )
+        sys.exit(f"Couldn't reach {host}: {reason}")
+    except TimeoutError:
+        sys.exit(f"{host} didn't answer within 30 seconds. Check your connection and try again.")
+    print(f"[{sport}] {len(data)} events, quota used {used}, remaining {remaining}", file=sys.stderr)
+    if remaining is not None:
+        CREDITS["remaining"] = remaining
+    return data
+
+
+# --------------------------------------------------------------------------- #
+# EV logic
+# --------------------------------------------------------------------------- #
+@dataclass
+class Bet:
+    sport: str
+    commence: str
+    event: str
+    market: str
+    selection: str
+    point: float | None
+    book: str
+    odds: float
+    sharp_odds: float
+    fair_prob: float
+    fair_odds: float
+    ev_pct: float
+    kelly_pct: float
+    stake: float
+    sharp_age_min: float | None
+    account: str = ""  # GREEN / AMBER / RED from the bet log
+
+
+def _parse_ts(s: str | None) -> datetime | None:
+    if not s:
+        return None
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def _line_key(market: str, outcome: dict, home: str) -> float | None:
+    """Which outcomes belong together when devigging.
+
+    h2h: all outcomes together.
+    totals: Over x with Under x.
+    spreads: Home -x with Away +x (keyed by the home team's handicap).
+    """
+    pt = outcome.get("point")
+    if pt is None:
+        return None
+    if outcome["name"] in ("Over", "Under"):
+        return pt  # totals, alternate_totals_corners, alternate_totals_cards, ...
+    return pt if outcome["name"] == home else -pt  # spreads / handicaps
+
+
+def _group(market: dict, home: str) -> dict:
+    groups: dict = {}
+    for o in market["outcomes"]:
+        groups.setdefault(_line_key(market["key"], o, home), []).append(o)
+    return groups
+
+
+def _round_stake(x: float, step: float) -> float:
+    """Round to a natural-looking amount (e.g. 25 not 23.47). Rounds down."""
+    if step <= 0:
+        return round(x, 2)
+    return float(int(x // step) * step)
+
+
+def find_bets(
+    events: list[dict],
+    sharp: str,
+    soft_books: list[str],
+    method: str,
+    min_ev: float,
+    kelly_fraction: float,
+    bankroll: float,
+    max_kelly: float,
+    min_odds: float,
+    max_odds: float,
+    max_sharp_age: float | None,
+    main_only: bool = True,
+    max_ev: float | None = None,
+    round_to: float = 0.0,
+) -> list[Bet]:
+    bets: list[Bet] = []
+    now = datetime.now(timezone.utc)
+    for ev in events:
+        books = {b["key"]: b for b in ev.get("bookmakers", [])}
+        if sharp not in books:
+            continue
+        home = ev["home_team"]
+        name = f'{home} v {ev["away_team"]}'
+        start = _parse_ts(ev.get("commence_time"))
+        if start and start < now:
+            continue  # skip live/started games: pre-match Pinnacle lines only
+
+        for sm in books[sharp]["markets"]:
+            mkey = sm["key"]
+            sharp_ts = _parse_ts(sm.get("last_update") or books[sharp].get("last_update"))
+            age = (now - sharp_ts).total_seconds() / 60 if sharp_ts else None
+            if max_sharp_age is not None and age is not None and age > max_sharp_age:
+                continue
+
+            # fair probability for every (selection, point) Pinnacle prices
+            fair: dict = {}
+            grouped = _group(sm, home)
+            has_lines = any(k is not None for k in grouped)
+            groups = list(grouped.values())
+            if main_only and has_lines:
+                # main line = the Pinnacle line whose two prices are closest together
+                pairs = [g for g in groups if len(g) == 2]
+                groups = [min(pairs, key=lambda g: abs(g[0]["price"] - g[1]["price"]))] if pairs else []
+            for outs in groups:
+                if len(outs) < 2 or (has_lines and len(outs) != 2):
+                    continue
+                probs = fair_probs([o["price"] for o in outs], method)
+                for o, p in zip(outs, probs):
+                    fair[(o["name"], o.get("point"))] = (p, o["price"])
+
+            for bk in soft_books:
+                if bk not in books:
+                    continue
+                for m in books[bk]["markets"]:
+                    if m["key"] != mkey:
+                        continue
+                    for o in m["outcomes"]:
+                        k = (o["name"], o.get("point"))
+                        if k not in fair:
+                            continue  # line not offered at Pinnacle (e.g. alt handicap)
+                        p, sharp_price = fair[k]
+                        price = o["price"]
+                        if not (min_odds <= price <= max_odds):
+                            continue
+                        ev_pct = (p * price - 1) * 100
+                        if ev_pct < min_ev:
+                            continue
+                        if max_ev is not None and ev_pct > max_ev:
+                            continue  # huge edges look like errors/stale lines; voids and flags
+
+                        full_kelly = (p * price - 1) / (price - 1)
+                        kelly = min(full_kelly * kelly_fraction, max_kelly / 100)
+                        bets.append(
+                            Bet(
+                                sport=ev.get("sport_key", ""),
+                                commence=ev.get("commence_time", ""),
+                                event=name,
+                                market=mkey,
+                                selection=o["name"],
+                                point=o.get("point"),
+                                book=bk,
+                                odds=price,
+                                sharp_odds=sharp_price,
+                                fair_prob=round(p, 4),
+                                fair_odds=round(1 / p, 3),
+                                ev_pct=round(ev_pct, 2),
+                                kelly_pct=round(kelly * 100, 2),
+                                stake=_round_stake(kelly * bankroll, round_to),
+                                sharp_age_min=round(age, 1) if age is not None else None,
+                            )
+                        )
+    bets.sort(key=lambda b: b.ev_pct, reverse=True)
+    return bets
+
+
+def apply_heat(bets: list[Bet], log_path: Path, hide_red: bool) -> list[Bet]:
+    """Tag each bet with its account's heat and list cooler accounts first."""
+    if not log_path.exists():
+        return bets
+    from betlog import all_heat, read_log
+    heats = all_heat(read_log(log_path))
+    for b in bets:
+        b.account = heats[b.book].status if b.book in heats else "NEW"
+    if hide_red:
+        bets = [b for b in bets if b.account != "RED"]
+    rank = {"NEW": 0, "GREEN": 0, "AMBER": 1, "RED": 2}
+    return sorted(bets, key=lambda b: (rank.get(b.account, 0), -b.ev_pct))
+
+
+@dataclass
+class Double:
+    book: str
+    leg1: Bet
+    leg2: Bet
+    odds: float
+    fair_prob: float
+    ev_pct: float
+    kelly_pct: float
+    stake: float
+    account: str = ""
+
+
+def find_doubles(
+    bets: list[Bet],
+    kelly_fraction: float,
+    bankroll: float,
+    max_kelly: float,
+    round_to: float = 0.0,
+    min_odds: float = 2.5,
+    max_odds: float = 12.0,
+    reuse_legs: bool = False,
+    skip_red: bool = True,
+) -> list[Double]:
+    """Pair +EV singles from DIFFERENT games at the SAME bookie into doubles.
+
+    Assumes the two games are independent, so fair prob = p1 * p2 and
+    EV = (1 + ev1) * (1 + ev2) - 1. By default each leg is used once, best
+    doubles first, so the list is a plan you can place as is.
+    """
+    by_book: dict[str, list[Bet]] = {}
+    for b in bets:
+        if skip_red and b.account == "RED":
+            continue
+        by_book.setdefault(b.book, []).append(b)
+
+    cands: list[Double] = []
+    for book, legs in by_book.items():
+        for i, a in enumerate(legs):
+            for b in legs[i + 1:]:
+                if (a.event, a.commence) == (b.event, b.commence):
+                    continue  # same game: correlated, usually blocked or bet-builder priced
+                odds = a.odds * b.odds
+                if not (min_odds <= odds <= max_odds):
+                    continue
+                p = a.fair_prob * b.fair_prob
+                ev = p * odds - 1
+                if ev <= 0:
+                    continue
+                kelly = min((p * odds - 1) / (odds - 1) * kelly_fraction, max_kelly / 100)
+                cands.append(Double(book, a, b, round(odds, 2), round(p, 4), round(ev * 100, 2),
+                                    round(kelly * 100, 2), _round_stake(kelly * bankroll, round_to),
+                                    a.account))
+    rank = {"NEW": 0, "GREEN": 0, "": 0, "AMBER": 1, "RED": 2}
+    cands.sort(key=lambda d: (rank.get(d.account, 0), -d.ev_pct))
+    if reuse_legs:
+        return cands
+    used: set[int] = set()
+    out = []
+    for d in cands:
+        if id(d.leg1) in used or id(d.leg2) in used:
+            continue
+        used.update((id(d.leg1), id(d.leg2)))
+        out.append(d)
+    return out
+
+
+def _leg(b: Bet) -> str:
+    sel = b.selection
+    if b.point is not None:
+        sel += f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}"
+    return f"{sel} @{b.odds:.2f} ({b.event})"
+
+
+def print_doubles(doubles: list[Double]) -> None:
+    print()
+    if not doubles:
+        print("No +EV doubles.")
+        return
+    print("DOUBLES (legs from different games, same bookie)")
+    for d in doubles:
+        print(f"  {d.ev_pct:+.2f}%  stake {d.stake:.2f}  ({d.kelly_pct:.2f}%)  {d.book} {d.account}  @{d.odds:.2f}")
+        print(f"      1. {_leg(d.leg1)}  [{d.leg1.ev_pct:+.1f}%]")
+        print(f"      2. {_leg(d.leg2)}  [{d.leg2.ev_pct:+.1f}%]")
+
+
+def scan_summary(events: list[dict], sharp: str, soft: list[str], sports: str) -> dict:
+    """What the run actually looked at, so an empty result doesn't look broken."""
+    now = datetime.now(timezone.utc)
+    upcoming = [e for e in events if (t := _parse_ts(e.get("commence_time"))) is None or t >= now]
+    with_sharp = [e for e in upcoming if any(b["key"] == sharp for b in e.get("bookmakers", []))]
+    per_book = {bk: sum(any(b["key"] == bk for b in e.get("bookmakers", [])) for e in with_sharp)
+                for bk in soft}
+    return {
+        "sports": sorted({e.get("sport_title") or e.get("sport_key", "") for e in upcoming}) or [sports],
+        "games": len(events),
+        "started": len(events) - len(upcoming),
+        "with_pinnacle": len(with_sharp),
+        "books": {k: v for k, v in per_book.items() if v},
+        "books_missing": [k for k, v in per_book.items() if not v],
+        "credits": CREDITS.get("remaining"),
+        "markets": _market_coverage(with_sharp, [sharp] + soft),
+    }
+
+
+def _market_coverage(events: list[dict], books: list[str]) -> dict:
+    cov: dict = {}
+    for e in events:
+        for b in e.get("bookmakers", []):
+            if b["key"] in books:
+                for m in b.get("markets", []):
+                    cov.setdefault(m["key"], {}).setdefault(b["key"], set()).add(e.get("id"))
+    return {m: {b: len(ids) for b, ids in v.items()} for m, v in cov.items()}
+
+
+def summary_text(s: dict) -> str:
+    books = ", ".join(f"{k} ({v})" for k, v in s["books"].items()) or "none"
+    out = (f"Scanned {s['games']} games ({s['started']} already started, skipped); "
+           f"{s['with_pinnacle']} have Pinnacle prices. "
+           f"Bookies with prices on those games: {books}. ")
+    if s["books_missing"]:
+        out += f"No prices from: {', '.join(s['books_missing'])}. "
+    out += f"Sports: {', '.join(s['sports'][:12])}{' …' if len(s['sports']) > 12 else ''}."
+    if s.get("markets"):
+        out += " Markets (games priced): " + "; ".join(
+            f"{m} " + ", ".join(f"{b} {n}" for b, n in v.items()) for m, v in s["markets"].items()) + "."
+    if s["credits"] is not None:
+        out += f" API credits left: {s['credits']}."
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# Output
+# --------------------------------------------------------------------------- #
+def print_table(bets: list[Bet]) -> None:
+    if not bets:
+        print("No +EV bets above the threshold.")
+        return
+    cols = [
+        ("EV%", lambda b: f"{b.ev_pct:+.2f}"),
+        ("Stake", lambda b: f"{b.stake:.2f}"),
+        ("Kelly%", lambda b: f"{b.kelly_pct:.2f}"),
+        ("Book", lambda b: b.book),
+        ("Odds", lambda b: f"{b.odds:.2f}"),
+        ("Fair", lambda b: f"{b.fair_odds:.2f}"),
+        ("Pinn", lambda b: f"{b.sharp_odds:.2f}"),
+        ("Market", lambda b: b.market),
+        ("Selection", lambda b: b.selection + (f" {b.point:+g}" if b.point is not None and b.market == "spreads" else f" {b.point:g}" if b.point is not None else "")),
+        ("Event", lambda b: b.event),
+        ("Start (UTC)", lambda b: b.commence[:16].replace("T", " ")),
+        ("Acct", lambda b: b.account),
+        ("PinnAge", lambda b: "" if b.sharp_age_min is None else f"{b.sharp_age_min:.0f}m"),
+    ]
+    rows = [[f(b) for _, f in cols] for b in bets]
+    widths = [max(len(h), *(len(r[i]) for r in rows)) for i, (h, _) in enumerate(cols)]
+    print("  ".join(h.ljust(w) for (h, _), w in zip(cols, widths)))
+    print("  ".join("-" * w for w in widths))
+    for r in rows:
+        print("  ".join(c.ljust(w) for c, w in zip(r, widths)))
+
+
+def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool = True,
+               summary: str = "", near: list[Bet] | None = None) -> None:
+    """A simple page you can open in your browser."""
+    import html
+    import webbrowser
+    e = html.escape
+
+    def sel(b: Bet) -> str:
+        t = b.selection
+        if b.point is not None:
+            t += f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}"
+        return t
+
+    rows = "".join(
+        f"<tr class='{e(b.account.lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>{b.stake:.0f}</b></td>"
+        f"<td>{e(b.book)}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
+        f"<td>{b.fair_odds:.2f}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
+        f"<td>{e(b.commence[:16].replace('T', ' '))}</td></tr>"
+        for b in bets
+    ) or "<tr><td colspan=10>No +EV bets right now.</td></tr>"
+    drows = ""
+    for d in doubles or []:
+        drows += (f"<tr><td class='ev'>{d.ev_pct:+.2f}%</td><td><b>{d.stake:.0f}</b></td><td>{e(d.book)}</td>"
+                  f"<td><b>{d.odds:.2f}</b></td><td>{e(sel(d.leg1))} @{d.leg1.odds:.2f}<br><small>{e(d.leg1.event)}</small></td>"
+                  f"<td>{e(sel(d.leg2))} @{d.leg2.odds:.2f}<br><small>{e(d.leg2.event)}</small></td></tr>")
+    nsec = ""
+    if near:
+        nrows = "".join(
+            f"<tr><td class='m'>{b.ev_pct:+.2f}%</td><td>{e(b.book)}</td><td><b>{b.odds:.2f}</b></td>"
+            f"<td>{b.fair_odds:.2f}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
+            f"<td>{e(b.commence[:16].replace('T', ' '))}</td></tr>" for b in near)
+        nsec = ("<h2>Closest to +EV</h2><p class=m>Not bets. These are the best prices found that are "
+                "still below your minimum EV, shown so you can see the scan worked.</p>"
+                "<table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th>"
+                "<th>Market</th><th>Game</th><th>Start (UTC)</th></tr>" + nrows + "</table>")
+    dsec = "" if doubles is None else (
+        "<h2>Doubles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Odds</th><th>Leg 1</th><th>Leg 2</th></tr>"
+        + (drows or "<tr><td colspan=6>No +EV doubles.</td></tr>") + "</table>")
+    stamp = datetime.now().strftime("%a %d %b %H:%M")
+    page = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>EV bets</title><style>
+:root{{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#e5e5e5;--ev:#0a7d32;--amber:#b06d00;--red:#b3261e}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#141414;--fg:#eee;--mut:#999;--line:#2a2a2a;--ev:#4cc775;--amber:#f0a83a;--red:#ff6b61}}}}
+body{{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;margin:16px}}
+table{{border-collapse:collapse;width:100%}}td,th{{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}
+th{{color:var(--mut);font-weight:500}}.ev{{color:var(--ev);font-weight:600}}small,.m{{color:var(--mut)}}
+tr.amber .acct{{color:var(--amber)}}tr.red{{opacity:.5}}tr.red .acct{{color:var(--red)}}
+div.wrap{{overflow-x:auto}}.sum{{border:1px solid var(--line);border-radius:8px;padding:10px 12px}}</style>
+<h1>EV bets</h1><p class=m>Updated {stamp}. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown.</p>
+<p class=sum>{e(summary)}</p>
+<div class=wrap><h2>Singles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
+<th>Bet</th><th>Market</th><th>Game</th><th>Start (UTC)</th></tr>{rows}</table>{dsec}{nsec}</div>"""
+    Path(path).write_text(page, encoding="utf-8")
+    print(f"Wrote {path}", file=sys.stderr)
+    if open_it:
+        webbrowser.open(Path(path).resolve().as_uri())
+
+
+def write_csv(bets: list[Bet], path: str) -> None:
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(Bet.__dataclass_fields__))
+        w.writeheader()
+        for b in bets:
+            w.writerow(asdict(b))
+    print(f"Wrote {len(bets)} rows to {path}", file=sys.stderr)
+
+
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--extra-markets", nargs="?", const=",".join(EXTRA_FOOTBALL), default="",
+                    help="also fetch these markets game by game (default set: "
+                         + ",".join(EXTRA_FOOTBALL) + "). Costs about 1 credit per market per game")
+    ap.add_argument("--list-markets", action="store_true",
+                    help="show which markets each bookie has for the first 3 games, then stop")
+    ap.add_argument("--day", choices=["today", "tomorrow"],
+                    help="only games starting today/tomorrow (UK time)")
+    ap.add_argument("--sports", default="upcoming",
+                    help="comma list of Odds API sport keys, 'football' (top leagues), or 'upcoming' (default)")
+    ap.add_argument("--markets", default="h2h,spreads,totals")
+    ap.add_argument("--sharp", default="pinnacle")
+    # The Odds API has no bet365 key for UK/EU (only bet365_au, AFL/NRL, paid).
+    # Default = 9 UK soft books, so Pinnacle + 9 = 10 books = 1 region of quota.
+    ap.add_argument("--books", default=DEFAULT_BOOKS,
+                    help="comma list of soft books to check (Odds API bookmaker keys)")
+    ap.add_argument("--devig", default="power",
+                    choices=["multiplicative", "additive", "power", "shin", "worst"])
+    ap.add_argument("--min-ev", type=float, default=2.0, help="minimum EV%% to show")
+    ap.add_argument("--bankroll", type=float, default=1000.0)
+    ap.add_argument("--kelly-fraction", type=float, default=0.25, help="0.25 = quarter Kelly")
+    ap.add_argument("--max-kelly", type=float, default=2.0, help="cap stake at this %% of bankroll")
+    ap.add_argument("--min-odds", type=float, default=1.30)
+    ap.add_argument("--max-odds", type=float, default=6.00)
+    ap.add_argument("--max-sharp-age", type=float, default=None,
+                    help="skip Pinnacle lines older than N minutes")
+    ap.add_argument("--all-lines", action="store_true",
+                    help="also check alternate spreads/totals (default: main line only)")
+    ap.add_argument("--max-ev", type=float, default=10.0,
+                    help="hide edges above this EV%% (likely errors; betting them gets accounts flagged)")
+    ap.add_argument("--round-to", type=float, default=5.0,
+                    help="round stakes down to a multiple of this (0 = no rounding)")
+    ap.add_argument("--doubles", action="store_true",
+                    help="also pair +EV legs from different games into doubles")
+    ap.add_argument("--double-min-odds", type=float, default=2.5)
+    ap.add_argument("--double-max-odds", type=float, default=12.0)
+    ap.add_argument("--reuse-legs", action="store_true",
+                    help="list every pairing (default: each leg used once)")
+    ap.add_argument("--log", default=str(HERE / "bets.csv"),
+                    help="bet log from betlog.py; adds each account's heat (default bets.csv)")
+    ap.add_argument("--hide-red", action="store_true", help="hide bets at RED accounts")
+    ap.add_argument("--sample", help="read events from this JSON file instead of the API")
+    ap.add_argument("--save-raw", help="save the raw API response to this file")
+    ap.add_argument("--html", nargs="?", const=str(HERE / "ev_bets.html"),
+                    help="write a browser page (default ev_bets.html) and open it")
+    ap.add_argument("--csv", help="also write results to this CSV file")
+    a = ap.parse_args(argv)
+
+    soft = [b.strip() for b in a.books.split(",") if b.strip()]
+    markets = [m.strip() for m in a.markets.split(",") if m.strip()]
+
+    window = day_window(a.day) if a.day else None
+    sports = FOOTBALL if a.sports.strip().lower() in ("football", "soccer") else a.sports.split(",")
+    if a.sample:
+        events = [e for e in json.loads(Path(a.sample).read_text()) if in_window(e, window)]
+    else:
+        key = load_api_key()
+        events = []
+        for sport in sports:
+            events += fetch_odds(sport.strip(), markets, [a.sharp] + soft, key, window)
+        if a.list_markets:
+            list_event_markets(events, [a.sharp] + soft, key)
+            return
+        extra = [m.strip() for m in a.extra_markets.split(",") if m.strip() and m.strip() not in NOT_DEVIGGABLE]
+        if extra:
+            add_event_markets(events, extra, [a.sharp] + soft, key)
+        if a.save_raw:
+            Path(a.save_raw).write_text(json.dumps(events, indent=1))
+
+    bets = find_bets(
+        events, a.sharp, soft, a.devig, a.min_ev, a.kelly_fraction, a.bankroll,
+        a.max_kelly, a.min_odds, a.max_odds, a.max_sharp_age,
+        main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
+    )
+    bets = apply_heat(bets, Path(a.log), a.hide_red)
+    summary = summary_text(scan_summary(events, a.sharp, soft, a.sports))
+    # near misses: same filters, but below the EV threshold
+    near = [b for b in find_bets(
+        events, a.sharp, soft, a.devig, -100.0, a.kelly_fraction, a.bankroll,
+        a.max_kelly, a.min_odds, a.max_odds, a.max_sharp_age,
+        main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
+    ) if b.ev_pct < a.min_ev][:5]
+    print(summary, file=sys.stderr)
+    print_table(bets)
+    if not bets and near:
+        print("Closest to +EV: " + "; ".join(
+            f"{b.ev_pct:+.2f}% {b.selection} @{b.odds:.2f} {b.book}" for b in near))
+    doubles = None
+    if a.doubles:
+        doubles = find_doubles(
+            bets, a.kelly_fraction, a.bankroll, a.max_kelly, a.round_to,
+            a.double_min_odds, a.double_max_odds, a.reuse_legs, skip_red=True)
+        print_doubles(doubles)
+    if a.html:
+        write_html(bets, doubles, a.html, open_it=not a.sample, summary=summary, near=near)
+    if a.csv:
+        write_csv(bets, a.csv)
+
+
+if __name__ == "__main__":
+    main()

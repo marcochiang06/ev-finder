@@ -1,0 +1,6 @@
+.env
+bets.csv
+*.tmp
+ev_bets.html
+__pycache__/
+.pytest_cache/

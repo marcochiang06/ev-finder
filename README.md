@@ -1,0 +1,99 @@
+# Pinnacle EV finder
+
+## Quick start (about 10 minutes)
+1. **Install Python 3.10 or newer** from https://www.python.org/downloads/
+   (on Windows, tick "Add python.exe to PATH" during install).
+2. **Download this folder** to your computer and unzip it.
+3. **Get a free Odds API key**: sign up at https://the-odds-api.com, and the key is emailed to you.
+4. **Add the key**: in this folder, copy `.env.example` to a new file named `.env`,
+   open it in a text editor and replace `paste_your_key_here` with your key. Save.
+5. **Run it**: Windows, double-click `run.bat`. Mac, open Terminal in this folder and run
+   `./run.sh`. Results open in your browser and also print in the window.
+6. **Set your bankroll**: add `--bankroll 2000` (your figure), e.g. `./run.sh --bankroll 2000`.
+
+Each run uses about 3 of your 500 free monthly credits.
+
+
+Pulls odds from The Odds API, removes Pinnacle's margin to get fair probabilities,
+and lists soft-book prices with positive expected value, with a Kelly stake.
+
+No dependencies beyond Python 3.10+ (pytest only for the tests).
+
+## Setup
+1. Get a key at https://the-odds-api.com (free tier = 500 credits/month).
+2. Create a `.env` file next to `ev_finder.py` containing `ODDS_API_KEY=yourkey`
+   (or export it). Don't paste it in chat or commit it.
+
+## Run
+    python ev_finder.py --sample sample_odds.json          # offline demo
+    python ev_finder.py                                     # all upcoming games, default UK books
+    python ev_finder.py --sports soccer_epl,basketball_nba --min-ev 2 --bankroll 2000 --csv bets.csv
+    python ev_finder.py --devig worst --max-sharp-age 10    # conservative mode
+    ./run.sh --sports football --day tomorrow --bankroll 1000  # top football leagues, tomorrow (UK time)
+    ./run.sh --sports football --day tomorrow --list-markets   # which markets each bookie has (1 credit/game, 3 games)
+    ./run.sh --sports football --day tomorrow --extra-markets  # + draw no bet, BTTS, corners, cards (per game)
+
+Key options: `--books`, `--markets` (h2h,spreads,totals), `--devig`
+(multiplicative | additive | power | shin | worst), `--min-ev`, `--bankroll`,
+`--kelly-fraction` (default 0.25), `--max-kelly` (cap, % of bankroll),
+`--min-odds/--max-odds`, `--max-sharp-age`.
+
+## Keeping accounts alive
+- **Main lines only** by default: for handicaps and totals it only uses the line
+  Pinnacle prices closest to evens. `--all-lines` turns alt lines back on.
+- **Edges above 10% are hidden** (`--max-ev`). They are usually errors or stale
+  prices, which get voided and get accounts reviewed.
+- **Stakes rounded down** to multiples of 5 (`--round-to`), so they look like
+  normal punter stakes, never 23.47.
+
+## Doubles (`--doubles`)
+    python ev_finder.py --doubles --bankroll 2000
+
+Pairs +EV legs from **different games at the same bookie** into doubles. Edges
+multiply (+3% and +3% is about +6.1%), and a double looks like a normal punter's bet.
+- Each leg is used in only one double, best first, so the list can be placed as it is.
+  `--reuse-legs` shows every pairing instead.
+- Same-game pairs are never made: they're correlated, and books block them or
+  price them through bet builder.
+- Combined odds are kept between 2.5 and 12 (`--double-min-odds/--double-max-odds`).
+- RED accounts are skipped. Stakes use the same quarter Kelly, 2% cap and rounding.
+- A leg listed in a double is an alternative to betting it as a single. Don't do both.
+- The fair price assumes the two games are independent.
+
+## Bet log and account heat (`betlog.py`)
+Log every bet, value or mug, and add Pinnacle's fair closing odds after kick-off:
+
+    python betlog.py add --book skybet --selection Arsenal --odds 1.50 --stake 25 --fair 1.47
+    python betlog.py add --book skybet --kind mug --selection "4-fold acca" --odds 12 --stake 5
+    python betlog.py settle 1 --result win --closing 1.44
+    python betlog.py report
+
+Each account gets a heat score from 0 to 100, which sets its status: GREEN, AMBER or RED. The score is based on:
+- average CLV (how much your price beat Pinnacle's fair close), which books watch most
+- the share of your bets that are value bets (mug bets lower it)
+- bets per day, ROI over the last 30 days, and stakes that aren't round numbers
+
+`ev_finder.py` reads `bets.csv` automatically, shows each account's status, lists
+bets at cooler accounts first, and can hide RED accounts with `--hide-red`.
+The thresholds at the top of `betlog.py` are rough guesses to tune.
+
+## How it works
+- For each event, every Pinnacle market is grouped into complete markets
+  (1X2 / moneyline; Over x + Under x; Home -x + Away +x) and devigged.
+- A soft-book price is only compared to the *same line* at Pinnacle; alt lines
+  Pinnacle doesn't price are skipped. Started games are skipped.
+- EV% = fair_prob × odds − 1. Stake = fraction × full Kelly × bankroll, capped.
+- `worst` takes the lowest fair probability any method gives, so a bet has to be
+  +EV under every devig assumption.
+
+## Assumptions to confirm (marked guesses)
+- **bet365 is not on The Odds API** for UK/EU (only `bet365_au`, AFL/NRL, paid).
+  Default books are 9 UK softs instead. bet365 needs a different data source.
+- Pinnacle on The Odds API comes from its public site and can lag.
+- Defaults follow the plan: power devig, quarter Kelly capped at 2%, EV from +2%
+  (hide over 10%), odds 1.30–6.00, stakes rounded to 5s. `betlog.py report` warns
+  when cover bets go over 10% of an account's turnover.
+
+## Quota
+Each call costs markets × regions credits; Pinnacle + up to 9 books counts as one
+region. `--sports upcoming` with 3 markets = 3 credits per run.

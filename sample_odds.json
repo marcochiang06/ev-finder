@@ -1,0 +1,313 @@
+[
+ {
+  "id": "e1",
+  "sport_key": "soccer_epl",
+  "sport_title": "EPL",
+  "commence_time": "2030-12-06T15:00:00Z",
+  "home_team": "Arsenal",
+  "away_team": "Brentford",
+  "bookmakers": [
+   {
+    "key": "pinnacle",
+    "title": "pinnacle",
+    "last_update": "2026-12-01T01:00:00Z",
+    "markets": [
+     {
+      "key": "h2h",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Arsenal",
+        "price": 1.45
+       },
+       {
+        "name": "Brentford",
+        "price": 7.4
+       },
+       {
+        "name": "Draw",
+        "price": 4.75
+       }
+      ]
+     },
+     {
+      "key": "totals",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": 1.87,
+        "point": 2.75
+       },
+       {
+        "name": "Under",
+        "price": 2.02,
+        "point": 2.75
+       },
+       {
+        "name": "Over",
+        "price": 2.4,
+        "point": 3.0
+       },
+       {
+        "name": "Under",
+        "price": 1.62,
+        "point": 3.0
+       }
+      ]
+     },
+     {
+      "key": "spreads",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Arsenal",
+        "price": 2.05,
+        "point": -1.5
+       },
+       {
+        "name": "Brentford",
+        "price": 1.85,
+        "point": 1.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "bet365",
+    "title": "bet365",
+    "last_update": "2026-12-01T01:00:00Z",
+    "markets": [
+     {
+      "key": "h2h",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Arsenal",
+        "price": 1.44
+       },
+       {
+        "name": "Brentford",
+        "price": 8.0
+       },
+       {
+        "name": "Draw",
+        "price": 4.6
+       }
+      ]
+     },
+     {
+      "key": "totals",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": 1.95,
+        "point": 2.75
+       },
+       {
+        "name": "Under",
+        "price": 1.9,
+        "point": 2.75
+       },
+       {
+        "name": "Over",
+        "price": 2.3,
+        "point": 3.0
+       }
+      ]
+     },
+     {
+      "key": "spreads",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Arsenal",
+        "price": 2.0,
+        "point": -1.5
+       },
+       {
+        "name": "Brentford",
+        "price": 1.8,
+        "point": 1.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "williamhill",
+    "title": "williamhill",
+    "last_update": "2026-12-01T01:00:00Z",
+    "markets": [
+     {
+      "key": "h2h",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Arsenal",
+        "price": 1.5
+       },
+       {
+        "name": "Brentford",
+        "price": 6.5
+       },
+       {
+        "name": "Draw",
+        "price": 4.5
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "e2",
+  "sport_key": "basketball_nba",
+  "sport_title": "NBA",
+  "commence_time": "2030-12-02T00:30:00Z",
+  "home_team": "Boston Celtics",
+  "away_team": "Miami Heat",
+  "bookmakers": [
+   {
+    "key": "pinnacle",
+    "title": "pinnacle",
+    "last_update": "2026-12-01T01:00:00Z",
+    "markets": [
+     {
+      "key": "h2h",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Boston Celtics",
+        "price": 1.36
+       },
+       {
+        "name": "Miami Heat",
+        "price": 3.3
+       }
+      ]
+     },
+     {
+      "key": "spreads",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Boston Celtics",
+        "price": 1.93,
+        "point": -7.5
+       },
+       {
+        "name": "Miami Heat",
+        "price": 1.95,
+        "point": 7.5
+       }
+      ]
+     },
+     {
+      "key": "totals",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": 1.92,
+        "point": 218.5
+       },
+       {
+        "name": "Under",
+        "price": 1.96,
+        "point": 218.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "bet365",
+    "title": "bet365",
+    "last_update": "2026-12-01T01:00:00Z",
+    "markets": [
+     {
+      "key": "h2h",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Boston Celtics",
+        "price": 1.33
+       },
+       {
+        "name": "Miami Heat",
+        "price": 3.5
+       }
+      ]
+     },
+     {
+      "key": "spreads",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Boston Celtics",
+        "price": 1.91,
+        "point": -7.5
+       },
+       {
+        "name": "Miami Heat",
+        "price": 2.05,
+        "point": 7.5
+       }
+      ]
+     },
+     {
+      "key": "totals",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": 1.91,
+        "point": 218.5
+       },
+       {
+        "name": "Under",
+        "price": 1.91,
+        "point": 218.5
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "e3",
+  "sport_key": "basketball_nba",
+  "sport_title": "NBA",
+  "commence_time": "2030-12-02T01:00:00Z",
+  "home_team": "Denver Nuggets",
+  "away_team": "Utah Jazz",
+  "bookmakers": [
+   {
+    "key": "bet365",
+    "title": "bet365",
+    "last_update": "2026-12-01T01:00:00Z",
+    "markets": [
+     {
+      "key": "h2h",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Denver Nuggets",
+        "price": 1.2
+       },
+       {
+        "name": "Utah Jazz",
+        "price": 5.0
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

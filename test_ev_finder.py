@@ -1,0 +1,183 @@
+"""Run with:  python -m pytest -q   (or python test_ev_finder.py)"""
+import json
+from pathlib import Path
+
+from devig import fair_probs
+from ev_finder import find_bets
+
+HERE = Path(__file__).parent
+
+
+def test_all_methods_sum_to_one():
+    for odds in ([1.5, 2.7], [2.1, 3.4, 3.6], [1.2, 6.0, 13.0]):
+        for m in ("multiplicative", "additive", "power", "shin"):
+            assert abs(sum(fair_probs(odds, m)) - 1) < 1e-9
+
+
+def test_even_market_is_fifty_fifty():
+    for m in ("multiplicative", "additive", "power", "shin", "worst"):
+        assert all(abs(p - 0.5) < 1e-9 for p in fair_probs([1.91, 1.91], m))
+
+
+def test_multiplicative_known_value():
+    p = fair_probs([1.5, 2.7], "multiplicative")
+    assert round(p[0], 4) == 0.6429
+
+
+def test_worst_is_lowest():
+    odds = [1.2, 6.0, 13.0]
+    w = fair_probs(odds, "worst")
+    for m in ("multiplicative", "additive", "power", "shin"):
+        assert all(a <= b + 1e-12 for a, b in zip(w, fair_probs(odds, m)))
+
+
+def _run(**kw):
+    events = json.loads((HERE / "sample_odds.json").read_text())
+    args = dict(sharp="pinnacle", soft_books=["bet365", "williamhill"], method="power",
+                min_ev=0.0, kelly_fraction=0.25, bankroll=1000, max_kelly=2.0,
+                min_odds=1.0, max_odds=100, max_sharp_age=None)
+    args.update(kw)
+    return find_bets(events, **args)
+
+
+def test_sample_finds_expected_bets():
+    bets = _run()
+    keys = {(b.book, b.market, b.selection, b.point) for b in bets}
+    assert ("bet365", "spreads", "Miami Heat", 7.5) in keys
+    assert ("bet365", "totals", "Over", 2.75) in keys
+    # alt line Over 3.0 is skipped by default (main lines only)
+    assert not any(b.point == 3.0 for b in bets)
+    # event with no Pinnacle price is skipped
+    assert not any("Denver" in b.event for b in bets)
+
+
+def test_ev_and_kelly_math():
+    b = next(b for b in _run() if b.selection == "Miami Heat")
+    p = b.fair_prob
+    assert abs(b.ev_pct - (p * b.odds - 1) * 100) < 0.05
+    full = (p * b.odds - 1) / (b.odds - 1)
+    assert abs(b.kelly_pct - full * 25) < 0.05
+
+
+def test_kelly_cap():
+    bets = _run(kelly_fraction=1.0, max_kelly=0.5)
+    assert all(b.kelly_pct <= 0.5 for b in bets)
+
+
+def test_alt_lines_when_asked():
+    bets = _run(main_only=False, min_ev=-100)
+    assert any(b.point == 3.0 for b in bets)
+
+
+def test_max_ev_hides_big_edges():
+    assert not _run(max_ev=1.5) == _run()
+    assert all(b.ev_pct <= 1.5 for b in _run(max_ev=1.5))
+
+
+def test_stake_rounding():
+    bets = _run(kelly_fraction=1.0, bankroll=10000, round_to=5)
+    assert bets and all(b.stake % 5 == 0 for b in bets)
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)
+
+
+# ---- bet log -------------------------------------------------------------- #
+def test_betlog_heat(tmp_path):
+    import betlog
+    from datetime import datetime, timedelta, timezone
+    log = tmp_path / "bets.csv"
+    now = datetime.now(timezone.utc)
+    # 12 value bets at bet365 that all beat the close by ~4%
+    for i in range(12):
+        t = (now - timedelta(days=i % 6)).isoformat(timespec="seconds")
+        betlog.main(["--log", str(log), "add", "--book", "bet365", "--selection", f"S{i}",
+                     "--odds", "2.08", "--stake", "25", "--fair", "2.02", "--at", t])
+        betlog.main(["--log", str(log), "settle", str(i + 1), "--result", "win" if i % 2 else "loss",
+                     "--closing", "2.00"])
+    # williamhill: mixed, no CLV
+    for i in range(6):
+        betlog.main(["--log", str(log), "add", "--book", "williamhill", "--kind", "mug" if i % 2 else "ev",
+                     "--selection", f"W{i}", "--odds", "3", "--stake", "5"])
+    heats = betlog.all_heat(betlog.read_log(log))
+    assert heats["bet365"].status in ("AMBER", "RED")
+    assert abs(heats["bet365"].avg_clv - 4.0) < 0.01
+    assert heats["williamhill"].status == "GREEN"
+
+    bets = _run()
+    from ev_finder import apply_heat
+    tagged = apply_heat(bets, log, hide_red=False)
+    assert {b.account for b in tagged if b.book == "williamhill"} == {"GREEN"}
+    assert tagged[0].book == "williamhill"  # cool account listed first
+
+
+# ---- doubles -------------------------------------------------------------- #
+def test_doubles_math_and_rules():
+    from ev_finder import find_doubles
+    bets = _run()
+    ds = find_doubles(bets, 0.25, 1000, 2.0, min_odds=1.0, max_odds=100, reuse_legs=True)
+    assert ds
+    for d in ds:
+        assert d.leg1.book == d.leg2.book == d.book
+        assert d.leg1.event != d.leg2.event
+        expect = ((1 + d.leg1.ev_pct / 100) * (1 + d.leg2.ev_pct / 100) - 1) * 100
+        assert abs(d.ev_pct - expect) < 0.1
+
+
+def test_doubles_use_each_leg_once_and_skip_red():
+    from ev_finder import find_doubles
+    bets = _run()
+    once = find_doubles(bets, 0.25, 1000, 2.0, min_odds=1.0, max_odds=100)
+    legs = [id(x) for d in once for x in (d.leg1, d.leg2)]
+    assert len(legs) == len(set(legs))
+    for b in bets:
+        b.account = "RED"
+    assert find_doubles(bets, 0.25, 1000, 2.0, min_odds=1.0, max_odds=100) == []
+
+
+# ---- extra football markets ---------------------------------------------- #
+def _corner_event():
+    def bk(key, mk):
+        return {"key": key, "markets": [{"key": k, "outcomes": o} for k, o in mk.items()]}
+    return {"id": "x1", "sport_key": "soccer_epl", "commence_time": "2030-12-02T20:00:00Z",
+            "home_team": "Chelsea", "away_team": "Fulham", "bookmakers": [
+        bk("pinnacle", {
+            "alternate_totals_corners": [
+                {"name": "Over", "price": 1.95, "point": 9.5}, {"name": "Under", "price": 1.89, "point": 9.5},
+                {"name": "Over", "price": 2.60, "point": 10.5}, {"name": "Under", "price": 1.48, "point": 10.5}],
+            "btts": [{"name": "Yes", "price": 1.80}, {"name": "No", "price": 2.08}]}),
+        bk("paddypower", {
+            "alternate_totals_corners": [
+                {"name": "Over", "price": 2.05, "point": 9.5}, {"name": "Over", "price": 2.90, "point": 10.5}],
+            "btts": [{"name": "Yes", "price": 1.90}]}),
+    ]}
+
+
+def test_corners_and_btts():
+    from ev_finder import find_bets
+    args = dict(sharp="pinnacle", soft_books=["paddypower"], method="power", min_ev=0.0,
+                kelly_fraction=0.25, bankroll=1000, max_kelly=2.0, min_odds=1.0, max_odds=100,
+                max_sharp_age=None)
+    bets = find_bets([_corner_event()], **args)
+    keys = {(b.market, b.selection, b.point) for b in bets}
+    assert ("alternate_totals_corners", "Over", 9.5) in keys
+    assert ("btts", "Yes", None) in keys
+    # 10.5 is an alt line, skipped on main-lines mode, found with all lines
+    assert ("alternate_totals_corners", "Over", 10.5) not in keys
+    bets = find_bets([_corner_event()], main_only=False, **args)
+    assert any(b.point == 10.5 for b in bets)
+
+
+def test_add_event_markets_merges(monkeypatch):
+    import ev_finder
+    ev = {"id": "x1", "sport_key": "soccer_epl", "bookmakers": [{"key": "pinnacle", "markets": [{"key": "h2h", "outcomes": []}]}]}
+    resp = {"bookmakers": [{"key": "pinnacle", "markets": [{"key": "btts", "outcomes": []}]},
+                           {"key": "paddypower", "markets": [{"key": "btts", "outcomes": []}]}]}
+    monkeypatch.setattr(ev_finder, "_api_get", lambda path, params: resp)
+    ev_finder.add_event_markets([ev], ["btts"], ["pinnacle", "paddypower"], "k")
+    books = {b["key"]: [m["key"] for m in b["markets"]] for b in ev["bookmakers"]}
+    assert books == {"pinnacle": ["h2h", "btts"], "paddypower": ["btts"]}
