@@ -337,3 +337,37 @@ def test_oddsrelay_budget_stops(monkeypatch):
     monkeypatch.setattr(oddsrelay, "_get", lambda p, params, k: ({"cost": 900, "remaining": 5000, "rate_card": "x"}, {}))
     with pytest.raises(SystemExit):
         oddsrelay.fetch_events(["paddypower"], "pinnacle", None, "k", 500)
+
+
+def test_league_filter():
+    import leagues as lg
+    top5 = lg.allowed_names("top5")
+    ok = lambda t, h="A", a="B": lg.keep({"sport_title": t, "home_team": h, "away_team": a}, top5)
+    assert ok("Premier League") and ok("Bundesliga") and ok("UEFA Champions League")
+    assert not ok("Russian Premier League") and not ok("Austria Bundesliga") and not ok("CAF Champions League")
+    assert not ok("Premier League Women") and not ok("Premier League", "Cardiff U21", "X")
+    assert ok("Serie A", "Inter", "Genoa") and not ok("Serie A", "Flamengo", "Palmeiras")
+    assert not ok("Championship") and lg.keep({"sport_title": "Championship", "home_team": "A", "away_team": "B"},
+                                               lg.allowed_names("top10"))
+    assert lg.allowed_names("all") is None
+    assert lg.keep({"sport_title": "Eredivisie"}, lg.allowed_names("top5,eredivisie"))
+
+
+def test_oddsrelay_corner_line_from_name():
+    import oddsrelay
+    book = {"key": "william_hill", "markets": [{"key": "corners_over_under", "outcomes": [
+        {"name": "Over 9.5 Corners", "price": 1.9, "side": "over"},
+        {"name": "Under 9.5 Corners", "price": 1.9, "side": "under"},
+        {"name": "Over 10.5", "price": 2.4, "side": "over", "point": 10.5},
+        {"name": "Over Corners", "price": 2.0, "side": "over"}]}]}
+    conv = oddsrelay._convert_book(book, "A", "B")
+    outs = [(o["name"], o["point"]) for o in conv["markets"][0]["outcomes"]]
+    assert outs == [("Over", 9.5), ("Under", 9.5), ("Over", 10.5)]  # no line -> dropped
+
+
+def test_best_book_once():
+    from ev_finder import best_per_bet
+    bets = _run(soft_books=["bet365", "paddypower"])
+    one = best_per_bet(bets)
+    keys = [(b.event, b.market, b.selection, b.point) for b in one]
+    assert len(keys) == len(set(keys)) and any(b.also for b in one)

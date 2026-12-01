@@ -14,6 +14,7 @@ OR_MAX_TOKENS (default 5000) tokens.
 from __future__ import annotations
 
 import gzip
+import re
 import json
 import socket
 import sys
@@ -185,8 +186,17 @@ def _convert_book(book: dict, home: str, away: str) -> dict | None:
             if not n or not price or price <= 1:
                 continue
             d = {"name": n, "price": float(price)}
-            if o.get("point") is not None and m["key"] in ("over_under", "corners_over_under"):
-                d["point"] = float(o["point"])
+            if m["key"] in ("over_under", "corners_over_under"):
+                pt = o.get("point")
+                if pt is None:
+                    # Some venues give the line only in the name ("Over 9.5 Corners")
+                    hit = re.search(r"(\d+(?:\.\d+)?)", o.get("name") or "")
+                    pt = float(hit.group(1)) if hit else None
+                if pt is None:
+                    continue  # a total without its line can't be matched safely
+                d["point"] = float(pt)
+            if any(x["name"] == d["name"] and x.get("point") == d.get("point") for x in outs):
+                continue  # duplicate listing of the same outcome
             outs.append(d)
         if outs:
             # OddsRelay's last_update is when a price last CHANGED, not when it was read

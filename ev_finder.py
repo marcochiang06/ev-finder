@@ -251,6 +251,7 @@ class Bet:
     sharp_age_min: float | None
     gap_min: float | None = None  # minutes between Pinnacle's and the soft book's last update
     account: str = ""  # GREEN / AMBER / RED from the bet log
+    also: str = ""  # other books offering the same bet at +EV
 
 
 def _parse_ts(s: str | None) -> datetime | None:
@@ -459,6 +460,21 @@ def find_bets(
     return bets
 
 
+def best_per_bet(bets: list[Bet]) -> list[Bet]:
+    """One row per bet: the best book (already sorted first), with the others noted."""
+    seen: dict = {}
+    out = []
+    for b in bets:
+        k = (b.event, b.commence, b.market, b.selection, b.point)
+        if k in seen:
+            first = seen[k]
+            first.also += ("" if not first.also else ", ") + f"{b.book} {b.odds:.2f}"
+            continue
+        seen[k] = b
+        out.append(b)
+    return out
+
+
 def apply_heat(bets: list[Bet], log_path: Path, hide_red: bool) -> list[Bet]:
     """Tag each bet with its account's heat and list cooler accounts first."""
     from betlog import all_heat, read_log, weekly
@@ -628,6 +644,7 @@ def print_table(bets: list[Bet]) -> None:
         ("Event", lambda b: b.event),
         ("Start (UTC)", lambda b: b.commence[:16].replace("T", " ")),
         ("Acct", lambda b: b.account),
+        ("Also at", lambda b: b.also),
         ("PinnAge", lambda b: "" if b.sharp_age_min is None else f"{b.sharp_age_min:.0f}m"),
         ("Gap", lambda b: "" if b.gap_min is None else f"{b.gap_min:.0f}m" + ("!" if b.gap_min > 5 else "")),
     ]
@@ -671,7 +688,7 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
 
     rows = "".join(
         f"<tr class='{e((b.account.split() or [''])[0].lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>£{b.stake:.0f}</b></td>"
-        f"<td>{e(b.book)}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
+        f"<td>{e(b.book)}{'<br><small>also ' + e(b.also) + '</small>' if b.also else ''}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
         f"<td>{b.fair_odds:.2f}{gap_note(b)}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
         f"<td>{e(b.commence[:16].replace('T', ' '))}</td>"
         f"<td>{copy_btn(log_cmd(b.book, b.event, b.market, sel(b), b.odds, b.stake, b.fair_odds))}</td></tr>"
@@ -749,6 +766,11 @@ def main(argv: list[str] | None = None) -> None:
                     help="show which markets each bookie has for the first 3 games, then stop")
     ap.add_argument("--provider", choices=["oddsrelay", "theoddsapi"], default=None,
                     help="odds source. Default: OddsRelay when ODDSRELAY_API_KEY is in .env, else The Odds API")
+    ap.add_argument("--leagues", default=None,
+                    help="top5 (default, plus Champions/Europa League), top10, all, or your own names, "
+                         "comma separated (LEAGUES in .env)")
+    ap.add_argument("--list-leagues", action="store_true",
+                    help="show every competition in the feed and whether it's kept, then stop")
     ap.add_argument("--day", choices=["today", "tomorrow"],
                     help="only games starting today/tomorrow (UK time)")
     ap.add_argument("--sports", default="upcoming",
@@ -804,6 +826,8 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
 
     soft = [b.strip() for b in a.books.split(",") if b.strip()]
+    a.leagues_given = a.leagues is not None
+    a.leagues = a.leagues or _env_setting("LEAGUES", "top5")
     if a.markets is None:
         a.markets = "h2h" if a.extra_markets else "h2h,spreads,totals"
     markets = [m.strip() for m in a.markets.split(",") if m.strip()]
@@ -848,13 +872,30 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Bankroll £{a.bankroll:,.2f} (start £{start:,.0f} + settled P/L)", file=sys.stderr)
     BANKROLL_NOTE["text"] = f"Bankroll £{a.bankroll:,.2f}"
 
+    is_football = (a.sports.strip().lower() in ("football", "soccer") or a.sports.startswith("soccer")
+                   or (provider == "oddsrelay" and not a.sample))
+    if a.list_leagues or (is_football and not a.sample) or a.leagues_given:
+        import leagues as lg
+        names = lg.allowed_names(a.leagues)
+        counts: dict = {}
+        for ev in events:
+            t = ev.get("sport_title") or ev.get("sport_key", "")
+            counts.setdefault(t, [0, lg.keep(ev, names)])[0] += 1
+        if a.list_leagues:
+            for t, (n, k) in sorted(counts.items(), key=lambda x: -x[1][0]):
+                print(f"{'KEEP' if k else '    '}  {n:>3}  {t}")
+            return
+        before = len(events)
+        events = [ev for ev in events if lg.keep(ev, names)]
+        print(f"Leagues '{a.leagues}': kept {len(events)} of {before} games", file=sys.stderr)
+
     bets = find_bets(
         events, a.sharp, soft, a.devig, a.min_ev, a.kelly_fraction, a.bankroll,
         a.max_kelly, a.min_odds, a.max_odds, a.max_sharp_age,
         main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
         long_odds=a.long_odds, long_min_ev=a.long_min_ev,
     )
-    bets = apply_heat(bets, Path(a.log), a.hide_red)
+    bets = best_per_bet(apply_heat(bets, Path(a.log), a.hide_red))
     summary = summary_text(scan_summary(events, a.sharp, soft, a.sports))
     if not a.sample and provider == "oddsrelay":
         summary += (" Source: OddsRelay. Every bookie on it was read within the last 2.5 minutes, "

@@ -31,6 +31,17 @@ merged by event. Each call is priced first with `quote=true` (free), and a run s
 spending more than `OR_MAX_TOKENS` tokens. Every bookie on its board was read in the last
 2.5 minutes. The Odds API is the fallback: `--provider theoddsapi` (no BallyBet there).
 
+## Leagues
+`LEAGUES=top5` (default): Premier League, La Liga, Serie A, Bundesliga, Ligue 1, plus the
+Champions League and Europa League. `top10` adds the Championship, Eredivisie, Primeira Liga,
+Belgian Pro League, Scottish Premiership and Conference League. `all` scans everything.
+You can add names: `LEAGUES=top5,eredivisie`. Women's, youth (U17–U23), reserve and B-team
+games are always skipped. `./run.sh --list-leagues` shows every competition in the feed
+and which ones are kept.
+
+Each bet is shown once, at its best book. Any other books with the same bet at +EV are
+listed under "also".
+
 ## Run
     python ev_finder.py --sample sample_odds.json          # offline demo
     python ev_finder.py                                     # all upcoming games, default UK books
