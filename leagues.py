@@ -169,6 +169,8 @@ def keep(event: dict, names: set[str] | None) -> bool:
         return False
     if names is None:
         return True
+    if title in names or comp in names:
+        return True
     for plain, (group, clubs) in AMBIGUOUS.items():
         if plain in (title, comp) and (f"@{group}" in names or plain in names):
             home, away = norm(event.get("home_team")), norm(event.get("away_team"))
@@ -184,7 +186,8 @@ def keep(event: dict, names: set[str] | None) -> bool:
             if country == "england" and re.search(r"\b(scotland|scottish|wales|welsh|irish|northern)\b", both):
                 return False
             clubs = TOP_COUNTRIES[country]
-            return bool(clubs.search(home) or clubs.search(away))
+            named = re.search(rf"\b{country}|{ {'england': 'english', 'spain': 'spanish', 'italy': 'italian', 'germany': 'german'}[country]}\b", both)
+            return bool(named or clubs.search(home) or clubs.search(away))
     if FOREIGN.search(both):
         return False  # a competition named after another country or region
     if LOWER.search(both):

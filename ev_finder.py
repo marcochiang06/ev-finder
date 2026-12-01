@@ -672,6 +672,9 @@ def print_table(bets: list[Bet]) -> None:
         print("  ".join(c.ljust(w) for c, w in zip(r, widths)))
 
 
+KEPT: list = []  # (kick-off, game, competition) for every game the league filter kept
+
+
 def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool = True,
                summary: str = "", near: list[Bet] | None = None) -> None:
     """A simple page you can open in your browser."""
@@ -727,6 +730,10 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
                 "still below your minimum EV, shown so you can see the scan worked.</p>"
                 "<table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th>"
                 "<th>Market</th><th>Game</th><th>Kick-off (UK)</th></tr>" + nrows + "</table>")
+    if KEPT:
+        nsec += ("<h2>Games scanned</h2><table><tr><th>Kick-off (UK)</th><th>Game</th><th>Competition</th></tr>"
+                 + "".join(f"<tr><td>{e(t)}</td><td>{e(g)}</td><td>{e(c)}</td></tr>" for t, g, c in KEPT)
+                 + "</table>")
     dsec = "" if doubles is None else (
         "<h2>Doubles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Odds</th><th>Leg 1</th><th>Leg 2</th><th></th></tr>"
         + (drows or "<tr><td colspan=6>No +EV doubles.</td></tr>") + "</table>")
@@ -918,6 +925,11 @@ def main(argv: list[str] | None = None) -> None:
         all_events = events
         events = [ev for ev in events if lg.keep(ev, names)]
         print(f"Leagues '{a.leagues}': kept {len(events)} of {before} games", file=sys.stderr)
+        for ev in sorted(events, key=lambda x: x.get("commence_time") or ""):
+            KEPT.append((uk_time(ev.get("commence_time")), f"{ev.get('home_team')} v {ev.get('away_team')}",
+                         ev.get("sport_title") or ev.get("sport_key", "")))
+        for t, g, c in KEPT:
+            print(f"  Kept: {t}  {g}  ({c})", file=sys.stderr)
         dropped: dict = {}
         for ev in all_events:
             if not lg.keep(ev, names):
