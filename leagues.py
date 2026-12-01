@@ -2,7 +2,7 @@
 
 LEAGUES in .env (or --leagues) picks a set: top5 (the default: top 5 leagues, Champions
 League, Europa League, Championship, Eredivisie), top10 or all. Domestic cups for England,
-Italy, Germany and Spain are included too. You can also list
+Italy and Spain are included too (not the DFB-Pokal). You can also list
 your own names, comma separated, e.g. LEAGUES=top5,eredivisie,scottish premiership.
 
 Names are matched on the competition name the odds feed gives (sport_title), and on
@@ -129,7 +129,8 @@ TOP_COUNTRIES = {"england": None, "spain": SPANISH, "italy": None, "germany": No
 # Domestic cups: one team (at least) must be a club from that country; the other can be lower league.
 CUPS = {
     "coppa italia": "italy", "italian cup": "italy", "italy cup": "italy",
-    "dfb pokal": "germany", "german cup": "germany", "germany cup": "germany", "pokal": "germany",
+    # DFB-Pokal left out for now (Marco, 1 Dec 2026). To bring it back add:
+    # "dfb pokal": "germany", "german cup": "germany", "germany cup": "germany", "pokal": "germany",
     "fa cup": "england", "efl cup": "england", "carabao cup": "england", "league cup": "england",
     "english cup": "england",
     "copa del rey": "spain", "spanish cup": "spain", "spain cup": "spain",
