@@ -38,7 +38,16 @@ Key options: `--books`, `--markets` (h2h,spreads,totals), `--devig`
 `--kelly-fraction` (default 0.25), `--max-kelly` (cap, % of bankroll),
 `--min-odds/--max-odds`, `--max-sharp-age`.
 
-## Keeping accounts alive
+## Keeping accounts alive (ban-risk settings)
+- **Markets scanned:** 1X2, double chance, BTTS, goals over/under and corners over/under.
+  Skipped: correct score, first-half, handicaps and player props (sharp tells, or Pinnacle
+  doesn't price them).
+- **Alternate lines:** goals within 1 goal of Pinnacle's main line (`ALT_GOALS_RANGE`) and
+  corners within 2 (`ALT_CORNERS_RANGE`). `--all-lines` removes the limit.
+- **Only x.5 lines.** Asian lines (2.0, 2.25, 2.75) are skipped as a sharp-bettor tell.
+- **Edges over 6% are hidden** (`MAX_EV`).
+
+## Older notes on account safety
 - **Main lines only** by default: for handicaps and totals it only uses the line
   Pinnacle prices closest to evens. `--all-lines` turns alt lines back on.
 - **Edges above 10% are hidden** (`--max-ev`). They are usually errors or stale

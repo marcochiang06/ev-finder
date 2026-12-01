@@ -44,8 +44,8 @@ def test_sample_finds_expected_bets():
     bets = _run()
     keys = {(b.book, b.market, b.selection, b.point) for b in bets}
     assert ("bet365", "spreads", "Miami Heat", 7.5) in keys
-    assert ("bet365", "totals", "Over", 2.75) in keys
-    # alt line Over 3.0 is skipped by default (main lines only)
+    assert ("bet365", "totals", "Over", 2.5) in keys
+    # Asian line 3.0 is skipped by default
     assert not any(b.point == 3.0 for b in bets)
     # event with no Pinnacle price is skipped
     assert not any("Denver" in b.event for b in bets)
@@ -65,7 +65,7 @@ def test_kelly_cap():
 
 
 def test_alt_lines_when_asked():
-    bets = _run(main_only=False, min_ev=-100)
+    bets = _run(main_only=False, min_ev=-100, skip_quarter=False)
     assert any(b.point == 3.0 for b in bets)
 
 
@@ -206,8 +206,10 @@ def test_paddy_alt_totals_vs_pinnacle_main_totals_and_double_chance():
                 kelly_fraction=0.25, bankroll=1000, max_kelly=2.0, min_odds=1.0, max_odds=100,
                 max_sharp_age=None)
     bets = {(b.market, b.selection, b.point): b for b in find_bets([ev], **args)}
-    # PP alternate_totals 2.5 matched to Pinnacle's main totals line; 1.5 skipped (not main)
-    assert ("totals", "Over", 2.5) in bets and ("totals", "Over", 1.5) not in bets
+    # PP alternate_totals 2.5 matched to Pinnacle's main totals line; 1.5 is within 1 goal, so kept
+    assert ("totals", "Over", 2.5) in bets and ("totals", "Over", 1.5) in bets
+    narrow = {(b.market, b.selection, b.point) for b in find_bets([ev], alt_range={}, **args)}
+    assert ("totals", "Over", 1.5) not in narrow
     over = bets[("totals", "Over", 2.5)]
     assert abs(over.fair_prob - (1 / 1.93) / (1 / 1.93 + 1 / 1.97)) < 1e-4
     # double chance = sum of two devigged 1X2 probabilities

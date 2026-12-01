@@ -274,6 +274,20 @@ def _line_key(market: str, outcome: dict, home: str) -> float | None:
     return pt if outcome["name"] == home else -pt  # spreads / handicaps
 
 
+# How far from Pinnacle's main line to also scan alternate lines (goals, corners).
+# Lines near the main one are what normal punters bet (Over 1.5, Over 3.5, Over 9.5
+# corners); far-out lines are thin, priced loosely at Pinnacle too, and stand out.
+ALT_RANGE = {
+    "totals": float(_env_setting("ALT_GOALS_RANGE", "1")),
+    "totals_corners": float(_env_setting("ALT_CORNERS_RANGE", "2")),
+}
+
+
+def _group_line(outs: list[dict], home: str) -> float:
+    o = outs[0]
+    return o["point"] if o["name"] in ("Over", "Under") else (o["point"] if o["name"] == home else -o["point"])
+
+
 def family(market_key: str) -> str:
     """alternate_totals -> totals, alternate_totals_corners -> totals_corners, h2h_3_way -> h2h."""
     k = market_key.removeprefix("alternate_")
@@ -310,6 +324,8 @@ def find_bets(
     max_odds: float,
     max_sharp_age: float | None,
     main_only: bool = True,
+    alt_range: dict[str, float] | None = None,
+    skip_quarter: bool = True,
     max_ev: float | None = None,
     round_to: float = 0.0,
     long_odds: float = 2.50,
@@ -317,6 +333,7 @@ def find_bets(
 ) -> list[Bet]:
     bets: list[Bet] = []
     now = datetime.now(timezone.utc)
+    alt_range = ALT_RANGE if alt_range is None else alt_range
     for ev in events:
         books = {b["key"]: b for b in ev.get("bookmakers", [])}
         if sharp not in books:
@@ -351,10 +368,19 @@ def find_bets(
             grouped = _group({"key": f, "outcomes": list(slot["outcomes"].values())}, home)
             has_lines = any(k is not None for k in grouped)
             groups = list(grouped.values())
-            if main_only and has_lines:
-                # main line = the Pinnacle line whose two prices are closest together
+            if has_lines:
                 pairs = [g for g in groups if len(g) == 2]
-                groups = [min(pairs, key=lambda g: abs(g[0]["price"] - g[1]["price"]))] if pairs else []
+                if skip_quarter:
+                    # Asian lines (x.0, x.25, x.75) are a sharp-bettor tell; stick to x.5 lines punters use
+                    pairs = [g for g in pairs if abs(abs(g[0]["point"]) % 1 - 0.5) < 1e-9]
+                if main_only and pairs:
+                    # main line = the Pinnacle line whose two prices are closest together
+                    main = min(pairs, key=lambda g: abs(g[0]["price"] - g[1]["price"]))
+                    span = alt_range.get(f, 0.0)
+                    mline = _group_line(main, home)
+                    groups = [g for g in pairs if abs(_group_line(g, home) - mline) <= span + 1e-9]
+                else:
+                    groups = pairs
             fair[f] = {}
             for outs in groups:
                 if len(outs) < 2 or (has_lines and len(outs) != 2):
@@ -752,9 +778,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--max-sharp-age", type=float, default=None,
                     help="skip Pinnacle lines older than N minutes")
     ap.add_argument("--all-lines", action="store_true",
-                    help="also check alternate spreads/totals (default: main line only)")
-    ap.add_argument("--max-ev", type=float, default=10.0,
-                    help="hide edges above this EV%% (likely errors; betting them gets accounts flagged)")
+                    help="check every alternate line (default: main line, plus goals within "
+                         "ALT_GOALS_RANGE and corners within ALT_CORNERS_RANGE of it)")
+    ap.add_argument("--max-ev", type=float, default=float(_env_setting("MAX_EV", "6")),
+                    help="hide edges above this EV%% (MAX_EV in .env, default 6). Big edges are usually "
+                         "errors or stale prices; taking them gets accounts reviewed")
     ap.add_argument("--round-to", type=float, default=5.0,
                     help="round stakes to the nearest multiple of this, minimum 5 (0 = no rounding)")
     ap.add_argument("--doubles", action="store_true",
