@@ -63,10 +63,10 @@ multiply (+3% and +3% is about +6.1%), and a double looks like a normal punter's
 ## Bankroll and staking
 - Set `BANKROLL=1000` in `.env`. Each run stakes from that **plus settled P/L in
   `bets.csv`**, so the bankroll updates as you settle bets. `--bankroll` overrides it once.
-- Staking: 0.4 Kelly (`KELLY_FRACTION`), rounded to the nearest £5, minimum £10
+- Staking: 0.3 Kelly (`KELLY_FRACTION`), rounded to the nearest £5, minimum £5
   (`MIN_STAKE`), capped at 3% of bankroll (`MAX_STAKE_PCT`, £30 on £1,000).
-  On £1,000: a +2% edge at 1.80 stakes £10, +3% at 2.00 £10, +4% at 2.00 £15,
-  +3% at 1.60 £20, and bigger edges or shorter odds hit the £30 cap.
+  On £1,000: +2% at 2.40 → £5, +2% at 1.80 → £10, +3% at 2.00 → £10,
+  +3% at 1.60 → £15, +5% at 1.80 → £20, +4% at 1.50 → £25, cap £30.
 - Each bet on the results page has a **Copy log command** button. Paste it into Terminal
   in this folder after you place the bet. Settle it after the game:
   `python3 betlog.py settle 1 --result win` (or loss/void). Adding `--closing 2.00`
@@ -112,7 +112,7 @@ over/under, both teams to score and double chance. Correct score and first-half 
 - **bet365 is not on The Odds API** for UK/EU (only `bet365_au`, AFL/NRL, paid).
   Default books are 9 UK softs instead. bet365 needs a different data source.
 - Pinnacle on The Odds API comes from its public site and can lag.
-- Defaults: power devig, 0.4 Kelly with £10 min and 3% cap, EV from +2%
+- Defaults: power devig, 0.3 Kelly with £5 min and 3% cap, EV from +2%
   (hide over 10%), odds 1.30–2.50 (`MAX_ODDS` in `.env`), stakes rounded to 5s. `betlog.py report` warns
   when cover bets go over 10% of an account's turnover.
 
