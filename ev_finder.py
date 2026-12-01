@@ -795,7 +795,7 @@ def main(argv: list[str] | None = None) -> None:
             a.double_min_odds, a.double_max_odds, a.reuse_legs, skip_red=True)
         print_doubles(doubles)
     if a.html:
-        write_html(bets, doubles, a.html, open_it=not a.sample, summary=summary, near=near)
+        write_html(bets, doubles, a.html, open_it=True, summary=summary, near=near)
     if a.csv:
         write_csv(bets, a.csv)
 

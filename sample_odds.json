@@ -160,6 +160,68 @@
       ]
      }
     ]
+   },
+   {
+    "key": "paddypower",
+    "title": "paddypower",
+    "last_update": "2026-12-01T01:00:00Z",
+    "markets": [
+     {
+      "key": "h2h",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Arsenal",
+        "price": 1.53
+       },
+       {
+        "name": "Brentford",
+        "price": 8.0
+       },
+       {
+        "name": "Draw",
+        "price": 4.6
+       }
+      ]
+     },
+     {
+      "key": "totals",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": 2.0,
+        "point": 2.75
+       },
+       {
+        "name": "Under",
+        "price": 1.9,
+        "point": 2.75
+       },
+       {
+        "name": "Over",
+        "price": 2.3,
+        "point": 3.0
+       }
+      ]
+     },
+     {
+      "key": "spreads",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Arsenal",
+        "price": 2.0,
+        "point": -1.5
+       },
+       {
+        "name": "Brentford",
+        "price": 1.8,
+        "point": 1.5
+       }
+      ]
+     }
+    ]
    }
   ]
  },
@@ -255,6 +317,59 @@
        {
         "name": "Miami Heat",
         "price": 2.05,
+        "point": 7.5
+       }
+      ]
+     },
+     {
+      "key": "totals",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "price": 1.91,
+        "point": 218.5
+       },
+       {
+        "name": "Under",
+        "price": 1.91,
+        "point": 218.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "paddypower",
+    "title": "paddypower",
+    "last_update": "2026-12-01T01:00:00Z",
+    "markets": [
+     {
+      "key": "h2h",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Boston Celtics",
+        "price": 1.33
+       },
+       {
+        "name": "Miami Heat",
+        "price": 3.5
+       }
+      ]
+     },
+     {
+      "key": "spreads",
+      "last_update": "2026-12-01T01:00:00Z",
+      "outcomes": [
+       {
+        "name": "Boston Celtics",
+        "price": 1.91,
+        "point": -7.5
+       },
+       {
+        "name": "Miami Heat",
+        "price": 2.1,
         "point": 7.5
        }
       ]
