@@ -111,9 +111,12 @@ over/under, both teams to score and double chance. Correct score and first-half 
 ## Assumptions to confirm (marked guesses)
 - **bet365 is not on The Odds API** for UK/EU (only `bet365_au`, AFL/NRL, paid).
   Default books are 9 UK softs instead. bet365 needs a different data source.
-- Pinnacle on The Odds API comes from its public site and can lag.
+- **Freshness:** Pinnacle on The Odds API comes from its public site and can lag. Each
+  bookie is scraped on its own schedule, so the two prices aren't from the same second.
+  Every bet shows how many minutes apart the two prices were (⚠ over 5). Check
+  Pinnacle's current price before you bet. `--max-sharp-age 10` skips old Pinnacle lines.
 - Defaults: power devig, 0.3 Kelly with £5 min and 3% cap, EV from +2%
-  (hide over 10%), odds 1.30–2.50 (`MAX_ODDS` in `.env`), stakes rounded to 5s. `betlog.py report` warns
+  (hide over 10%), odds 1.30–4.00 (`MAX_ODDS`), and above 2.50 a bet needs +3% EV (`LONG_ODDS`, `LONG_ODDS_MIN_EV`), stakes rounded to 5s. `betlog.py report` warns
   when cover bets go over 10% of an account's turnover.
 
 ## Quota

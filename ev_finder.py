@@ -47,7 +47,8 @@ def _env_setting(name: str, default: str) -> str:
 
 # Soft books to compare. Change with BOOKS=paddypower,skybet in .env, or --books.
 # Other UK keys: williamhill,skybet,ladbrokes_uk,coral,betfred_uk,betvictor,unibet_uk,betway
-DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower")
+# Not on The Odds API (checked 2026-12-01): midnite, BallyBet UK.
+DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet")
 
 
 # --------------------------------------------------------------------------- #
@@ -247,6 +248,7 @@ class Bet:
     kelly_pct: float
     stake: float
     sharp_age_min: float | None
+    gap_min: float | None = None  # minutes between Pinnacle's and the soft book's last update
     account: str = ""  # GREEN / AMBER / RED from the bet log
 
 
@@ -309,6 +311,8 @@ def find_bets(
     main_only: bool = True,
     max_ev: float | None = None,
     round_to: float = 0.0,
+    long_odds: float = 2.50,
+    long_min_ev: float = 3.0,
 ) -> list[Bet]:
     bets: list[Bet] = []
     now = datetime.now(timezone.utc)
@@ -333,6 +337,7 @@ def find_bets(
 
         fair: dict[str, dict] = {}  # family -> {(name, point): (fair_prob, pinnacle_price)}
         ages: dict[str, float | None] = {}
+        stamps: dict[str, datetime | None] = {}
         for f, slot in fams.items():
             if f in NOT_DEVIGGABLE:
                 continue
@@ -341,6 +346,7 @@ def find_bets(
             if max_sharp_age is not None and age is not None and age > max_sharp_age:
                 continue
             ages[f] = age
+            stamps[f] = sharp_ts
             grouped = _group({"key": f, "outcomes": list(slot["outcomes"].values())}, home)
             has_lines = any(k is not None for k in grouped)
             groups = list(grouped.values())
@@ -371,6 +377,7 @@ def find_bets(
                         if len(parts) == 2 and parts[0] != parts[1] and all(x in h2h for x in parts):
                             dc[(o["name"], None)] = (h2h[parts[0]] + h2h[parts[1]], pin_dc.get(o["name"], 0.0))
             fair["double_chance"], ages["double_chance"] = dc, ages.get("h2h")
+            stamps["double_chance"] = stamps.get("h2h")
 
         for bk in soft_books:
             if bk not in books:
@@ -380,6 +387,9 @@ def find_bets(
                 if f not in fair:
                     continue
                 age = ages.get(f)
+                soft_ts = _parse_ts(m.get("last_update") or books[bk].get("last_update"))
+                gap = (abs((stamps[f] - soft_ts).total_seconds()) / 60
+                       if stamps.get(f) and soft_ts else None)
                 for o in m["outcomes"]:
                     k = (o["name"], o.get("point"))
                     if k not in fair[f]:
@@ -391,6 +401,8 @@ def find_bets(
                     ev_pct = (p * price - 1) * 100
                     if ev_pct < min_ev:
                         continue
+                    if price > long_odds and ev_pct < max(min_ev, long_min_ev):
+                        continue  # longer odds: Pinnacle's fair price is less exact, so ask for more edge
                     if max_ev is not None and ev_pct > max_ev:
                         continue  # huge edges look like errors/stale lines; voids and flags
 
@@ -413,6 +425,7 @@ def find_bets(
                             kelly_pct=round(kelly * 100, 2),
                             stake=_round_stake(kelly * bankroll, round_to),
                             sharp_age_min=round(age, 1) if age is not None else None,
+                            gap_min=round(gap, 1) if gap is not None else None,
                         )
                     )
     bets.sort(key=lambda b: b.ev_pct, reverse=True)
@@ -585,6 +598,7 @@ def print_table(bets: list[Bet]) -> None:
         ("Start (UTC)", lambda b: b.commence[:16].replace("T", " ")),
         ("Acct", lambda b: b.account),
         ("PinnAge", lambda b: "" if b.sharp_age_min is None else f"{b.sharp_age_min:.0f}m"),
+        ("Gap", lambda b: "" if b.gap_min is None else f"{b.gap_min:.0f}m" + ("!" if b.gap_min > 5 else "")),
     ]
     rows = [[f(b) for _, f in cols] for b in bets]
     widths = [max(len(h), *(len(r[i]) for r in rows)) for i, (h, _) in enumerate(cols)]
@@ -614,13 +628,20 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
             "--book", book, "--event", event, "--market", market, "--selection", selection,
             "--odds", f"{odds:.2f}", "--stake", f"{stake:.0f}", "--fair", f"{fair:.3f}"]))
 
+    def gap_note(b: Bet) -> str:
+        if b.gap_min is None:
+            return ""
+        warn = b.gap_min > 5
+        return (f"<br><small class='{'warn' if warn else ''}'>"
+                f"{'⚠ ' if warn else ''}prices {b.gap_min:.0f} min apart</small>")
+
     def copy_btn(cmd: str) -> str:
         return f"<button class=cp data-cmd=\"{e(cmd)}\">Copy log command</button>"
 
     rows = "".join(
         f"<tr class='{e(b.account.lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>£{b.stake:.0f}</b></td>"
         f"<td>{e(b.book)}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
-        f"<td>{b.fair_odds:.2f}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
+        f"<td>{b.fair_odds:.2f}{gap_note(b)}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
         f"<td>{e(b.commence[:16].replace('T', ' '))}</td>"
         f"<td>{copy_btn(log_cmd(b.book, b.event, b.market, sel(b), b.odds, b.stake, b.fair_odds))}</td></tr>"
         for b in bets
@@ -654,8 +675,8 @@ body{{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;ma
 table{{border-collapse:collapse;width:100%}}td,th{{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}
 th{{color:var(--mut);font-weight:500}}.ev{{color:var(--ev);font-weight:600}}small,.m{{color:var(--mut)}}
 tr.amber .acct{{color:var(--amber)}}tr.red{{opacity:.5}}tr.red .acct{{color:var(--red)}}
-div.wrap{{overflow-x:auto}}button.cp{{font:12px system-ui;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}}.sum{{border:1px solid var(--line);border-radius:8px;padding:10px 12px}}</style>
-<h1>EV bets</h1><p class=m>{e(BANKROLL_NOTE.get("text", ""))}. Updated {stamp}. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown.</p>
+div.wrap{{overflow-x:auto}}small.warn{{color:var(--amber)}}button.cp{{font:12px system-ui;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}}.sum{{border:1px solid var(--line);border-radius:8px;padding:10px 12px}}</style>
+<h1>EV bets</h1><p class=m>{e(BANKROLL_NOTE.get("text", ""))}. Updated {stamp}. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown, and check Pinnacle hasn't moved first.</p>
 <p class=sum>{e(summary)}</p>
 <div class=wrap><h2>Singles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
 <th>Bet</th><th>Market</th><th>Game</th><th>Start (UTC)</th><th></th></tr>{rows}</table>{dsec}{nsec}</div>
@@ -717,8 +738,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--max-kelly", type=float, default=float(_env_setting("MAX_STAKE_PCT", "3")),
                     help="cap stake at this %% of bankroll (MAX_STAKE_PCT in .env, default 3 = £30 on £1,000)")
     ap.add_argument("--min-odds", type=float, default=1.30)
-    ap.add_argument("--max-odds", type=float, default=float(_env_setting("MAX_ODDS", "2.50")),
-                    help="highest odds to bet, singles and each double leg (MAX_ODDS in .env, default 2.50)")
+    ap.add_argument("--max-odds", type=float, default=float(_env_setting("MAX_ODDS", "4.00")),
+                    help="highest odds to bet (MAX_ODDS in .env, default 4.00)")
+    ap.add_argument("--long-odds", type=float, default=float(_env_setting("LONG_ODDS", "2.50")),
+                    help="above these odds a bet needs at least --long-min-ev (LONG_ODDS in .env)")
+    ap.add_argument("--long-min-ev", type=float, default=float(_env_setting("LONG_ODDS_MIN_EV", "3")),
+                    help="minimum EV%% for odds above --long-odds (LONG_ODDS_MIN_EV in .env, default 3)")
     ap.add_argument("--max-sharp-age", type=float, default=None,
                     help="skip Pinnacle lines older than N minutes")
     ap.add_argument("--all-lines", action="store_true",
@@ -777,6 +802,7 @@ def main(argv: list[str] | None = None) -> None:
         events, a.sharp, soft, a.devig, a.min_ev, a.kelly_fraction, a.bankroll,
         a.max_kelly, a.min_odds, a.max_odds, a.max_sharp_age,
         main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
+        long_odds=a.long_odds, long_min_ev=a.long_min_ev,
     )
     bets = apply_heat(bets, Path(a.log), a.hide_red)
     summary = summary_text(scan_summary(events, a.sharp, soft, a.sports))
@@ -785,6 +811,7 @@ def main(argv: list[str] | None = None) -> None:
         events, a.sharp, soft, a.devig, -100.0, a.kelly_fraction, a.bankroll,
         a.max_kelly, a.min_odds, a.max_odds, a.max_sharp_age,
         main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
+        long_odds=a.long_odds, long_min_ev=a.long_min_ev,
     ) if b.ev_pct < a.min_ev][:5]
     print(summary, file=sys.stderr)
     print_table(bets)

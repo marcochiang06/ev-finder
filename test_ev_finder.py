@@ -168,7 +168,7 @@ def test_corners_and_btts():
     assert ("btts", "Yes", None) in keys
     # 10.5 is an alt line, skipped on main-lines mode, found with all lines
     assert ("totals_corners", "Over", 10.5) not in keys
-    bets = find_bets([_corner_event()], main_only=False, **args)
+    bets = find_bets([_corner_event()], main_only=False, long_odds=100, **args)
     assert any(b.point == 10.5 for b in bets)
 
 
@@ -238,3 +238,21 @@ def test_bankroll_from_log(tmp_path):
     betlog.main(["--log", str(log), "settle", "1", "--result", "win"])   # +20
     betlog.main(["--log", str(log), "settle", "2", "--result", "loss"])  # -10
     assert betlog.current_bankroll(2000, betlog.read_log(log)) == 2010  # bet 3 still open
+
+
+def test_long_odds_need_more_edge_and_gap():
+    from ev_finder import find_bets
+    def ev(pp_price):
+        return {"id": "g", "sport_key": "x", "commence_time": "2030-01-01T00:00:00Z", "home_team": "A",
+                "away_team": "B", "bookmakers": [
+            {"key": "pinnacle", "last_update": "2029-12-31T10:00:00Z",
+             "markets": [{"key": "h2h", "outcomes": [{"name": "A", "price": 1.5}, {"name": "B", "price": 2.8}]}]},
+            {"key": "paddypower", "last_update": "2029-12-31T10:12:00Z",
+             "markets": [{"key": "h2h", "outcomes": [{"name": "B", "price": pp_price}]}]}]}
+    args = dict(sharp="pinnacle", soft_books=["paddypower"], method="multiplicative", min_ev=2.0,
+                kelly_fraction=0.3, bankroll=1000, max_kelly=3.0, min_odds=1.0, max_odds=4.0,
+                max_sharp_age=None)
+    # fair B ~ 2.867; 2.95 is about +2.9%: enough under 2.50, not enough above it
+    assert find_bets([ev(2.95)], **args) == []
+    b = find_bets([ev(3.10)], **args)  # ~ +8%
+    assert b and b[0].gap_min == 12.0
