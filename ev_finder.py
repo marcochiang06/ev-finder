@@ -808,6 +808,8 @@ def main(argv: list[str] | None = None) -> None:
                          "comma separated (LEAGUES in .env)")
     ap.add_argument("--list-leagues", action="store_true",
                     help="show every competition in the feed and whether it's kept, then stop")
+    ap.add_argument("--hours", type=float, default=None,
+                    help="only games kicking off within this many hours (HOURS_AHEAD in .env, default 3; 0 = no limit)")
     ap.add_argument("--day", choices=["today", "tomorrow"],
                     help="only games starting today/tomorrow (UK time)")
     ap.add_argument("--sports", default="upcoming",
@@ -876,6 +878,21 @@ def main(argv: list[str] | None = None) -> None:
     markets = [m.strip() for m in a.markets.split(",") if m.strip()]
 
     window = day_window(a.day) if a.day else None
+    hours = a.hours if a.hours is not None else float(_env_setting("HOURS_AHEAD", "3") or 0)
+    if a.hours is None and a.day == "tomorrow":
+        hours = 0  # asking for tomorrow means all of tomorrow unless --hours is given
+    if hours > 0 and not a.sample:
+        from datetime import timedelta
+        now = datetime.now(timezone.utc)
+        lo, hi = now, now + timedelta(hours=hours)
+        if window:
+            lo, hi = max(lo, window[0]), min(hi, window[1])
+        if hi <= lo:
+            sys.exit(f"No time left in that window: --day {a.day} and the next {hours:g} hours don't overlap. "
+                     f"Try --hours 0 for no limit.")
+        window = (lo, hi)
+        print(f"Only games kicking off in the next {hours:g} hours (until {hi.astimezone(UK_TZ):%a %H:%M} UK). "
+              f"Use --hours 0 for no limit.", file=sys.stderr)
     sports = FOOTBALL if a.sports.strip().lower() in ("football", "soccer") else a.sports.split(",")
     provider = a.provider or ("oddsrelay" if _env_setting("ODDSRELAY_API_KEY", "") else "theoddsapi")
     if a.sample:
