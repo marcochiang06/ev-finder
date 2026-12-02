@@ -26,7 +26,7 @@ No dependencies beyond Python 3.10+ (pytest only for the tests).
 
 ## Odds source
 **OddsRelay** (default when `ODDSRELAY_API_KEY` is in `.env`). Soft books come from its UK
-board (Paddy Power, Sky Bet, Unibet, William Hill, BallyBet) and Pinnacle from its global board,
+board (Paddy Power, Sky Bet, Unibet, William Hill, BallyBet, BoyleSports) and Pinnacle from its global board,
 merged by event. Each call is priced first with `quote=true` (free), and a run stops before
 spending more than `OR_MAX_TOKENS` tokens. Every bookie on its board was read in the last
 2.5 minutes. The Odds API is the fallback: `--provider theoddsapi` (no BallyBet there).
@@ -148,7 +148,7 @@ over/under, both teams to score and double chance. Correct score and first-half 
 ## Assumptions to confirm (marked guesses)
 - **Books:** default soft books are Paddy Power, Sky Bet and Unibet (`BOOKS` in `.env`).
   bet365, Midnite and BallyBet UK aren't on The Odds API. Ruled out: BetMGM, Coral,
-  Ladbrokes, Midnite, BallyBet.
+  Ladbrokes, Midnite.
 - **Freshness:** Pinnacle on The Odds API comes from its public site and can lag. Each
   bookie is scraped on its own schedule, so the two prices aren't from the same second.
   Every bet shows how many minutes apart the two prices were (⚠ over 5). Check

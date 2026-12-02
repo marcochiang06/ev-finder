@@ -35,7 +35,7 @@ CREDITS: dict = {}  # filled from the API's response headers
 BANKROLL_NOTE: dict = {}
 ACCOUNTS: list = []  # (book, "0/5 value bets this week", accas due, full?)
 BOOK_NAMES = {"paddypower": "Paddy Power", "skybet": "Sky Bet", "unibet_uk": "Unibet",
-              "williamhill": "William Hill", "ballybet": "BallyBet"}
+              "williamhill": "William Hill", "ballybet": "BallyBet", "boylesports": "BoyleSports"}
 def _env_setting(name: str, default: str) -> str:
     """Read a setting from the environment or the .env file next to this script."""
     if os.environ.get(name):
@@ -52,7 +52,7 @@ def _env_setting(name: str, default: str) -> str:
 # Other UK keys: betfred_uk,betvictor,betway
 # Ruled out by Marco (2026-12-01): betmgm, coral, ladbrokes_uk, midnite
 # BallyBet comes only through OddsRelay; The Odds API run skips it. Midnite is on neither.
-DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,unibet_uk,williamhill,ballybet")
+DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,unibet_uk,williamhill,ballybet,boylesports")
 
 
 # --------------------------------------------------------------------------- #

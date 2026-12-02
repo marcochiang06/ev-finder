@@ -1,7 +1,7 @@
 """OddsRelay (https://oddsrelay.io) as the odds source.
 
 Reads the raw board (GET /v2/odds/raw), which lists every venue's own prices:
-  - region "uk"     -> the soft books (Paddy Power, Sky Bet, Unibet, William Hill, BallyBet)
+  - region "uk"     -> the soft books (Paddy Power, Sky Bet, Unibet, William Hill, BallyBet, BoyleSports)
   - region "global" -> Pinnacle
 The two are merged by event id (OddsRelay keeps one id per fixture across regions) and
 turned into the same shape The Odds API returns, so the rest of the tool is unchanged.
@@ -32,6 +32,7 @@ VENUES = {
     "unibet": "unibet_uk",
     "william_hill": "williamhill",
     "bally_bet": "ballybet",
+    "boylesports": "boylesports",
     "pinnacle": "pinnacle",
 }
 TO_VENUE = {v: k for k, v in VENUES.items()}
