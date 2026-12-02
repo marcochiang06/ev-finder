@@ -53,7 +53,9 @@ ESPORTS_PLAYER = re.compile(r"\([^)]*\)\s*$")
 
 
 def norm(text: str | None) -> str:
-    t = (text or "").lower().replace("soccer_", "").replace("_", " ")
+    import unicodedata
+    t = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode()  # Köln -> Koln
+    t = t.lower().replace("soccer_", "").replace("_", " ")
     t = re.sub(r"[^a-z0-9 ]+", " ", t)
     return re.sub(r"\s+", " ", t).strip()
 
@@ -163,6 +165,28 @@ FOREIGN = re.compile(r"\b(russia\w*|israel\w*|scot\w*|wales|welsh|irish|ireland|
                      r"austral\w*|saudi|egypt\w*|alger\w*|morocc\w*|tunisia\w*|south africa\w*|india\w*|"
                      r"caf|afc|concacaf|conmebol|copa libertadores|libertadores|sudamericana|asia\w*|africa\w*)\b")
 
+# Top-division clubs for the 2026-27 season, used only for the cup filter. A promoted club
+# missing here just means its cup games against lower teams are hidden: add it if so.
+TOP_FLIGHT = {
+    "england": _clubs("arsenal", "aston villa", "bournemouth", "brentford", "brighton", "chelsea",
+                      "crystal palace", "everton", "fulham", "leeds", "liverpool", "manchester city",
+                      "man city", "manchester united", "manchester utd", "man utd", "man united", "newcastle",
+                      "nottingham forest", "nott m forest", "sunderland", "tottenham", "spurs", "coventry",
+                      "ipswich", "hull", "west ham", "wolverhampton", "wolves", "burnley"),
+    "spain": _clubs("real madrid", "barcelona", "atletico madrid", "atletico de madrid", "atl madrid",
+                    "athletic bilbao", "athletic club", "real sociedad", "real betis", "betis", "sevilla",
+                    "villarreal", "valencia", "celta vigo", "celta", "osasuna", "getafe", "girona", "mallorca",
+                    "rayo vallecano", "alaves", "deportivo alaves", "espanyol", "levante", "elche", "real oviedo"),
+    "italy": _clubs("atalanta", "bologna", "cagliari", "como", "cremonese", "fiorentina", "genoa", "inter",
+                    "internazionale", "juventus", "lazio", "lecce", "milan", "ac milan", "napoli", "parma",
+                    "pisa", "roma", "sassuolo", "torino", "udinese", "verona", "hellas verona", "venezia",
+                    "palermo", "monza"),
+    "germany": _clubs("bayern", "dortmund", "leverkusen", "leipzig", "stuttgart", "frankfurt", "wolfsburg",
+                      "freiburg", "hoffenheim", "mainz", "monchengladbach", "gladbach", "werder", "bremen",
+                      "augsburg", "union berlin", "heidenheim", "st pauli", "koln", "cologne", "hamburg",
+                      "hamburger sv", "schalke", "elversberg", "paderborn"),
+}
+
 TOP_COUNTRIES.update(england=ENGLISH, italy=ITALIAN, germany=GERMAN, france=FRENCH)
 
 
@@ -202,9 +226,10 @@ def keep(event: dict, names: set[str] | None) -> bool:
         if re.search(rf"\b{cup}\b", both):
             if country == "england" and re.search(r"\b(scotland|scottish|wales|welsh|irish|northern)\b", both):
                 return False
-            clubs = TOP_COUNTRIES[country]
-            named = re.search(rf"\b{country}|{ {'england': 'english', 'spain': 'spanish', 'italy': 'italian', 'germany': 'german'}[country]}\b", both)
-            return bool(named or clubs.search(home) or clubs.search(away))
+            # Ban-risk filter (Marco, 2 Dec 2026): a cup game counts only when at least one team
+            # is in that country's top division; lower-league ties have thin markets.
+            top = TOP_FLIGHT[country]
+            return bool(top.search(home) or top.search(away))
     if FOREIGN.search(both):
         return False  # a competition named after another country or region
     if LOWER.search(both):

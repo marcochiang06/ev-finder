@@ -1028,6 +1028,16 @@ def main(argv: list[str] | None = None) -> None:
         before = len(events)
         all_events = events
         events = [ev for ev in events if lg.keep(ev, names)]
+        # Ban-risk filter (Marco, 2 Dec 2026): no corners bets on Eredivisie games (thin market).
+        n_cut = 0
+        for ev in events:
+            if "eredivisie" in lg.norm(f"{ev.get('sport_title', '')} {ev.get('competition_key', '')}"):
+                for bm in ev.get("bookmakers", []):
+                    before_m = len(bm.get("markets", []))
+                    bm["markets"] = [m for m in bm.get("markets", []) if "corners" not in m.get("key", "")]
+                    n_cut += before_m - len(bm["markets"])
+        if n_cut:
+            print("  Eredivisie corners left out (ban-risk filter)", file=sys.stderr)
         print(f"Leagues '{a.leagues}': kept {len(events)} of {before} games", file=sys.stderr)
         for ev in sorted(events, key=lambda x: x.get("commence_time") or ""):
             KEPT.append((uk_time(ev.get("commence_time")), f"{ev.get('home_team')} v {ev.get('away_team')}",
