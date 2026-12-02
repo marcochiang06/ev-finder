@@ -865,7 +865,7 @@ def main(argv: list[str] | None = None) -> None:
     soft = [b.strip() for b in a.books.split(",") if b.strip()]
     # Books on hold because the feed's prices didn't match the bookie's own site (BallyBet, 1 Dec 2026).
     # Set PAUSED_BOOKS= (empty) in .env to bring them back.
-    paused = [b.strip() for b in _env_setting("PAUSED_BOOKS", "ballybet").split(",") if b.strip()]
+    paused = [b.strip() for b in _env_setting("PAUSED_BOOKS", "").split(",") if b.strip()]
     if any(b in soft for b in paused):
         print(f"Paused (prices not verified): {', '.join(b for b in soft if b in paused)}", file=sys.stderr)
         soft = [b for b in soft if b not in paused]
