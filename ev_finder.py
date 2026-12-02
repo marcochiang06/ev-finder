@@ -34,7 +34,7 @@ API_BASE = "https://api.the-odds-api.com/v4"
 HERE = Path(__file__).resolve().parent
 CREDITS: dict = {}  # filled from the API's response headers
 BANKROLL_NOTE: dict = {}
-ACCOUNTS: list = []  # (book, "0/5 value bets this week", accas due, full?)
+ACCOUNTS: list = []  # (book, "done"/"open" today, unused, done today?)
 BOOK_NAMES = {"paddypower": "Paddy Power", "skybet": "Sky Bet", "unibet_uk": "Unibet",
               "williamhill": "William Hill", "ballybet": "BallyBet", "boylesports": "BoyleSports",
               "sportingbet": "Sportingbet", "livescorebet": "LiveScore Bet", "betuk": "BetUK", "betfair_sb_uk": "Betfair Sportsbook", "virginbet": "Virgin Bet",
@@ -553,16 +553,11 @@ def drop_logged(bets: list[Bet], log_path: Path) -> list[Bet]:
 
 def apply_heat(bets: list[Bet], log_path: Path, hide_red: bool) -> list[Bet]:
     """Tag each bet with its account's heat and list cooler accounts first."""
-    from betlog import all_heat, read_log, weekly
+    from betlog import all_heat, read_log
     rows = read_log(log_path) if log_path.exists() else []
     heats = all_heat(rows)
     for b in bets:
         b.account = heats[b.book].status if b.book in heats else "NEW"
-        w = weekly(rows, b.book)
-        if w.full:
-            b.account = f"FULL {w.ev_bets}/{w.limit}"  # weekly value-bet limit reached
-        elif w.limit is not None:
-            b.account += f" {w.ev_bets}/{w.limit}"
     if hide_red:
         bets = [b for b in bets if not b.account.startswith("RED")]
     rank = {"NEW": 0, "GREEN": 0, "AMBER": 1, "RED": 2, "FULL": 3}
@@ -799,8 +794,8 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
         + (drows or "<tr><td colspan=6>No +EV doubles.</td></tr>") + "</table>")
     stamp = datetime.now(UK_TZ).strftime("%a %d %b %H:%M") + " UK time"
     accts = "".join(
-        f"<span class='acc{' full' if f else ''}'><b>{e(n)}</b> {e(u)} value bets this week"
-        + (f" · {d} £2 acca{'s' if d > 1 else ''} due" if d else "") + (" · FULL" if f else "") + "</span>"
+        f"<span class='acc{' full' if f else ''}'><b>{e(n)}</b> "
+        + ("value bet done today" if f else "open today") + "</span>"
         for n, u, d, f in ACCOUNTS)
     page = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>EV bets</title><style>
@@ -999,14 +994,12 @@ def main(argv: list[str] | None = None) -> None:
         a.bankroll = current_bankroll(start, read_log(Path(a.log)))
         print(f"Bankroll £{a.bankroll:,.2f} (start £{start:,.0f} + settled P/L)", file=sys.stderr)
     BANKROLL_NOTE["text"] = f"Bankroll £{a.bankroll:,.2f}"
-    from betlog import read_log as _rl, weekly as _wk
+    from betlog import read_log as _rl, ev_today as _today
     _rows = _rl(Path(a.log)) if Path(a.log).exists() else []
     for bk in soft:
-        w = _wk(_rows, bk)
-        used = f"{w.ev_bets}/{w.limit}" if w.limit is not None else str(w.ev_bets)
-        ACCOUNTS.append((BOOK_NAMES.get(bk, bk), used, w.accas_due, w.full))
-    print("This week: " + "; ".join(f"{n} {u} value bets" + (f", {d} £2 acca due" if d else "")
-                                     + (" (FULL)" if f else "") for n, u, d, f in ACCOUNTS), file=sys.stderr)
+        done = _today(_rows, bk) > 0
+        ACCOUNTS.append((BOOK_NAMES.get(bk, bk), "done" if done else "open", 0, done))
+    print("Today (1 value bet per book): " + ", ".join(f"{n} {u}" for n, u, d, f in ACCOUNTS), file=sys.stderr)
 
     is_football = (a.sports.strip().lower() in ("football", "soccer") or a.sports.startswith("soccer")
                    or (provider == "oddsrelay" and not a.sample))

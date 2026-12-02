@@ -225,6 +225,20 @@ class Week:
         return self.limit is not None and self.ev_bets >= self.limit
 
 
+def uk_date(dt: datetime):
+    try:
+        from zoneinfo import ZoneInfo
+        return dt.astimezone(ZoneInfo("Europe/London")).date()
+    except Exception:
+        return dt.date()
+
+
+def ev_today(rows: list[dict], book: str, now: datetime | None = None) -> int:
+    """Value bets logged at this book today (UK date). The rule: at most 1 per book per day."""
+    today = uk_date(now or datetime.now(timezone.utc))
+    return sum(1 for r in rows if r["book"] == book and r["kind"] == "ev" and uk_date(_ts(r["placed_at"])) == today)
+
+
 def weekly(rows: list[dict], book: str, now: datetime | None = None) -> Week:
     import math
     now = now or datetime.now(timezone.utc)
@@ -270,10 +284,9 @@ def cmd_add(a, path: Path) -> None:
     print(f"Logged bet #{new_id}")
     h = book_heat(rows, a.book)
     print(f"{a.book}: {h.status} ({h.score})" + (f" - {'; '.join(h.reasons)}" if h.reasons else ""))
-    w = weekly(rows, a.book)
-    if w.limit is not None:
-        print(f"This week at {a.book}: {w.ev_bets}/{w.limit} value bets, £2 accas due: {w.accas_due}"
-              + ("  (limit reached, rest this account)" if w.full else ""))
+    n = ev_today(rows, a.book)
+    print(f"Today at {a.book}: " + ("no value bet yet" if not n else
+          "value bet done, no more there today" if n == 1 else f"{n} value bets today (the plan is 1)"))
 
 
 def cmd_settle(a, path: Path) -> None:
@@ -328,13 +341,11 @@ def cmd_report(a, path: Path) -> None:
     open_stakes = sum(_f(r["stake"]) or 0 for r in rows if not r["result"])
     print(f"Bankroll £{current_bankroll(start, rows):,.2f}  (start £{start:,.0f}, settled P/L "
           f"£{settled_pnl(rows):+,.2f}, £{open_stakes:,.2f} in open bets)\n")
-    books = sorted(set(WEEKLY_EV_LIMITS) | {r["book"] for r in rows})
-    print("This week (last 7 days)")
-    print(f'{"Book":<14}{"Value bets":>12}{"£2 accas":>10}{"Accas due":>11}')
+    books = [canon_book(b) for b in _env("BOOKS", ",".join(WEEKLY_EV_LIMITS)).split(",") if b.strip()]
+    print("Today (max 1 value bet per book per day)")
     for bk in books:
-        w = weekly(rows, bk)
-        lim = f"{w.ev_bets}/{w.limit}" if w.limit is not None else str(w.ev_bets)
-        print(f"{bk:<14}{lim:>12}{w.accas:>10}{w.accas_due:>11}" + ("  FULL, rest this account" if w.full else ""))
+        n = ev_today(rows, bk)
+        print(f"  {bk:<14}" + ("done" if n else "open") + (f" ({n} value bets!)" if n > 1 else ""))
     print()
     heats = all_heat(rows)
     if not heats:
