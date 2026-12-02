@@ -360,6 +360,9 @@ def test_league_filter():
                         "home_team": "Dunfermline Athletic", "away_team": "Arbroath"}, top5)
     assert not ok("eFootball - eAdriaticLeague", "FC Inter Milano (Gael)", "AS Roma (Logan)")
     assert not ok("Serie A", "Inter (Gael)", "Roma (Logan)") and not ok("Esoccer Battle - 8 mins play", "Inter", "Roma")
+    assert not ok("eFootball - eAdriaticLeague", "Auxerre (Kaizen)", "Brest (Iron)")
+    assert not ok("Italy Coppa Italia Serie D", "Sassari Calcio Latte Dolce", "ASD Real Normanna")
+    assert not ok("Coppa Italia Serie C", "Inter", "Genoa") and ok("Italy - Coppa Italia", "Inter", "Genoa")
     assert not ok("Club Friendlies") and not ok("Coupe de France", "Lyon", "Nice")
     assert ok("Championship", "Coventry City", "Ipswich Town", top10) and ok("Premiership", "Celtic", "Rangers", top10)
     assert lg.allowed_names("all") is None

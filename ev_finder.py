@@ -785,6 +785,15 @@ def write_csv(bets: list[Bet], path: str) -> None:
 # --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
+def _version() -> str:
+    try:
+        import subprocess
+        return subprocess.run(["git", "-C", str(HERE), "log", "-1", "--format=%h %cd", "--date=format:%d %b %H:%M"],
+                              capture_output=True, text=True, timeout=5).stdout.strip() or "?"
+    except Exception:
+        return "?"
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--extra-markets", nargs="?", const=",".join(EXTRA_FOOTBALL), default="",
@@ -877,7 +886,7 @@ def main(argv: list[str] | None = None) -> None:
         if not key:
             sys.exit("Add ODDSRELAY_API_KEY=... to your .env (or use --provider theoddsapi)")
         or_sport = "soccer" if a.sports.strip().lower() in ("football", "soccer", "upcoming") else a.sports
-        print(f"Odds from OddsRelay ({or_sport})", file=sys.stderr)
+        print(f"ev-finder version {_version()}. Odds from OddsRelay ({or_sport})", file=sys.stderr)
         keep = None
         if not a.list_leagues and or_sport == "soccer":
             import leagues as lg

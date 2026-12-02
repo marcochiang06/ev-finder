@@ -155,7 +155,7 @@ AMBIGUOUS = {
 
 LOWER = re.compile(r"\b(league one|league two|league 1|league 2|national league|serie b|serie c|"
                    r"2 bundesliga|bundesliga 2|3 liga|segunda|laliga 2|la liga 2|laliga hypermotion|"
-                   r"ligue 2|national|eerste divisie|keuken kampioen|primera federacion|regionalliga)\b")
+                   r"serie d|lega pro|eccellenza|ligue 2|national|eerste divisie|keuken kampioen|primera federacion|regionalliga)\b")
 
 FOREIGN = re.compile(r"\b(russia\w*|israel\w*|scot\w*|wales|welsh|irish|ireland|northern|usa|mls|"
                      r"brazil\w*|argentin\w*|mexic\w*|portug\w*|belgi\w*|austria\w*|swiss|switzerland|"
@@ -197,6 +197,8 @@ def keep(event: dict, names: set[str] | None) -> bool:
         return False
     home, away = norm(event.get("home_team")), norm(event.get("away_team"))
     both = f"{title} {comp}"
+    if LOWER.search(both):
+        return False  # lower divisions, and their cups (e.g. Coppa Italia Serie D), stay out
     for cup, country in CUPS.items():
         if re.search(rf"\b{cup}\b", both):
             if country == "england" and re.search(r"\b(scotland|scottish|wales|welsh|irish|northern)\b", both):
