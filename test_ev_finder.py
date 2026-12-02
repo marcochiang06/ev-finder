@@ -353,7 +353,8 @@ def test_league_filter():
     assert ok("Serie A", "Inter", "Genoa") and not ok("Serie A", "Flamengo", "Palmeiras")
     assert ok("Championship", "Coventry City", "Ipswich Town") and ok("Eredivisie", "Ajax", "PSV")
     assert not ok("Championship", "Partick Thistle", "Ayr United") and ok("Coppa Italia", "Inter", "Genoa")
-    assert not ok("DFB Pokal", "VfB Stuttgart", "Dynamo Dresden") and not ok("Germany Cup", "VfB Stuttgart", "Bayern Munich") and ok("Copa del Rey", "CD Ourense", "Real Betis")
+    assert ok("DFB Pokal", "VfB Stuttgart", "Dynamo Dresden") and ok("Germany Cup", "VfB Stuttgart", "Bayern Munich")
+    assert not ok("DBU Pokalen", "FC Copenhagen", "Brondby") and not ok("Germany Regionalliga", "Hamburg II", "Lubeck") and ok("Copa del Rey", "CD Ourense", "Real Betis")
     assert ok("FA Cup", "Wrexham", "Burton Albion") and not ok("Scottish League Cup", "Celtic", "Rangers")
     assert ok("Soccer", "Bristol City", "Hull City") and not ok("League One", "Burton Albion", "Wigan Athletic")
     assert not lg.keep({"sport_title": "Championship", "competition_key": "soccer_england_championship",
