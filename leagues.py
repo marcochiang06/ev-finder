@@ -160,7 +160,7 @@ LOWER = re.compile(r"\b(league one|league two|league 1|league 2|national league|
 FOREIGN = re.compile(r"\b(russia\w*|israel\w*|scot\w*|wales|welsh|irish|ireland|northern|usa|mls|"
                      r"brazil\w*|argentin\w*|mexic\w*|portug\w*|belgi\w*|austria\w*|swiss|switzerland|"
                      r"turk\w*|greek|greece|danish|denmark|swed\w*|norw\w*|polish|poland|czech|croatia\w*|"
-                     r"serbia\w*|ukrain\w*|roman\w*|bulgaria\w*|hungar\w*|japan\w*|chin\w*|korea\w*|"
+                     r"serbia\w*|ekstraklasa|puchar|ukrain\w*|roman\w*|bulgaria\w*|hungar\w*|japan\w*|chin\w*|korea\w*|"
                      r"austral\w*|saudi|egypt\w*|alger\w*|morocc\w*|tunisia\w*|south africa\w*|india\w*|"
                      r"caf|afc|concacaf|conmebol|copa libertadores|libertadores|sudamericana|asia\w*|africa\w*)\b")
 
