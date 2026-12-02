@@ -530,7 +530,8 @@ def drop_logged(bets: list[Bet], log_path: Path) -> list[Bet]:
         t = _parse_ts(r.get("placed_at"))
         if t is not None and t.tzinfo is None:
             t = t.replace(tzinfo=timezone.utc)
-        if (t is None or t >= now - timedelta(days=3)) and r.get("event"):
+        if (t is None or t >= now - timedelta(days=3)) and r.get("event") and r.get("kind") == "ev":
+            # cover bets (kind mug) are ignored for overlaps (Marco, 2 Dec 2026)
             logged.append(r)
         if r.get("kind") == "ev" and t is not None and t.astimezone(UK_TZ).date() == today:
             done_today.add(r.get("book"))
@@ -550,7 +551,7 @@ def drop_logged(bets: list[Bet], log_path: Path) -> list[Bet]:
             b.clash = "; ".join(
                 f"#{r.get('id')} {BOOK_NAMES.get(r.get('book'), r.get('book'))} {r.get('selection')} "
                 f"@{float(r.get('odds') or 0):.2f} £{float(r.get('stake') or 0):g}"
-                + (" (cover)" if r.get("kind") == "mug" else "") for r in mine)
+                for r in mine)
         keep.append(b)
     if book_done:
         print("Already had today's value bet, no more picks today: " + ", ".join(sorted(book_done)), file=sys.stderr)
