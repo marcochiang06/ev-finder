@@ -37,6 +37,7 @@ VENUES = {
     "livescore_bet": "livescorebet",
     "betuk": "betuk",
     "grosvenor": "grosvenor",  # same key on The Odds API
+    "betano": "betano",  # The Odds API lists Betano outside its UK region; UK coverage unconfirmed
     # Pending accounts (Dec 2026): ready for BOOKS once open
     "betfair_sportsbook": "betfair_sb_uk",
     "virgin_bet": "virginbet",
