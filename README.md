@@ -161,6 +161,10 @@ over/under, both teams to score and double chance. Correct score and first-half 
 Each call costs markets × regions credits; Pinnacle + up to 9 books counts as one
 region. `--sports upcoming` with 3 markets = 3 credits per run.
 
+## Token balance (OddsRelay)
+`./run.sh --tokens` shows how many tokens you have left and what the bookies' part of a scan
+would cost right now. It is free and spends nothing. The end of every normal run also prints "Tokens left".
+
 ## Time window
 By default a run only scans games kicking off in the next 3 hours (HOURS_AHEAD=3 in .env).
 `--hours 6` widens it for one run, `--hours 0` removes the limit, and `--day tomorrow` scans all of tomorrow.

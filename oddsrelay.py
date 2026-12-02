@@ -390,3 +390,38 @@ def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime]
 
 
 CREDITS_NOTE: dict = {}
+
+
+def show_tokens(books: list[str], window, key: str, sports: str = "soccer") -> None:
+    """Free check: token balance, plus the price of a scan's first (UK board) call right now."""
+    try:
+        u, _ = _get("/v2/usage", {}, key)
+        flat = {}
+
+        def walk(x, pre=""):
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    walk(v, f"{pre}{k}.")
+            elif not isinstance(x, list):
+                flat[pre[:-1]] = x
+        walk(u)
+        shown = {k: v for k, v in flat.items()
+                 if re.search(r"plan|balance|remain|used|limit|allowance|total|reset|expir|trial|period", k, re.I)}
+        if shown:
+            print("Your OddsRelay account:")
+            for k, v in shown.items():
+                print(f"  {k}: {v}")
+    except (OddsRelayError, urllib.error.HTTPError, ValueError) as e:
+        print(f"  (Couldn't read /v2/usage: {e})", file=sys.stderr)
+    soft = [TO_VENUE[b] for b in books if b in TO_VENUE]
+    p = {"sports": sports, "markets": ",".join(MARKETS), "oddsFormat": "decimal",
+         "region": "uk", "bookmakers": ",".join(soft), "quote": "true"}
+    if window:
+        fmt = "%Y-%m-%dT%H:%M:%SZ"
+        p["commenceTimeFrom"] = window[0].strftime(fmt)
+        p["commenceTimeTo"] = window[1].strftime(fmt)
+    q, _ = _get("/v2/odds/raw", p, key)
+    print(f"Tokens left: {q.get('remaining', TOKENS.get('X-Tokens-Remaining', '?'))}")
+    print(f"A scan now would cost about {q.get('cost', '?')} tokens for the bookies' prices, "
+          f"plus the Pinnacle part (that depends on how many games are in your leagues).")
+    print("Nothing was spent.")

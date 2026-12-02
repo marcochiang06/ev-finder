@@ -928,6 +928,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--html", nargs="?", const=str(HERE / "ev_bets.html"),
                     help="write a browser page (default ev_bets.html) and open it")
     ap.add_argument("--csv", help="also write results to this CSV file")
+    ap.add_argument("--tokens", action="store_true",
+                    help="OddsRelay: show your token balance and what the first part of a scan would cost now. Free, spends nothing")
     a = ap.parse_args(argv)
 
     soft = [b.strip() for b in a.books.split(",") if b.strip()]
@@ -969,6 +971,9 @@ def main(argv: list[str] | None = None) -> None:
         if not key:
             sys.exit("Add ODDSRELAY_API_KEY=... to your .env (or use --provider theoddsapi)")
         or_sport = "soccer" if a.sports.strip().lower() in ("football", "soccer", "upcoming") else a.sports
+        if a.tokens:
+            oddsrelay.show_tokens(soft, window, key, or_sport)
+            return
         print(f"ev-finder version {_version()}. Odds from OddsRelay ({or_sport})", file=sys.stderr)
         keep = wanted = None
         if not a.list_leagues and or_sport == "soccer":
