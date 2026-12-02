@@ -51,6 +51,8 @@ BOOK_ALIASES = {
     "william_hill": "williamhill", "william hill": "williamhill", "wh": "williamhill",
     "bally_bet": "ballybet", "bally bet": "ballybet",
     "boyle sports": "boylesports", "boyle": "boylesports", "boyles": "boylesports",
+    "sporting bet": "sportingbet", "betfair": "betfair_sb_uk", "betfair sportsbook": "betfair_sb_uk",
+    "virgin bet": "virginbet", "virgin_bet": "virginbet",
 }
 
 
@@ -206,8 +208,8 @@ def _book_map(text: str) -> dict[str, float]:
 
 # Weekly plan per account (rolling 7 days). Sky Bet, Unibet and William Hill are handled
 # more gently than Paddy Power: fewer value bets and one £2 acca per 2 value bets.
-WEEKLY_EV_LIMITS = _book_map(_env("WEEKLY_EV_LIMITS", "paddypower:5,skybet:3,unibet_uk:3,williamhill:3,ballybet:3,boylesports:3"))
-ACCAS_PER_EV = _book_map(_env("ACCAS_PER_EV", "paddypower:0.34,skybet:0.5,unibet_uk:0.5,williamhill:0.5,ballybet:0.5,boylesports:0.5"))
+WEEKLY_EV_LIMITS = _book_map(_env("WEEKLY_EV_LIMITS", "paddypower:5,skybet:3,unibet_uk:3,williamhill:3,ballybet:3,boylesports:3,sportingbet:3"))
+ACCAS_PER_EV = _book_map(_env("ACCAS_PER_EV", "paddypower:0.34,skybet:0.5,unibet_uk:0.5,williamhill:0.5,ballybet:0.5,boylesports:0.5,sportingbet:0.5"))
 
 
 @dataclass

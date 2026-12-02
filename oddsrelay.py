@@ -33,6 +33,11 @@ VENUES = {
     "william_hill": "williamhill",
     "bally_bet": "ballybet",
     "boylesports": "boylesports",
+    "sportingbet": "sportingbet",
+    # Pending accounts (Dec 2026): ready for BOOKS once open
+    "betfair_sportsbook": "betfair_sb_uk",
+    "virgin_bet": "virginbet",
+    "tote": "tote",
     "pinnacle": "pinnacle",
 }
 TO_VENUE = {v: k for k, v in VENUES.items()}
