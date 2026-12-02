@@ -36,6 +36,7 @@ VENUES = {
     "sportingbet": "sportingbet",
     "livescore_bet": "livescorebet",
     "betuk": "betuk",
+    "grosvenor": "grosvenor",  # same key on The Odds API
     # Pending accounts (Dec 2026): ready for BOOKS once open
     "betfair_sportsbook": "betfair_sb_uk",
     "virgin_bet": "virginbet",
