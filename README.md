@@ -165,6 +165,6 @@ region. `--sports upcoming` with 3 markets = 3 credits per run.
 By default a run only scans games kicking off in the next 3 hours (HOURS_AHEAD=3 in .env).
 `--hours 6` widens it for one run, `--hours 0` removes the limit, and `--day tomorrow` scans all of tomorrow.
 
-To save tokens the first OddsRelay call asks only for your competitions (from OddsRelay's
-competition list plus the ones your past runs found). Once a day it scans all football instead,
-to learn any new names. If asking by competition ever fails, it falls back to a full scan.
+The first OddsRelay call reads the whole UK football board: it costs about the same (~185 tokens)
+however few competitions you ask for, and asking by name can miss leagues. Pinnacle is then asked
+only about games in your leagues, which is where the token saving is.

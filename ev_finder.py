@@ -911,7 +911,9 @@ def main(argv: list[str] | None = None) -> None:
             keep = lambda ev: lg.keep(ev, _names)
             wanted = lambda title, ckey: lg.wanted_competition(title, ckey, _names)
         events = oddsrelay.fetch_events(soft, a.sharp, window, key,
-                                        int(_env_setting("OR_MAX_TOKENS", "5000")), or_sport, keep=keep, wanted=wanted)
+                                        int(_env_setting("OR_MAX_TOKENS", "5000")), or_sport, keep=keep)
+        # (Asking OddsRelay only for chosen competitions was tried on 2 Dec 2026: the UK call cost
+        # the same ~185 tokens either way and it missed leagues, so every run reads the full board.)
         if oddsrelay.TOKENS.get("X-Tokens-Remaining"):
             CREDITS["remaining"] = f"{oddsrelay.TOKENS['X-Tokens-Remaining']} OddsRelay tokens"
         if a.save_raw:
