@@ -271,6 +271,7 @@ class Bet:
     gap_min: float | None = None  # minutes between Pinnacle's and the soft book's last update
     account: str = ""  # GREEN / AMBER / RED from the bet log
     also: str = ""  # other books offering the same bet at +EV
+    clash: str = ""  # bets already in the log on this game (book, selection, odds, stake)
 
 
 def _parse_ts(s: str | None) -> datetime | None:
@@ -516,38 +517,45 @@ def _same_game(a: str, b: str) -> bool:
 def drop_logged(bets: list[Bet], log_path: Path) -> list[Bet]:
     """Apply the bet log to the scan:
     - a book that already has a value bet logged today (UK date) gets no more picks today;
-    - on a game you already bet (last 3 days, any book, any odds), picks in the same kind of
-      market are hidden, so the scan never suggests the same pick again or one against it
-      (Draw after Eibar to win, Over after Under). Other markets on that game still show.
-      A logged bet with no market hides every pick on its game."""
+    - the exact pick already logged (same game and selection, any book, any odds) is hidden;
+    - any other pick on a game you already bet (any book, any kind, last 3 days) is SHOWN but
+      flagged with those bets, so you can check it yourself (Marco, 2 Dec 2026)."""
     from betlog import read_log
     from datetime import timedelta
     rows = read_log(log_path) if log_path.exists() else []
     now = datetime.now(timezone.utc)
     today = now.astimezone(UK_TZ).date()
-    games, done_today = [], set()
+    logged, done_today = [], set()
     for r in rows:
         t = _parse_ts(r.get("placed_at"))
         if t is not None and t.tzinfo is None:
             t = t.replace(tzinfo=timezone.utc)
-        if t is None or t >= now - timedelta(days=3):
-            games.append((_teams(r.get("event", "")), _mgroup((r.get("market") or "").strip())))
+        if (t is None or t >= now - timedelta(days=3)) and r.get("event"):
+            logged.append(r)
         if r.get("kind") == "ev" and t is not None and t.astimezone(UK_TZ).date() == today:
             done_today.add(r.get("book"))
-    keep, on_game, book_done = [], {}, set()
+    keep, dupes, book_done = [], {}, set()
     for b in bets:
         if b.book in done_today:
             book_done.add(BOOK_NAMES.get(b.book, b.book))
             continue
         ev = _teams(b.event)
-        if any(_same_game(ev, g) and (not grp or grp == _mgroup(b.market)) for g, grp in games):
-            on_game.setdefault(f"{b.event} ({_mgroup(b.market).replace('_', ' ')})", 1)
+        mine = [r for r in logged if _same_game(ev, _teams(r["event"]))]
+        s = (b.selection + (f" {b.point:g}" if b.point is not None else "")).lower()
+        if any(s in (r.get("selection") or "").lower()
+               and (not r.get("market") or _mgroup(r["market"]) == _mgroup(b.market)) for r in mine):
+            dupes.setdefault(f"{b.event} {b.selection}" + (f" {b.point:g}" if b.point is not None else ""), 1)
             continue
+        if mine:
+            b.clash = "; ".join(
+                f"#{r.get('id')} {BOOK_NAMES.get(r.get('book'), r.get('book'))} {r.get('selection')} "
+                f"@{float(r.get('odds') or 0):.2f} £{float(r.get('stake') or 0):g}"
+                + (" (cover)" if r.get("kind") == "mug" else "") for r in mine)
         keep.append(b)
     if book_done:
         print("Already had today's value bet, no more picks today: " + ", ".join(sorted(book_done)), file=sys.stderr)
-    if on_game:
-        print("Already bet on, hidden: " + "; ".join(list(on_game)[:10]), file=sys.stderr)
+    if dupes:
+        print("Already logged, hidden: " + "; ".join(list(dupes)[:10]), file=sys.stderr)
     return keep
 
 
@@ -718,6 +726,7 @@ def print_table(bets: list[Bet]) -> None:
         ("Also at", lambda b: b.also),
         ("PinnAge", lambda b: "" if b.sharp_age_min is None else f"{b.sharp_age_min:.0f}m"),
         ("Gap", lambda b: "" if b.gap_min is None else f"{b.gap_min:.0f}m" + ("!" if b.gap_min > 5 else "")),
+        ("Already bet on this game", lambda b: ("!! " + b.clash) if b.clash else ""),
     ]
     rows = [[f(b) for _, f in cols] for b in bets]
     widths = [max(len(h), *(len(r[i]) for r in rows)) for i, (h, _) in enumerate(cols)]
@@ -763,7 +772,8 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
     rows = "".join(
         f"<tr class='{e((b.account.split() or [''])[0].lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>£{b.stake:.0f}</b></td>"
         f"<td>{e(b.book)}{'<br><small>also ' + e(b.also) + '</small>' if b.also else ''}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
-        f"<td>{b.fair_odds:.2f}{gap_note(b)}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
+        f"<td>{b.fair_odds:.2f}{gap_note(b)}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}"
+        f"{'<br><small class=warn>⚠ Already bet on this game: ' + e(b.clash) + '</small>' if b.clash else ''}</td>"
         f"<td>{e(uk_time(b.commence))}</td>"
         f"<td>{copy_btn(log_cmd(b.book, b.event, b.market, sel(b), b.odds, b.stake, b.fair_odds))}</td></tr>"
         for b in bets
