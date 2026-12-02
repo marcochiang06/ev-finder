@@ -62,6 +62,27 @@ class OddsRelayError(SystemExit):
 
 
 def _get(path: str, params: dict, key: str) -> tuple[dict, dict]:
+    """_get_once with retries: a dropped connection or a busy server gets 3 more tries."""
+    import http.client
+    import time
+    for attempt in range(4):
+        try:
+            return _get_once(path, params, key)
+        except (ConnectionError, TimeoutError, socket.timeout, http.client.HTTPException) as e:
+            err = e
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504):
+                raise
+            err = e
+        if attempt < 3:
+            wait = 2 * (attempt + 1)
+            print(f"  OddsRelay connection dropped ({type(err).__name__}), trying again in {wait}s...",
+                  file=sys.stderr)
+            time.sleep(wait)
+    raise OddsRelayError(f"Couldn't reach OddsRelay after 4 tries ({err}). Try again in a minute.")
+
+
+def _get_once(path: str, params: dict, key: str) -> tuple[dict, dict]:
     url = f"{BASE}{path}?{urllib.parse.urlencode(params)}"
     headers = {"Authorization": f"Bearer {key}", "Accept-Encoding": "gzip",
                "User-Agent": "ev-finder/1.0"}
@@ -80,6 +101,8 @@ def _get(path: str, params: dict, key: str) -> tuple[dict, dict]:
                         TOKENS[h] = resp.headers.get(h)
                 return json.loads(body), dict(resp.headers)
         except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504):
+                raise  # busy: _get tries again
             raw = e.read()
             try:
                 raw = gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw
