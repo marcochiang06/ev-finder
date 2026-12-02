@@ -35,6 +35,7 @@ VENUES = {
     "boylesports": "boylesports",
     "sportingbet": "sportingbet",
     "livescore_bet": "livescorebet",
+    "betuk": "betuk",
     # Pending accounts (Dec 2026): ready for BOOKS once open
     "betfair_sportsbook": "betfair_sb_uk",
     "virgin_bet": "virginbet",
