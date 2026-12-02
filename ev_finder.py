@@ -500,29 +500,54 @@ def _teams(text: str) -> str:
     return " ".join(w for w in re.sub(r"[^a-z0-9 ]+", " ", t).split() if w not in ("fc", "sc", "cf", "afc", "v", "vs"))
 
 
+def _mgroup(market: str) -> str:
+    """Markets that can go against each other: the result (1X2 and double chance) is one group."""
+    f = family(market) if market else ""
+    return "result" if f in ("h2h", "double_chance", "h2h_3_way") else f
+
+
+def _same_game(a: str, b: str) -> bool:
+    if not a or not b:
+        return False
+    x, y = set(a.split()), set(b.split())
+    return a == b or x <= y or y <= x
+
+
 def drop_logged(bets: list[Bet], log_path: Path) -> list[Bet]:
-    """Hide picks already in the bet log (same game and selection, any book, any odds: a pick
-    placed inside a combo has other odds). Bets placed in the last 3 days are checked."""
+    """Apply the bet log to the scan:
+    - a book that already has a value bet logged today (UK date) gets no more picks today;
+    - on a game you already bet (last 3 days, any book, any odds), picks in the same kind of
+      market are hidden, so the scan never suggests the same pick again or one against it
+      (Draw after Eibar to win, Over after Under). Other markets on that game still show.
+      A logged bet with no market hides every pick on its game."""
     from betlog import read_log
     from datetime import timedelta
     rows = read_log(log_path) if log_path.exists() else []
-    cut = datetime.now(timezone.utc) - timedelta(days=3)
-    recent = []
+    now = datetime.now(timezone.utc)
+    today = now.astimezone(UK_TZ).date()
+    games, done_today = [], set()
     for r in rows:
         t = _parse_ts(r.get("placed_at"))
-        if t is None or t >= cut:
-            recent.append((_teams(r.get("event", "")), (r.get("selection") or "").lower(), (r.get("market") or "").strip()))
-    keep, hidden = [], []
+        if t is not None and t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        if t is None or t >= now - timedelta(days=3):
+            games.append((_teams(r.get("event", "")), _mgroup((r.get("market") or "").strip())))
+        if r.get("kind") == "ev" and t is not None and t.astimezone(UK_TZ).date() == today:
+            done_today.add(r.get("book"))
+    keep, on_game, book_done = [], {}, set()
     for b in bets:
+        if b.book in done_today:
+            book_done.add(BOOK_NAMES.get(b.book, b.book))
+            continue
         ev = _teams(b.event)
-        s = b.selection + (f" {b.point:g}" if b.point is not None else "")
-        hit = any(ev and le and (ev == le or (set(ev.split()) <= set(le.split())) or set(le.split()) <= set(ev.split()))
-                  and s.lower() in ls and (not lm or family(lm) == family(b.market))
-                  for le, ls, lm in recent)
-        (hidden if hit else keep).append(b)
-    if hidden:
-        print("Already logged, hidden: " + "; ".join(f"{b.event} {b.selection}"
-              + (f" {b.point:g}" if b.point is not None else "") for b in hidden[:10]), file=sys.stderr)
+        if any(_same_game(ev, g) and (not grp or grp == _mgroup(b.market)) for g, grp in games):
+            on_game.setdefault(f"{b.event} ({_mgroup(b.market).replace('_', ' ')})", 1)
+            continue
+        keep.append(b)
+    if book_done:
+        print("Already had today's value bet, no more picks today: " + ", ".join(sorted(book_done)), file=sys.stderr)
+    if on_game:
+        print("Already bet on, hidden: " + "; ".join(list(on_game)[:10]), file=sys.stderr)
     return keep
 
 
