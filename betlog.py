@@ -295,6 +295,22 @@ def cmd_settle(a, path: Path) -> None:
     print(f"Bet #{a.id} updated" + (f", CLV {c:+.2f}%" if c is not None else ""))
 
 
+def cmd_edit(a, path: Path) -> None:
+    rows = read_log(path)
+    row = next((r for r in rows if r["id"] == str(a.id)), None)
+    if not row:
+        sys.exit(f"No bet #{a.id}")
+    for f in ("book", "kind", "event", "market", "selection", "odds", "stake"):
+        v = getattr(a, f)
+        if v is not None:
+            row[f] = canon_book(v) if f == "book" else v
+    if a.fair is not None:
+        row["fair_odds"] = a.fair
+    write_log(path, rows)
+    print(f'Bet #{a.id}: {row["book"]} {row["kind"]} {row["event"]} | {row["market"]} | '
+          f'{row["selection"]} @{row["odds"]} £{row["stake"]}')
+
+
 def cmd_list(a, path: Path) -> None:
     rows = read_log(path)
     if a.open:
@@ -358,6 +374,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--returns", type=float, help="actual return, for cash-outs or half-wins")
     p.add_argument("--closing", type=float, help="fair Pinnacle closing odds")
 
+    p = sub.add_parser("edit", help="change a logged bet")
+    p.add_argument("id", type=int)
+    for f in ("book", "event", "market", "selection"):
+        p.add_argument(f"--{f}")
+    p.add_argument("--kind", choices=["ev", "mug"])
+    p.add_argument("--odds", type=float)
+    p.add_argument("--stake", type=float)
+    p.add_argument("--fair", type=float)
+
     p = sub.add_parser("list", help="show recent bets")
     p.add_argument("--open", action="store_true", help="only bets missing result or closing odds")
     p.add_argument("-n", type=int, default=30)
@@ -365,7 +390,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("report", help="heat score per bookie")
 
     a = ap.parse_args(argv)
-    {"add": cmd_add, "settle": cmd_settle, "list": cmd_list, "report": cmd_report}[a.cmd](a, Path(a.log))
+    {"add": cmd_add, "edit": cmd_edit, "settle": cmd_settle, "list": cmd_list, "report": cmd_report}[a.cmd](a, Path(a.log))
 
 
 if __name__ == "__main__":

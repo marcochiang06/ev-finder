@@ -17,6 +17,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
 import socket
 import ssl
@@ -491,6 +492,38 @@ def best_per_bet(bets: list[Bet]) -> list[Bet]:
         seen[k] = b
         out.append(b)
     return out
+
+
+def _teams(text: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    return " ".join(w for w in re.sub(r"[^a-z0-9 ]+", " ", t).split() if w not in ("fc", "sc", "cf", "afc", "v", "vs"))
+
+
+def drop_logged(bets: list[Bet], log_path: Path) -> list[Bet]:
+    """Hide picks already in the bet log (same game and selection, any book, any odds: a pick
+    placed inside a combo has other odds). Bets placed in the last 3 days are checked."""
+    from betlog import read_log
+    from datetime import timedelta
+    rows = read_log(log_path) if log_path.exists() else []
+    cut = datetime.now(timezone.utc) - timedelta(days=3)
+    recent = []
+    for r in rows:
+        t = _parse_ts(r.get("placed_at"))
+        if t is None or t >= cut:
+            recent.append((_teams(r.get("event", "")), (r.get("selection") or "").lower(), (r.get("market") or "").strip()))
+    keep, hidden = [], []
+    for b in bets:
+        ev = _teams(b.event)
+        s = b.selection + (f" {b.point:g}" if b.point is not None else "")
+        hit = any(ev and le and (ev == le or (set(ev.split()) <= set(le.split())) or set(le.split()) <= set(ev.split()))
+                  and s.lower() in ls and (not lm or family(lm) == family(b.market))
+                  for le, ls, lm in recent)
+        (hidden if hit else keep).append(b)
+    if hidden:
+        print("Already logged, hidden: " + "; ".join(f"{b.event} {b.selection}"
+              + (f" {b.point:g}" if b.point is not None else "") for b in hidden[:10]), file=sys.stderr)
+    return keep
 
 
 def apply_heat(bets: list[Bet], log_path: Path, hide_red: bool) -> list[Bet]:
@@ -989,7 +1022,7 @@ def main(argv: list[str] | None = None) -> None:
         main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
         long_odds=a.long_odds, long_min_ev=a.long_min_ev,
     )
-    bets = best_per_bet(apply_heat(bets, Path(a.log), a.hide_red))
+    bets = best_per_bet(apply_heat(drop_logged(bets, Path(a.log)), Path(a.log), a.hide_red))
     summary = summary_text(scan_summary(events, a.sharp, soft, a.sports))
     if not a.sample and provider == "oddsrelay":
         summary += (" Source: OddsRelay. Every bookie on it was read within the last 2.5 minutes, "
