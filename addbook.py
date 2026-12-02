@@ -2,14 +2,17 @@
 
     python3 addbook.py sportingbet          # 3 value bets a week, 1 £2 acca per 2
     python3 addbook.py paddypower 5 0.34    # custom weekly limit and acca rate
+    python3 addbook.py --remove unibet_uk   # take a closed account out (bet history is kept)
 """
 import sys
 from pathlib import Path
 
 env = Path(__file__).resolve().parent / ".env"
-book = sys.argv[1].strip().lower()
-limit = sys.argv[2] if len(sys.argv) > 2 else "3"
-accas = sys.argv[3] if len(sys.argv) > 3 else "0.5"
+remove = "--remove" in sys.argv
+args = [a for a in sys.argv[1:] if a != "--remove"]
+book = args[0].strip().lower()
+limit = args[1] if len(args) > 1 else "3"
+accas = args[2] if len(args) > 2 else "0.5"
 want = {"BOOKS": book, "WEEKLY_EV_LIMITS": f"{book}:{limit}", "ACCAS_PER_EV": f"{book}:{accas}"}
 lines = env.read_text().splitlines() if env.exists() else []
 for k, item in want.items():
@@ -17,7 +20,10 @@ for k, item in want.items():
         if line.strip().startswith(k + "="):
             val = line.split("=", 1)[1].strip()
             names = [p.split(":")[0].strip() for p in val.split(",") if p.strip()]
-            if book not in names:
+            if remove:
+                kept = [p for p in val.split(",") if p.strip() and p.split(":")[0].strip() != book]
+                lines[i] = f"{k}={','.join(kept)}"
+            elif book not in names:
                 lines[i] = f"{k}={val + ',' if val else ''}{item}"
             break
     else:

@@ -54,7 +54,7 @@ def _env_setting(name: str, default: str) -> str:
 # Other UK keys: betfred_uk,betvictor,betway
 # Ruled out by Marco (2026-12-01): betmgm, coral, ladbrokes_uk, midnite; bwin (2026-12-02)
 # BallyBet comes only through OddsRelay; The Odds API run skips it. Midnite is on neither.
-DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,unibet_uk,williamhill,ballybet,boylesports,sportingbet,livescorebet,betuk")
+DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,williamhill,ballybet,boylesports,sportingbet,livescorebet,betuk")
 
 
 # --------------------------------------------------------------------------- #
