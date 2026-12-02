@@ -37,7 +37,7 @@ ACCOUNTS: list = []  # (book, "0/5 value bets this week", accas due, full?)
 BOOK_NAMES = {"paddypower": "Paddy Power", "skybet": "Sky Bet", "unibet_uk": "Unibet",
               "williamhill": "William Hill", "ballybet": "BallyBet", "boylesports": "BoyleSports",
               "sportingbet": "Sportingbet", "betfair_sb_uk": "Betfair Sportsbook", "virginbet": "Virgin Bet",
-              "tote": "Tote"}
+              "tote": "Tote", "betfred_uk": "Betfred"}
 def _env_setting(name: str, default: str) -> str:
     """Read a setting from the environment or the .env file next to this script."""
     if os.environ.get(name):

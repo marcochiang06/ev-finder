@@ -38,6 +38,7 @@ VENUES = {
     "betfair_sportsbook": "betfair_sb_uk",
     "virgin_bet": "virginbet",
     "tote": "tote",
+    "betfred": "betfred_uk",
     "pinnacle": "pinnacle",
 }
 TO_VENUE = {v: k for k, v in VENUES.items()}
