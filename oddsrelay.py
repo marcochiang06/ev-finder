@@ -206,8 +206,70 @@ def _convert_book(book: dict, home: str, away: str) -> dict | None:
     return {"key": name, "title": book.get("title", name), "markets": markets} if markets else None
 
 
+HERE = __import__("pathlib").Path(__file__).resolve().parent
+COMP_CACHE = HERE / ".competitions_cache.json"   # OddsRelay's competition list, refreshed daily
+LEARNED = HERE / ".league_keys.json"             # competition keys of games kept on past runs
+DAY = 20 * 3600
+
+
+def _load(path) -> dict:
+    try:
+        return json.loads(path.read_text())
+    except Exception:
+        return {}
+
+
+def _save(path, data: dict) -> None:
+    try:
+        path.write_text(json.dumps(data, indent=1))
+    except Exception:
+        pass
+
+
+def _competitions(key: str) -> list[tuple[str, str]]:
+    """(key, title) for every soccer competition OddsRelay lists, cached for a day."""
+    import time
+    cache = _load(COMP_CACHE)
+    if cache.get("at", 0) > time.time() - DAY and cache.get("items"):
+        return [tuple(x) for x in cache["items"]]
+    data, _ = _get("/v2/sports", {}, key)
+    found: dict[str, str] = {}
+
+    def walk(x):
+        if isinstance(x, dict):
+            k = x.get("competition_key") or x.get("key")
+            if isinstance(k, str) and k.startswith("soccer"):
+                found[k] = str(x.get("title") or x.get("name") or x.get("sport_title") or x.get("description") or k)
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(data)
+    if found:
+        _save(COMP_CACHE, {"at": time.time(), "items": sorted(found.items())})
+    return sorted(found.items())
+
+
+def _pick_keys(key: str, wanted) -> tuple[list[str], str]:
+    """Competition keys to ask for, or [] (with the reason) to scan everything."""
+    import time
+    learned = _load(LEARNED)
+    if learned.get("full_at", 0) < time.time() - DAY:
+        return [], "daily full scan to learn competition names"
+    try:
+        comps = _competitions(key)
+    except (OddsRelayError, Exception) as e:  # noqa: BLE001
+        return [], f"couldn't read OddsRelay's competition list ({e})"
+    keys = {k for k, t in comps if wanted(t, k)} | set(learned.get("keys", []))
+    if not keys:
+        return [], "no matching competitions found"
+    return sorted(keys), ""
+
+
 def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime] | None,
-                 key: str, max_tokens: int, sports: str = "soccer", keep=None) -> list[dict]:
+                 key: str, max_tokens: int, sports: str = "soccer", keep=None,
+                 wanted=None) -> list[dict]:
     """Soft books from region uk + Pinnacle from region global, merged into Odds API shape."""
     if sharp != "pinnacle":
         raise OddsRelayError("With OddsRelay the sharp book must be pinnacle.")
@@ -224,7 +286,33 @@ def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime]
         base["commenceTimeTo"] = window[1].strftime(fmt)
     budget = {"left": max_tokens}
 
-    uk = _walk({**base, "region": "uk", "bookmakers": ",".join(soft)}, key, budget)
+    ukp = {**base, "region": "uk", "bookmakers": ",".join(soft)}
+    keys, why = _pick_keys(key, wanted) if (wanted and sports == "soccer") else ([], "")
+    uk = []
+    if keys:
+        print(f"  Asking only for your {len(keys)} competitions", file=sys.stderr)
+        try:
+            seen = set()
+            for i in range(0, len(keys), 20):
+                for e in _walk({**ukp, "sports": ",".join(keys[i:i + 20])}, key, budget):
+                    if e["id"] not in seen:
+                        seen.add(e["id"])
+                        uk.append(e)
+        except OddsRelayError as e:
+            print(f"  That didn't work ({e}); scanning all football instead", file=sys.stderr)
+            keys, uk = [], []
+    if not keys:
+        if why:
+            print(f"  Scanning all football ({why})", file=sys.stderr)
+        uk = _walk(ukp, key, budget)
+    if keep is not None:
+        import time
+        learned = _load(LEARNED)
+        ks = set(learned.get("keys", [])) | {e.get("competition_key") for e in uk if e.get("competition_key") and keep(e)}
+        learned["keys"] = sorted(ks)
+        if not keys and sports == "soccer":
+            learned["full_at"] = time.time()
+        _save(LEARNED, learned)
     print(f"  OddsRelay uk: {len(uk)} games with {', '.join(soft)}", file=sys.stderr)
     if not uk:
         return []

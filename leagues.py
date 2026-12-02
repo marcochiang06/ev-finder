@@ -213,3 +213,27 @@ def keep(event: dict, names: set[str] | None) -> bool:
     if re.search(r"\b(cup|pokal|copa|coppa|coupe|beker|trophy|shield|friendl\w*|club friendlies)\b", both):
         return False  # other cups and friendlies stay out
     return any(c.search(home) and c.search(away) for c in TOP_COUNTRIES.values())
+
+
+def wanted_competition(title: str | None, key: str | None, names: set[str] | None) -> bool:
+    """Loose check on a competition alone (no teams), used to pick which competitions to ask
+    OddsRelay for. It lets through anything that MIGHT be wanted (e.g. every 'Championship');
+    keep() still checks the teams of each game afterwards."""
+    if names is None:
+        return True
+    t, c = norm(title), norm(key)
+    both = f"{t} {c}"
+    if not both.strip() or EXCLUDE.search(both):
+        return False
+    if t in names or c in names:
+        return True
+    if "@top5" not in names:
+        return any(n and not n.startswith("@") and n in both for n in names)
+    if LOWER.search(both) or FOREIGN.search(both):
+        return False
+    if any(re.search(rf"\b{p}\b", both) for p in AMBIGUOUS):
+        return True
+    if any(re.search(rf"\b{cup}\b", both) for cup in CUPS):
+        return True
+    return any(n and not n.startswith("@") and len(n) > 4 and re.search(rf"\b{re.escape(n)}\b", both)
+               for n in names)

@@ -164,3 +164,7 @@ region. `--sports upcoming` with 3 markets = 3 credits per run.
 ## Time window
 By default a run only scans games kicking off in the next 3 hours (HOURS_AHEAD=3 in .env).
 `--hours 6` widens it for one run, `--hours 0` removes the limit, and `--day tomorrow` scans all of tomorrow.
+
+To save tokens the first OddsRelay call asks only for your competitions (from OddsRelay's
+competition list plus the ones your past runs found). Once a day it scans all football instead,
+to learn any new names. If asking by competition ever fails, it falls back to a full scan.

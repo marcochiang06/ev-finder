@@ -4,3 +4,5 @@ bets.csv
 ev_bets.html
 __pycache__/
 .pytest_cache/
+.competitions_cache.json
+.league_keys.json

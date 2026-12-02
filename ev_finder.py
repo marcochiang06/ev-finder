@@ -904,13 +904,14 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit("Add ODDSRELAY_API_KEY=... to your .env (or use --provider theoddsapi)")
         or_sport = "soccer" if a.sports.strip().lower() in ("football", "soccer", "upcoming") else a.sports
         print(f"ev-finder version {_version()}. Odds from OddsRelay ({or_sport})", file=sys.stderr)
-        keep = None
+        keep = wanted = None
         if not a.list_leagues and or_sport == "soccer":
             import leagues as lg
             _names = lg.allowed_names(a.leagues)
             keep = lambda ev: lg.keep(ev, _names)
+            wanted = lambda title, ckey: lg.wanted_competition(title, ckey, _names)
         events = oddsrelay.fetch_events(soft, a.sharp, window, key,
-                                        int(_env_setting("OR_MAX_TOKENS", "5000")), or_sport, keep=keep)
+                                        int(_env_setting("OR_MAX_TOKENS", "5000")), or_sport, keep=keep, wanted=wanted)
         if oddsrelay.TOKENS.get("X-Tokens-Remaining"):
             CREDITS["remaining"] = f"{oddsrelay.TOKENS['X-Tokens-Remaining']} OddsRelay tokens"
         if a.save_raw:
