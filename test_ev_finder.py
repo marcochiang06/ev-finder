@@ -420,3 +420,22 @@ def test_bankroll_command(tmp_path, capsys):
     assert "value     £    +10.00" in out and "cover     £     -2.00" in out
     assert "Open bets              £      5.00  (1 bets)" in out
     assert "Today's P/L (settled)  £     +8.00" in out
+
+
+def test_nba_alt_lines_within_range():
+    from datetime import datetime, timedelta, timezone
+    import ev_finder as ef
+    start = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat().replace("+00:00", "Z")
+
+    def sp(pts):  # spreads market: home -p / away +p
+        return {"key": "spreads", "outcomes": [o for p, hp, ap in pts for o in (
+            {"name": "Boston Celtics", "point": -p, "price": hp}, {"name": "Miami Heat", "point": p, "price": ap})]}
+    pin = sp([(5.5, 1.95, 1.95), (8.0, 2.40, 1.62), (11.5, 3.10, 1.40)])
+    soft = sp([(8.0, 2.60, 1.50), (11.5, 3.50, 1.30)])
+    ev = {"home_team": "Boston Celtics", "away_team": "Miami Heat", "commence_time": start,
+          "bookmakers": [{"key": "pinnacle", "markets": [pin]}, {"key": "skybet", "markets": [soft]}]}
+    kw = dict(alt_range=ef.NBA_ALT_RANGE, skip_quarter=False)
+    bets = ef.find_bets([ev], "pinnacle", ["skybet"], "multiplicative", 1.0, 0.3, 1000, 0.03, 1.3, 4.0, None, **kw)
+    pts = {b.point for b in bets}
+    assert -8.0 in pts          # whole-number alt line 2.5 from main: kept
+    assert -11.5 not in pts     # 6 points from main: outside the 3-point range

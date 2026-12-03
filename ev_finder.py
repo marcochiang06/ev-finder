@@ -305,6 +305,14 @@ ALT_RANGE = {
 }
 
 
+# NBA alternate lines (Marco, 3 Dec 2026): spreads and totals within this many points of
+# Pinnacle's main line. Whole-number lines (e.g. -5, 221) are normal in the NBA, so kept.
+NBA_ALT_RANGE = {
+    "spreads": float(_env_setting("NBA_ALT_SPREAD_RANGE", "3")),
+    "totals": float(_env_setting("NBA_ALT_TOTALS_RANGE", "5")),
+}
+
+
 def _group_line(outs: list[dict], home: str) -> float:
     o = outs[0]
     return o["point"] if o["name"] in ("Over", "Under") else (o["point"] if o["name"] == home else -o["point"])
@@ -977,7 +985,10 @@ def main(argv: list[str] | None = None) -> None:
         soft = [b for b in soft if b not in paused]
     if a.nba:
         # NBA (Marco, 3 Dec 2026): main lines only. Tip-offs are about 00:00-03:30 UK, so look further ahead.
-        a.sports, a.extra_markets, a.markets = "basketball_nba", "", "h2h,spreads,totals"
+        # Alt spreads/totals near the main line: OddsRelay returns every line in "handicap"/"over_under";
+        # The Odds API needs the per-game alternate_* markets.
+        a.sports, a.markets = "basketball_nba", "h2h,spreads,totals"
+        a.extra_markets = "alternate_spreads,alternate_totals"
         if a.hours is None and not a.day:
             a.hours = float(_env_setting("NBA_HOURS_AHEAD", "8") or 0)
     a.leagues_given = a.leagues is not None
@@ -1106,11 +1117,27 @@ def main(argv: list[str] | None = None) -> None:
             top = sorted(dropped.items(), key=lambda x: -x[1])[:25]
             print("  Left out: " + "; ".join(f"{t} ({n})" for t, n in top), file=sys.stderr)
 
+    nba_kw = {"alt_range": NBA_ALT_RANGE, "skip_quarter": False} if a.nba else {}
+    if a.nba:
+        # How many spread/total lines Pinnacle offers per game (shows whether alt lines came through)
+        nl = {"spreads": [], "totals": []}
+        for ev in events:
+            for bm in ev.get("bookmakers", []):
+                if bm["key"] != a.sharp:
+                    continue
+                for f in nl:
+                    pts = {abs(o.get("point") or 0) for m in bm["markets"] if family(m["key"]) == f
+                           for o in m["outcomes"]}
+                    if pts:
+                        nl[f].append(len(pts))
+        print("NBA lines at Pinnacle per game: " + ", ".join(
+            f"{f} {sum(v) / len(v):.1f}" for f, v in nl.items() if v) + f" (alt range: spreads "
+            f"±{NBA_ALT_RANGE['spreads']:g}, totals ±{NBA_ALT_RANGE['totals']:g})", file=sys.stderr)
     bets = find_bets(
         events, a.sharp, soft, a.devig, a.min_ev, a.kelly_fraction, a.bankroll,
         a.max_kelly, a.min_odds, a.max_odds, a.max_sharp_age,
         main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
-        long_odds=a.long_odds, long_min_ev=a.long_min_ev,
+        long_odds=a.long_odds, long_min_ev=a.long_min_ev, **nba_kw,
     )
     # Every +EV price at every open book, its own row, best EV first (Marco, 3 Dec 2026:
     # no "best pick per book", no collapsing to the best price).
@@ -1124,7 +1151,7 @@ def main(argv: list[str] | None = None) -> None:
         events, a.sharp, soft, a.devig, -100.0, a.kelly_fraction, a.bankroll,
         a.max_kelly, a.min_odds, a.max_odds, a.max_sharp_age,
         main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
-        long_odds=a.long_odds, long_min_ev=a.long_min_ev,
+        long_odds=a.long_odds, long_min_ev=a.long_min_ev, **nba_kw,
     ) if b.ev_pct < a.min_ev][:5]
     print(summary, file=sys.stderr)
     print_table(bets)
