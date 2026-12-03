@@ -100,7 +100,7 @@ multiply (+3% and +3% is about +6.1%), and a double looks like a normal punter's
   in this folder after you place the bet. Settle it after the game:
   `python3 betlog.py settle 1 --result win` (or loss/void). Adding `--closing 2.00`
   (Pinnacle's no-vig closing odds) also records your CLV.
-- `python3 betlog.py report` shows the bankroll, P/L and how each account looks.
+- `python3 betlog.py bankroll` (bankroll and P/L only, free) / `python3 betlog.py report` shows the bankroll, P/L and how each account looks.
 
 ## Weekly limits per account
 Rolling 7 days, from `bets.csv`. Sky Bet, Unibet and William Hill get gentler treatment:

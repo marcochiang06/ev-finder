@@ -374,6 +374,26 @@ def cmd_report(a, path: Path) -> None:
             print(f"{'':<14}- {r}")
 
 
+def cmd_bankroll(a, path: Path) -> None:
+    """Bankroll only: free, no odds call."""
+    rows = read_log(path)
+    start = starting_bankroll()
+    settled = [r for r in rows if r["result"]]
+    ev_pl = settled_pnl([r for r in settled if r["kind"] == "ev"])
+    mug_pl = settled_pnl([r for r in settled if r["kind"] != "ev"])
+    open_rows = [r for r in rows if not r["result"]]
+    open_stakes = sum(_f(r["stake"]) or 0 for r in open_rows)
+    today = uk_date(datetime.now(timezone.utc))
+    todays = [r for r in settled if uk_date(_ts(r["placed_at"])) == today]
+    print(f"Starting bankroll      £{start:>10,.2f}")
+    print(f"Settled P/L, value     £{ev_pl:>+10,.2f}")
+    print(f"Settled P/L, cover     £{mug_pl:>+10,.2f}")
+    print(f"Settled P/L, total     £{ev_pl + mug_pl:>+10,.2f}  ({len(settled)} bets)")
+    print(f"Current bankroll       £{current_bankroll(start, rows):>10,.2f}")
+    print(f"Open bets              £{open_stakes:>10,.2f}  ({len(open_rows)} bets)")
+    print(f"Today's P/L (settled)  £{settled_pnl(todays):>+10,.2f}  (bets placed today, UK)")
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--log", default=str(DEFAULT_LOG), help="bet log CSV (default bets.csv)")
@@ -411,9 +431,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("-n", type=int, default=30)
 
     sub.add_parser("report", help="heat score per bookie")
+    sub.add_parser("bankroll", help="bankroll and P/L only (free, no scan)")
 
     a = ap.parse_args(argv)
-    {"add": cmd_add, "edit": cmd_edit, "settle": cmd_settle, "list": cmd_list, "report": cmd_report}[a.cmd](a, Path(a.log))
+    {"add": cmd_add, "edit": cmd_edit, "settle": cmd_settle, "list": cmd_list, "report": cmd_report, "bankroll": cmd_bankroll}[a.cmd](a, Path(a.log))
 
 
 if __name__ == "__main__":

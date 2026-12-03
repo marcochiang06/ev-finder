@@ -404,3 +404,19 @@ def test_nba_filter_and_spreads():
     conv = oddsrelay._convert_book(book, "Boston Celtics", "Miami Heat", oddsrelay.NBA_MARKETS)
     assert [m["key"] for m in conv["markets"]] == ["spreads"]
     assert {(o["name"], o["point"]) for o in conv["markets"][0]["outcomes"]} == {("Boston Celtics", -6.5), ("Miami Heat", 6.5)}
+
+
+def test_bankroll_command(tmp_path, capsys):
+    import betlog
+    log = tmp_path / "b.csv"
+    betlog.main(["--log", str(log), "add", "--book", "skybet", "--selection", "A", "--odds", "2", "--stake", "10"])
+    betlog.main(["--log", str(log), "add", "--book", "skybet", "--kind", "mug", "--selection", "B", "--odds", "3", "--stake", "2"])
+    betlog.main(["--log", str(log), "add", "--book", "betuk", "--selection", "C", "--odds", "2", "--stake", "5"])
+    betlog.main(["--log", str(log), "settle", "1", "--result", "win"])
+    betlog.main(["--log", str(log), "settle", "2", "--result", "loss"])
+    capsys.readouterr()
+    betlog.main(["--log", str(log), "bankroll"])
+    out = capsys.readouterr().out
+    assert "value     £    +10.00" in out and "cover     £     -2.00" in out
+    assert "Open bets              £      5.00  (1 bets)" in out
+    assert "Today's P/L (settled)  £     +8.00" in out
