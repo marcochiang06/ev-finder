@@ -744,11 +744,7 @@ def print_table(bets: list[Bet]) -> None:
     if not bets:
         print("No +EV bets above the threshold.")
         return
-    n = sum(b.pick for b in bets)
-    print(f"Today's picks: {n} bookie{'s' if n != 1 else ''} with a value bet (marked *). "
-          "The rest are extra picks with no free bookie left.")
     cols = [
-        ("", lambda b: "*" if b.pick else ""),
         ("EV%", lambda b: f"{b.ev_pct:+.2f}"),
         ("Stake", lambda b: f"£{b.stake:.0f}"),
         ("Kelly%", lambda b: f"{b.kelly_pct:.2f}"),
@@ -809,7 +805,7 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
 
     rows = "".join(
         f"<tr class='{e((b.account.split() or [''])[0].lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>£{b.stake:.0f}</b></td>"
-        f"<td>{'★ ' if b.pick else ''}{e(b.book)}{'<br><small>also ' + e(b.also) + '</small>' if b.also else ''}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
+        f"<td>{e(b.book)}{'<br><small>also ' + e(b.also) + '</small>' if b.also else ''}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
         f"<td>{b.fair_odds:.2f}{gap_note(b)}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}"
         f"{'<br><small class=warn>⚠ Already bet on this game: ' + e(b.clash) + '</small>' if b.clash else ''}</td>"
         f"<td>{e(uk_time(b.commence))}</td>"
@@ -857,7 +853,7 @@ div.wrap{{overflow-x:auto}}.accts{{display:flex;flex-wrap:wrap;gap:8px;margin:0 
 <h1>EV bets</h1><p class=m>{e(BANKROLL_NOTE.get("text", ""))}. Updated {stamp}. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown, and check Pinnacle hasn't moved first.</p>
 <div class=accts>{accts}</div>
 <p class=sum>{e(summary)}</p>
-<div class=wrap><h2>Singles</h2><p class=m>★ = today&apos;s pick for that bookie (one each, no two on the same game and market). Rows without ★ are extra picks with no free bookie left.</p><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
+<div class=wrap><h2>Singles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
 <th>Bet</th><th>Market</th><th>Game</th><th>Kick-off (UK)</th><th></th></tr>{rows}</table>{dsec}{nsec}</div>
 <p class=m>After placing a bet, press its button and paste into Terminal (in the ev-finder folder) to log it.
 Settle later with <code>python3 betlog.py settle ID --result win|loss|void</code>. <code>python3 betlog.py report</code> shows your bankroll.</p>
@@ -1103,7 +1099,9 @@ def main(argv: list[str] | None = None) -> None:
         main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
         long_odds=a.long_odds, long_min_ev=a.long_min_ev,
     )
-    bets = plan_per_book(apply_heat(drop_logged(bets, Path(a.log)), Path(a.log), a.hide_red))
+    # Every +EV price at every open book, its own row, best EV first (Marco, 3 Dec 2026:
+    # no "best pick per book", no collapsing to the best price).
+    bets = sorted(apply_heat(drop_logged(bets, Path(a.log)), Path(a.log), a.hide_red), key=lambda b: -b.ev_pct)
     summary = summary_text(scan_summary(events, a.sharp, soft, a.sports))
     if not a.sample and provider == "oddsrelay":
         summary += (" Source: OddsRelay. Every bookie on it was read within the last 2.5 minutes, "
