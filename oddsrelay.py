@@ -50,6 +50,9 @@ VENUES = {
 TO_VENUE = {v: k for k, v in VENUES.items()}
 
 # OddsRelay market key -> this tool's market key
+# NBA (Marco, 3 Dec 2026): main lines only, no player props.
+NBA_MARKETS = {"h2h": "h2h", "handicap": "spreads", "over_under": "totals"}
+
 MARKETS = {
     "h2h": "h2h",
     "over_under": "totals",
@@ -173,6 +176,11 @@ def _norm_name(o: dict, mkey: str, home: str, away: str) -> str | None:
         if side == "draw" or low in ("draw", "x", "tie"):
             return "Draw"
         return home if low == home.lower() else away if low == away.lower() else None
+    if mkey == "handicap":  # point spread: one outcome per team
+        if side in ("home", "away"):
+            return home if side == "home" else away
+        base = re.sub(r"\s*[+-]?\d+(\.\d+)?\s*$", "", name).strip().lower()
+        return home if base in (home.lower(), "home", "1") else away if base in (away.lower(), "away", "2") else None
     if mkey == "btts":
         return "Yes" if low.startswith("y") else "No" if low.startswith("n") else None
     if mkey == "double_chance":
@@ -206,13 +214,14 @@ def _dc_name(name: str, home: str, away: str) -> str | None:
     return f"{label[a]} or {label[b]}"
 
 
-def _convert_book(book: dict, home: str, away: str) -> dict | None:
+def _convert_book(book: dict, home: str, away: str, mmap: dict | None = None) -> dict | None:
     name = VENUES.get(book["key"])
     if not name:
         return None
+    mmap = mmap or MARKETS
     markets = []
     for m in book.get("markets", []):
-        mk = MARKETS.get(m["key"])
+        mk = mmap.get(m["key"])
         if not mk:
             continue
         outs = []
@@ -230,6 +239,14 @@ def _convert_book(book: dict, home: str, away: str) -> dict | None:
                     pt = float(hit.group(1)) if hit else None
                 if pt is None:
                     continue  # a total without its line can't be matched safely
+                d["point"] = float(pt)
+            if m["key"] == "handicap":
+                pt = o.get("point")
+                if pt is None:
+                    hit = re.search(r"([+-]?\d+(?:\.\d+)?)\s*$", o.get("name") or "")
+                    pt = float(hit.group(1)) if hit else None
+                if pt is None:
+                    continue  # a spread without its line can't be matched safely
                 d["point"] = float(pt)
             if any(x["name"] == d["name"] and x.get("point") == d.get("point") for x in outs):
                 continue  # duplicate listing of the same outcome
@@ -305,7 +322,7 @@ def _pick_keys(key: str, wanted) -> tuple[list[str], str]:
 
 def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime] | None,
                  key: str, max_tokens: int, sports: str = "soccer", keep=None,
-                 wanted=None) -> list[dict]:
+                 wanted=None, mmap: dict | None = None) -> list[dict]:
     """Soft books from region uk + Pinnacle from region global, merged into Odds API shape."""
     if sharp != "pinnacle":
         raise OddsRelayError("With OddsRelay the sharp book must be pinnacle.")
@@ -315,7 +332,8 @@ def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime]
         print(f"  Not set up for OddsRelay, skipped: {', '.join(unknown)}", file=sys.stderr)
     if not soft:
         raise OddsRelayError("None of the books in BOOKS are set up for OddsRelay.")
-    base = {"sports": sports, "markets": ",".join(MARKETS), "oddsFormat": "decimal"}
+    mmap = mmap or MARKETS
+    base = {"sports": sports, "markets": ",".join(mmap), "oddsFormat": "decimal"}
     if window:
         fmt = "%Y-%m-%dT%H:%M:%SZ"
         base["commenceTimeFrom"] = window[0].strftime(fmt)
@@ -340,8 +358,17 @@ def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime]
     if not keys:
         if why:
             print(f"  Scanning all football ({why})", file=sys.stderr)
-        uk = _walk(ukp, key, budget)
-    if keep is not None:
+        try:
+            uk = _walk(ukp, key, budget)
+        except OddsRelayError as e:
+            # if OddsRelay doesn't know the league key, ask for the whole sport (keep() narrows it)
+            if "unknown_sport" not in str(e) or "_" not in sports:
+                raise
+            sport = sports.split("_")[0]
+            print(f"  OddsRelay has no key '{sports}', asking for all {sport} instead", file=sys.stderr)
+            base["sports"] = ukp["sports"] = sport
+            uk = _walk(ukp, key, budget)
+    if keep is not None and sports == "soccer":
         import time
         learned = _load(LEARNED)
         ks = set(learned.get("keys", [])) | {e.get("competition_key") for e in uk if e.get("competition_key") and keep(e)}
@@ -370,7 +397,7 @@ def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime]
         home, away = e.get("home_team"), e.get("away_team")
         if not home or not away:
             continue
-        bms = [b for b in (_convert_book(b, home, away) for b in e.get("bookmakers", [])) if b]
+        bms = [b for b in (_convert_book(b, home, away, mmap) for b in e.get("bookmakers", [])) if b]
         g = pin.get(e["id"])
         if g:
             gh, ga = g.get("home_team"), g.get("away_team")
@@ -379,7 +406,7 @@ def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime]
             swap = gh == away and ga == home
             pb = next((b for b in g.get("bookmakers", []) if b["key"] == "pinnacle"), None)
             if pb:
-                conv = _convert_book(pb, away if swap else home, home if swap else away)
+                conv = _convert_book(pb, away if swap else home, home if swap else away, mmap)
                 if conv:
                     bms.append(conv)
         out.append({"id": e["id"], "sport_key": e.get("sport_key", ""), "sport_title": e.get("sport_title", ""),
@@ -393,7 +420,7 @@ def fetch_events(books: list[str], sharp: str, window: tuple[datetime, datetime]
 CREDITS_NOTE: dict = {}
 
 
-def show_tokens(books: list[str], window, key: str, sports: str = "soccer") -> None:
+def show_tokens(books: list[str], window, key: str, sports: str = "soccer", mmap: dict | None = None) -> None:
     """Free check: token balance, plus the price of a scan's first (UK board) call right now."""
     try:
         u, _ = _get("/v2/usage", {}, key)
@@ -415,7 +442,7 @@ def show_tokens(books: list[str], window, key: str, sports: str = "soccer") -> N
     except (OddsRelayError, urllib.error.HTTPError, ValueError) as e:
         print(f"  (Couldn't read /v2/usage: {e})", file=sys.stderr)
     soft = [TO_VENUE[b] for b in books if b in TO_VENUE]
-    p = {"sports": sports, "markets": ",".join(MARKETS), "oddsFormat": "decimal",
+    p = {"sports": sports, "markets": ",".join(mmap or MARKETS), "oddsFormat": "decimal",
          "region": "uk", "bookmakers": ",".join(soft), "quote": "true"}
     if window:
         fmt = "%Y-%m-%dT%H:%M:%SZ"

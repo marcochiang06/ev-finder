@@ -911,6 +911,9 @@ def main(argv: list[str] | None = None) -> None:
                     help="only games kicking off within this many hours (HOURS_AHEAD in .env, default 3; 0 = no limit)")
     ap.add_argument("--day", choices=["today", "tomorrow"],
                     help="only games starting today/tomorrow (UK time)")
+    ap.add_argument("--nba", action="store_true",
+                    help="scan the NBA instead of football: moneyline, point spread and total points, "
+                         "main lines only, no player props. Looks NBA_HOURS_AHEAD hours ahead (default 12)")
     ap.add_argument("--sports", default="upcoming",
                     help="comma list of Odds API sport keys, 'football' (top leagues), or 'upcoming' (default)")
     ap.add_argument("--markets", default=None,
@@ -972,6 +975,11 @@ def main(argv: list[str] | None = None) -> None:
     if any(b in soft for b in paused):
         print(f"Paused (prices not verified): {', '.join(b for b in soft if b in paused)}", file=sys.stderr)
         soft = [b for b in soft if b not in paused]
+    if a.nba:
+        # NBA (Marco, 3 Dec 2026): main lines only. Tip-offs are about 00:00-03:30 UK, so look further ahead.
+        a.sports, a.extra_markets, a.markets = "basketball_nba", "", "h2h,spreads,totals"
+        if a.hours is None and not a.day:
+            a.hours = float(_env_setting("NBA_HOURS_AHEAD", "12") or 0)
     a.leagues_given = a.leagues is not None
     a.leagues = a.leagues or _env_setting("LEAGUES", "top5")
     if a.markets is None:
@@ -1005,17 +1013,22 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit("Add ODDSRELAY_API_KEY=... to your .env (or use --provider theoddsapi)")
         or_sport = "soccer" if a.sports.strip().lower() in ("football", "soccer", "upcoming") else a.sports
         if a.tokens:
-            oddsrelay.show_tokens(soft, window, key, or_sport)
+            oddsrelay.show_tokens(soft, window, key, or_sport, oddsrelay.NBA_MARKETS if a.nba else None)
             return
         print(f"ev-finder version {_version()}. Odds from OddsRelay ({or_sport})", file=sys.stderr)
-        keep = wanted = None
-        if not a.list_leagues and or_sport == "soccer":
+        keep = wanted = mmap = None
+        if a.nba:
+            import leagues as lg
+            keep, mmap = lg.is_nba, oddsrelay.NBA_MARKETS
+        elif not a.list_leagues and or_sport == "soccer":
             import leagues as lg
             _names = lg.allowed_names(a.leagues)
             keep = lambda ev: lg.keep(ev, _names)
             wanted = lambda title, ckey: lg.wanted_competition(title, ckey, _names)
         events = oddsrelay.fetch_events(soft, a.sharp, window, key,
-                                        int(_env_setting("OR_MAX_TOKENS", "5000")), or_sport, keep=keep)
+                                        int(_env_setting("OR_MAX_TOKENS", "5000")), or_sport, keep=keep, mmap=mmap)
+        if a.nba:
+            events = [ev for ev in events if lg.is_nba(ev)]
         # (Asking OddsRelay only for chosen competitions was tried on 2 Dec 2026: the UK call cost
         # the same ~185 tokens either way and it missed leagues, so every run reads the full board.)
         if oddsrelay.TOKENS.get("X-Tokens-Remaining"):
@@ -1050,8 +1063,8 @@ def main(argv: list[str] | None = None) -> None:
         ACCOUNTS.append((BOOK_NAMES.get(bk, bk), "done" if done else "open", 0, done))
     print("Today (1 value bet per book): " + ", ".join(f"{n} {u}" for n, u, d, f in ACCOUNTS), file=sys.stderr)
 
-    is_football = (a.sports.strip().lower() in ("football", "soccer") or a.sports.startswith("soccer")
-                   or (provider == "oddsrelay" and not a.sample))
+    is_football = not a.nba and (a.sports.strip().lower() in ("football", "soccer") or a.sports.startswith("soccer")
+                                 or (provider == "oddsrelay" and not a.sample))
     if a.list_leagues or (is_football and not a.sample) or a.leagues_given:
         import leagues as lg
         names = lg.allowed_names(a.leagues)

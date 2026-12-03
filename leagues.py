@@ -239,6 +239,14 @@ def keep(event: dict, names: set[str] | None) -> bool:
     return any(c.search(home) and c.search(away) for c in TOP_COUNTRIES.values())
 
 
+def is_nba(event: dict) -> bool:
+    """The NBA only: no WNBA, G League, summer league or other basketball."""
+    both = norm(f"{event.get('sport_title', '')} {event.get('competition_key', '')} {event.get('sport_key', '')}")
+    if not re.search(r"\bnba\b", both):
+        return False
+    return not re.search(r"\b(wnba|women|g league|gleague|summer|preseason|pre season|all star)\b", both)
+
+
 def wanted_competition(title: str | None, key: str | None, names: set[str] | None) -> bool:
     """Loose check on a competition alone (no teams), used to pick which competitions to ask
     OddsRelay for. It lets through anything that MIGHT be wanted (e.g. every 'Championship');

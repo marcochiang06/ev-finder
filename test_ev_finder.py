@@ -390,3 +390,17 @@ def test_best_book_once():
     one = best_per_bet(bets)
     keys = [(b.event, b.market, b.selection, b.point) for b in one]
     assert len(keys) == len(set(keys)) and any(b.also for b in one)
+
+
+def test_nba_filter_and_spreads():
+    import leagues as lg
+    import oddsrelay
+    assert lg.is_nba({"sport_title": "NBA"}) and not lg.is_nba({"sport_title": "WNBA"})
+    assert not lg.is_nba({"sport_title": "NBA G League"}) and not lg.is_nba({"sport_title": "EuroLeague"})
+    book = {"key": "sky_bet", "markets": [
+        {"key": "handicap", "outcomes": [{"name": "Boston Celtics -6.5", "price": 1.9},
+                                         {"name": "Miami Heat +6.5", "price": 1.9}]},
+        {"key": "player_points", "outcomes": [{"name": "x", "price": 2.0}]}]}
+    conv = oddsrelay._convert_book(book, "Boston Celtics", "Miami Heat", oddsrelay.NBA_MARKETS)
+    assert [m["key"] for m in conv["markets"]] == ["spreads"]
+    assert {(o["name"], o["point"]) for o in conv["markets"][0]["outcomes"]} == {("Boston Celtics", -6.5), ("Miami Heat", 6.5)}
