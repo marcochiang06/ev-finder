@@ -29,7 +29,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEFAULT_LOG = HERE / "bets.csv"
 FIELDS = ["id", "placed_at", "book", "kind", "event", "market", "selection",
-          "odds", "stake", "fair_odds", "closing_odds", "result", "returns"]
+          "odds", "stake", "fair_odds", "closing_odds", "result", "returns", "free_amount"]
+# free_amount: a free bet's value. Its stake is logged as £0 (the bookie keeps the free stake),
+# and a win settles to free_amount x (odds - 1).
 
 # Thresholds behind the heat score. Rough guesses; tune as you learn what gets you limited.
 CLV_HOT = 3.0          # avg CLV % that looks clearly sharp
@@ -271,6 +273,10 @@ def all_heat(rows: list[dict]) -> dict[str, Heat]:
 # --------------------------------------------------------------------------- #
 def cmd_add(a, path: Path) -> None:
     a.book = canon_book(a.book)
+    if a.stake is None and a.free is None:
+        sys.exit("Give --stake (cash bet) or --free (free bet amount).")
+    if a.free is not None:
+        a.stake = 0.0
     rows = read_log(path)
     new_id = max((int(r["id"]) for r in rows), default=0) + 1
     rows.append({
@@ -279,6 +285,7 @@ def cmd_add(a, path: Path) -> None:
         "book": canon_book(a.book), "kind": a.kind, "event": a.event or "", "market": a.market or "",
         "selection": a.selection, "odds": a.odds, "stake": a.stake,
         "fair_odds": a.fair or "", "closing_odds": "", "result": "", "returns": "",
+        "free_amount": a.free if a.free is not None else "",
     })
     write_log(path, rows)
     print(f"Logged bet #{new_id}")
@@ -297,8 +304,12 @@ def cmd_settle(a, path: Path) -> None:
     if a.result:
         row["result"] = a.result
         stake, odds = float(row["stake"]), float(row["odds"])
+        free = _f(row.get("free_amount") or "")
         if a.returns is not None:
             row["returns"] = a.returns
+        elif free:
+            # free bet: the stake isn't returned; a void normally gives the free bet back, not cash
+            row["returns"] = {"win": round(free * (odds - 1), 2), "loss": 0, "void": 0}[a.result]
         else:
             row["returns"] = {"win": round(stake * odds, 2), "loss": 0, "void": stake}[a.result]
     if a.closing:
@@ -375,7 +386,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--market")
     p.add_argument("--selection", required=True)
     p.add_argument("--odds", type=float, required=True)
-    p.add_argument("--stake", type=float, required=True)
+    p.add_argument("--stake", type=float, help="cash staked (leave out for a free bet: use --free)")
+    p.add_argument("--free", type=float, help="free-bet amount: logged as stake £0, a win pays free x (odds - 1)")
     p.add_argument("--fair", type=float, help="fair Pinnacle odds at the time")
     p.add_argument("--at", help="ISO time placed (default now)")
 
