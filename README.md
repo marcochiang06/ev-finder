@@ -174,7 +174,8 @@ however few competitions you ask for, and asking by name can miss leagues. Pinna
 only about games in your leagues, which is where the token saving is.
 
 ## NBA
-`./run.sh --nba` scans the NBA instead of football: moneyline, point spread and total points,
-main lines only, no player props. It looks 12 hours ahead (NBA_HOURS_AHEAD in .env), since tip-offs
-are about midnight to 3:30 UK. NBA value bets count toward the same 1-per-bookie-per-day limit.
-`./run.sh --nba --tokens` shows what a scan would cost without spending anything.
+`./nba.sh` (same as `./run.sh --nba`) scans the NBA instead of football: moneyline, point spread
+and total points, main lines only, no player props. It looks 5 hours ahead (NBA_HOURS_AHEAD in .env),
+so run it around 10:30pm UK to cover tip-offs up to ~3:30am. NBA value bets count toward the same 1-per-bookie-per-day limit.
+`./football.sh` is the football scan (same as `./run.sh`).
+`./nba.sh --tokens` shows what a scan would cost without spending anything.
