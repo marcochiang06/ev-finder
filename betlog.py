@@ -52,7 +52,7 @@ BOOK_ALIASES = {
     "bally_bet": "ballybet", "bally bet": "ballybet",
     "boyle sports": "boylesports", "boyle": "boylesports", "boyles": "boylesports",
     "sporting bet": "sportingbet", "livescore": "livescorebet", "livescore bet": "livescorebet", "livescore_bet": "livescorebet", "bet uk": "betuk", "betfair": "betfair_sb_uk", "betfair sportsbook": "betfair_sb_uk",
-    "virgin bet": "virginbet", "virgin_bet": "virginbet", "betfred": "betfred_uk",
+    "virgin bet": "virginbet", "bet victor": "betvictor", "virgin_bet": "virginbet", "betfred": "betfred_uk",
 }
 
 

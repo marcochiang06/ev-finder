@@ -37,7 +37,7 @@ BANKROLL_NOTE: dict = {}
 ACCOUNTS: list = []  # (book, "done"/"open" today, unused, done today?)
 BOOK_NAMES = {"paddypower": "Paddy Power", "skybet": "Sky Bet", "unibet_uk": "Unibet",
               "williamhill": "William Hill", "ballybet": "BallyBet", "boylesports": "BoyleSports",
-              "sportingbet": "Sportingbet", "livescorebet": "LiveScore Bet", "betuk": "BetUK", "grosvenor": "Grosvenor", "betano": "Betano", "bet365": "bet365", "betfair_sb_uk": "Betfair Sportsbook", "virginbet": "Virgin Bet",
+              "sportingbet": "Sportingbet", "livescorebet": "LiveScore Bet", "betuk": "BetUK", "grosvenor": "Grosvenor", "betano": "Betano", "bet365": "bet365", "betfair_sb_uk": "Betfair Sportsbook", "virginbet": "Virgin Bet", "betvictor": "BetVictor",
               "tote": "Tote", "betfred_uk": "Betfred"}
 def _env_setting(name: str, default: str) -> str:
     """Read a setting from the environment or the .env file next to this script."""
@@ -55,7 +55,7 @@ def _env_setting(name: str, default: str) -> str:
 # Other UK keys: betfred_uk,betvictor,betway
 # Ruled out by Marco (2026-12-01): betmgm, coral, ladbrokes_uk, midnite; bwin (2026-12-02)
 # BallyBet comes only through OddsRelay; The Odds API run skips it. Midnite is on neither.
-DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,williamhill,ballybet,boylesports,livescorebet,betuk,grosvenor,betano,bet365,betfair_sb_uk")
+DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,williamhill,ballybet,boylesports,livescorebet,betuk,grosvenor,betano,bet365,betfair_sb_uk,betvictor,virginbet")
 
 
 # --------------------------------------------------------------------------- #

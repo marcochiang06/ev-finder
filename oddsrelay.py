@@ -42,6 +42,7 @@ VENUES = {
     # Pending accounts (Dec 2026): ready for BOOKS once open
     "betfair_sportsbook": "betfair_sb_uk",
     "virgin_bet": "virginbet",
+    "betvictor": "betvictor",  # same key on The Odds API
     "tote": "tote",
     "betfred": "betfred_uk",
     "pinnacle": "pinnacle",
