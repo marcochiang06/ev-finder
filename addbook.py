@@ -31,3 +31,6 @@ for k, item in want.items():
 env.write_text("\n".join(lines) + "\n")
 for k in want:
     print(next((l for l in lines if l.startswith(k + "=")), f"{k} not set in .env (using the built-in default)"))
+
+import gitsync  # noqa: E402  (phone scans use the same books: settings.env, 4 Dec 2026)
+gitsync.push(f"addbook {'--remove ' if remove else ''}{book}")

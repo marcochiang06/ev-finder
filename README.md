@@ -19,6 +19,16 @@ and lists soft-book prices with positive expected value, with a Kelly stake.
 
 No dependencies beyond Python 3.10+ (pytest only for the tests).
 
+## Phone scans (GitHub Actions, no Mac needed)
+
+Scans can run on GitHub's computers, started from the GitHub app on your phone. They only run when you tap Run.
+
+- **Scan**: GitHub app > ev-finder > Actions > Scan > Run workflow. Pick football or nba, optionally hours. The result (every +EV bet, best first, bankroll, tokens left) arrives as an ntfy notification; tap it to open the run.
+- **Bet log**: Actions > Bet log > Run workflow, paste the betlog command (e.g. `settle 52 --result win`, or `bankroll`). Several: separate with `;`.
+- Keys live in repo Settings > Secrets and variables > Actions: `ODDSRELAY_API_KEY`, `ODDS_API_KEY`, `NTFY_TOPIC`. Never in files.
+- `bets.csv` is now kept in the (private) repo so phone and Mac see the same bets. `betlog.py add/settle/edit` and `addbook.py` upload it automatically; the scan scripts download the latest first. `python3 gitsync.py` syncs by hand.
+- `settings.env` is a copy of your `.env` without keys, so phone scans use the same books and limits.
+
 ## Setup
 1. Get a key at https://the-odds-api.com (free tier = 500 credits/month).
 2. Create a `.env` file next to `ev_finder.py` containing `ODDS_API_KEY=yourkey`
