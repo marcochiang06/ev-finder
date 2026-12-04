@@ -29,7 +29,22 @@ def _enabled() -> bool:
 
 
 def _git(*args: str, timeout: int = 30) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=HERE, capture_output=True, text=True, timeout=timeout)
+    # Never sit waiting for a hidden username/password prompt: fail and explain instead.
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    return subprocess.run(["git", *args], cwd=HERE, capture_output=True, text=True, timeout=timeout, env=env)
+
+
+LOGIN_HELP = ("GitHub needs your login saved on this Mac. Run these two lines once:\n"
+              "  git config --global credential.helper osxkeychain\n"
+              "  git push\n"
+              "and enter your GitHub username and token when asked. After that it uploads by itself.")
+
+
+def _explain(stderr: str) -> str:
+    err = stderr.strip()
+    if re.search(r"terminal prompts disabled|could not read Username|Authentication failed|403", err):
+        return LOGIN_HELP
+    return err.splitlines()[-1] if err else "unknown error"
 
 
 def _warn(msg: str) -> None:
@@ -43,8 +58,8 @@ def pull() -> bool:
         r = _git("pull", "--rebase", "--autostash", "-q")
         if r.returncode != 0:
             _git("rebase", "--abort")
-            _warn("Couldn't get the latest bets from GitHub (offline?). Using the bets on this computer. "
-                  + (r.stderr.strip().splitlines() or [""])[-1])
+            _warn("Couldn't get the latest bets from GitHub. Using the bets on this computer.\n"
+                  + _explain(r.stderr))
             return False
         return True
     except Exception as e:  # noqa: BLE001 - never block a scan
@@ -75,19 +90,23 @@ def push(message: str = "Update bets") -> bool:
             return True
         _git("add", *files)
         if _git("diff", "--cached", "--quiet").returncode == 0:
-            return True  # nothing changed
-        r = _git("commit", "-q", "-m", message)
-        if r.returncode != 0:
-            _warn("Couldn't save the bet log to git: " + r.stderr.strip())
-            return False
+            ahead = _git("rev-list", "--count", "@{u}..HEAD").stdout.strip()
+            if ahead in ("", "0"):
+                print("(sync) Bet log already up to date on GitHub.", file=sys.stderr)
+                return True
+        else:
+            r = _git("commit", "-q", "-m", message)
+            if r.returncode != 0:
+                _warn("Couldn't save the bet log to git: " + r.stderr.strip())
+                return False
         for _ in range(3):
             r = _git("push", "-q", timeout=60)
             if r.returncode == 0:
                 print("(sync) Bet log saved to GitHub, phone scans will see it.", file=sys.stderr)
                 return True
             pull()
-        _warn("Saved here but couldn't upload to GitHub yet. It will go up next time you log a bet "
-              "or run python3 gitsync.py. " + (r.stderr.strip().splitlines() or [""])[-1])
+        _warn("Saved on this Mac but NOT uploaded to GitHub, so phone scans won't see it yet.\n"
+              + _explain(r.stderr) + "\nOr try again later with: python3 gitsync.py")
         return False
     except Exception as e:  # noqa: BLE001
         _warn(f"Couldn't upload the bet log: {e}")
@@ -95,7 +114,9 @@ def push(message: str = "Update bets") -> bool:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["pull"]:
+    if not _enabled():
+        print("(sync) Not a git folder (or git missing), nothing to sync.")
+    elif sys.argv[1:] == ["pull"]:
         pull()
     else:
         pull()

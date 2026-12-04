@@ -27,7 +27,14 @@ for k, item in want.items():
                 lines[i] = f"{k}={val + ',' if val else ''}{item}"
             break
     else:
-        pass  # setting not in .env: the built-in default already includes the main books
+        if k == "BOOKS" and not remove:
+            # Not in .env yet: start from the built-in list, else the new book would never be scanned (4 Dec 2026)
+            from ev_finder import DEFAULT_BOOKS
+            names = [b for b in DEFAULT_BOOKS.split(",") if b]
+            lines.append(f"BOOKS={','.join(names + ([book] if book not in names else []))}")
+        elif k == "BOOKS" and remove:
+            from ev_finder import DEFAULT_BOOKS
+            lines.append(f"BOOKS={','.join(b for b in DEFAULT_BOOKS.split(',') if b and b != book)}")
 env.write_text("\n".join(lines) + "\n")
 for k in want:
     print(next((l for l in lines if l.startswith(k + "=")), f"{k} not set in .env (using the built-in default)"))
