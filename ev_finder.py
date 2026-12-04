@@ -786,7 +786,8 @@ MARKET_NAMES = {"h2h": "Match result", "totals": "Total", "spreads": "Handicap",
                 "alternate_totals_corners": "Corners", "totals_corners": "Corners"}
 
 
-def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit: int = 15) -> str:
+def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit: int = 15,
+               board: list | None = None, n_next: int = 10) -> str:
     """Short scan result for a phone notification (GitHub Actions run, 4 Dec 2026)."""
     out = [f"{len(bets)} +EV bet{'s' if len(bets) != 1 else ''}. {BANKROLL_NOTE.get('text', '')}."
            + (f" {CREDITS['remaining']} left." if CREDITS.get("remaining") else "")]
@@ -802,15 +803,70 @@ def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit
                    + (f"\n!! Already bet: {b.clash}" if b.clash else ""))
     if len(bets) > limit:
         out.append(f"\n+{len(bets) - limit} more in the GitHub run.")
-    if not bets and near:
+    rest = [(b, w) for b, w in (board or []) if w != "BET"][:n_next]
+    if rest:
+        out.append(f"\nNEXT BEST (not bets), of {len(board)} prices checked:")
+        for b, w in rest:
+            out.append(f"{b.ev_pct:+.1f}% {BOOK_NAMES.get(b.book, b.book)} {b.odds:.2f} (fair {b.fair_odds:.2f}) "
+                       f"{_sel(b)}, {b.event} {uk_time(b.commence)[-5:]} [{w}]")
+    elif not bets and near:
         out.append("Closest: " + "; ".join(f"{b.ev_pct:+.1f}% {b.selection} @{b.odds:.2f} {b.book}" for b in near[:3]))
     if bets:
         out.append("\nCheck Pinnacle hasn't moved before you bet.")
     return "\n".join(out)
 
 
+def _bkey(b: Bet) -> tuple:
+    return (b.book, b.event, b.market, b.selection, b.point)
+
+
+def full_board(all_prices: list[Bet], shown: list[Bet], a, done_books: set) -> list[tuple[Bet, str]]:
+    """Every price the scan compared with Pinnacle, best EV first, with why it is or isn't a bet
+    (Marco, 4 Dec 2026: show everything considered, not just the picks)."""
+    shown_keys = {_bkey(b) for b in shown}
+    out = []
+    for b in sorted(all_prices, key=lambda x: -x.ev_pct):
+        if _bkey(b) in shown_keys:
+            why = "BET"
+        elif b.odds < a.min_odds:
+            why = f"odds under {a.min_odds:.2f}"
+        elif b.odds > a.max_odds:
+            why = f"odds over {a.max_odds:.2f}"
+        elif a.max_ev is not None and b.ev_pct > a.max_ev:
+            why = f"over {a.max_ev:g}% cap (price may be stale)"
+        elif b.ev_pct < a.min_ev:
+            why = f"below +{a.min_ev:g}%"
+        elif b.odds > a.long_odds and b.ev_pct < a.long_min_ev:
+            why = f"needs +{a.long_min_ev:g}% above {a.long_odds:.2f}"
+        elif b.book in done_books:
+            why = "book's value bet done today"
+        else:
+            why = "already bet"
+        out.append((b, why))
+    return out
+
+
+def _sel(b: Bet) -> str:
+    pt = "" if b.point is None else (f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}")
+    return f"{b.selection}{pt} ({MARKET_NAMES.get(b.market, b.market.replace('_', ' '))})"
+
+
+def board_line(b: Bet, why: str) -> str:
+    return (f"{b.ev_pct:+.1f}%  {BOOK_NAMES.get(b.book, b.book)} {b.odds:.2f} (fair {b.fair_odds:.2f}, "
+            f"Pinn {b.sharp_odds:.2f})  {_sel(b)}  {b.event} {uk_time(b.commence)[-5:]}  [{why}]")
+
+
+def board_text(board: list[tuple[Bet, str]], title: str) -> str:
+    n_bet = sum(1 for _, w in board if w == "BET")
+    games = len({b.event for b, _ in board})
+    head = (f"{title}: everything considered, {datetime.now(UK_TZ):%a %d %b %H:%M} UK\n"
+            f"{len(board)} prices across {games} games, {n_bet} bets. Best EV first.\n"
+            f"EV = bookie odds vs Pinnacle's no-vig fair price. [why] says why it is or isn't a bet.\n")
+    return head + "\n".join(board_line(b, w) for b, w in board) + "\n"
+
+
 def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool = True,
-               summary: str = "", near: list[Bet] | None = None) -> None:
+               summary: str = "", near: list[Bet] | None = None, board: list | None = None) -> None:
     """A simple page you can open in your browser."""
     import html
     import webbrowser
@@ -865,6 +921,16 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
                 "still below your minimum EV, shown so you can see the scan worked.</p>"
                 "<table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th>"
                 "<th>Market</th><th>Game</th><th>Kick-off (UK)</th></tr>" + nrows + "</table>")
+    if board:
+        brows = "".join(
+            f"<tr{' class=bet' if w == 'BET' else ''}><td class='{'ev' if w == 'BET' else 'm'}'>{b.ev_pct:+.2f}%</td>"
+            f"<td>{e(BOOK_NAMES.get(b.book, b.book))}</td><td><b>{b.odds:.2f}</b></td><td>{b.fair_odds:.2f}</td>"
+            f"<td>{b.sharp_odds:.2f}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
+            f"<td>{e(uk_time(b.commence))}</td><td>{e(w)}</td></tr>" for b, w in board)
+        nsec += (f"<details><summary><h2 style='display:inline'>Everything considered ({len(board)} prices)</h2></summary>"
+                 "<p class=m>Every bookie price compared with Pinnacle, best EV first, and why it is or isn't a bet.</p>"
+                 "<table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Pinn</th><th>Bet</th><th>Market</th>"
+                 "<th>Game</th><th>Kick-off (UK)</th><th>Why</th></tr>" + brows + "</table></details>")
     if KEPT:
         nsec += ("<h2>Games scanned</h2><table><tr><th>Kick-off (UK)</th><th>Game</th><th>Competition</th></tr>"
                  + "".join(f"<tr><td>{e(t)}</td><td>{e(g)}</td><td>{e(c)}</td></tr>" for t, g, c in KEPT)
@@ -1001,6 +1067,7 @@ def main(argv: list[str] | None = None) -> None:
                     help="write a browser page (default ev_bets.html) and open it")
     ap.add_argument("--csv", help="also write results to this CSV file")
     ap.add_argument("--phone", help="also write a short phone-friendly result to this text file")
+    ap.add_argument("--board", help="also write every price considered (with why it is or isn't a bet) to this text file")
     ap.add_argument("--tokens", action="store_true",
                     help="OddsRelay: show your token balance and what the first part of a scan would cost now. Free, spends nothing")
     a = ap.parse_args(argv)
@@ -1098,8 +1165,11 @@ def main(argv: list[str] | None = None) -> None:
     BANKROLL_NOTE["text"] = f"Bankroll £{a.bankroll:,.2f}"
     from betlog import read_log as _rl, ev_today as _today
     _rows = _rl(Path(a.log)) if Path(a.log).exists() else []
+    done_books = set()
     for bk in soft:
         done = _today(_rows, bk) > 0
+        if done:
+            done_books.add(bk)
         ACCOUNTS.append((BOOK_NAMES.get(bk, bk), "done" if done else "open", 0, done))
     print("Today (1 value bet per book): " + ", ".join(f"{n} {u}" for n, u, d, f in ACCOUNTS), file=sys.stderr)
 
@@ -1182,6 +1252,13 @@ def main(argv: list[str] | None = None) -> None:
         main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
         long_odds=a.long_odds, long_min_ev=a.long_min_ev, **nba_kw,
     ) if b.ev_pct < a.min_ev][:5]
+    # Everything considered: same lines, no odds/EV filters, each with the reason it isn't a bet
+    board = full_board(find_bets(
+        events, a.sharp, soft, a.devig, -1000.0, a.kelly_fraction, a.bankroll,
+        a.max_kelly, 1.0, 1e9, a.max_sharp_age,
+        main_only=not a.all_lines, max_ev=None, round_to=a.round_to,
+        long_odds=a.long_odds, long_min_ev=-1000.0, **nba_kw,
+    ), bets, a, done_books)
     print(summary, file=sys.stderr)
     print_table(bets)
     if not bets and near:
@@ -1194,11 +1271,13 @@ def main(argv: list[str] | None = None) -> None:
             a.double_min_odds, a.double_max_odds, a.reuse_legs, skip_red=True)
         print_doubles(doubles)
     if a.html:
-        write_html(bets, doubles, a.html, open_it=True, summary=summary, near=near)
+        write_html(bets, doubles, a.html, open_it=True, summary=summary, near=near, board=board)
     if a.csv:
         write_csv(bets, a.csv)
     if a.phone:
-        Path(a.phone).write_text(phone_text(bets, "NBA" if a.nba else "Football", near))
+        Path(a.phone).write_text(phone_text(bets, "NBA" if a.nba else "Football", near, board=board))
+    if a.board:
+        Path(a.board).write_text(board_text(board, "NBA" if a.nba else "Football"))
 
 
 if __name__ == "__main__":
