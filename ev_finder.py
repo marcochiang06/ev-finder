@@ -1090,6 +1090,16 @@ def main(argv: list[str] | None = None) -> None:
         if a.save_raw:
             Path(a.save_raw).write_text(json.dumps(events, indent=1))
 
+    # Feed markets that didn't match the bookie's own site (Marco, 4 Dec 2026: bet365 BTTS showed
+    # 1.67 vs 1.53 and 1.61 vs lower on the site). Format book:market,... ; SKIP_MARKETS= (empty) turns it off.
+    skip = {tuple(x.strip().split(":", 1)) for x in _env_setting("SKIP_MARKETS", "bet365:btts").split(",") if ":" in x}
+    if skip:
+        for ev in events:
+            for bm in ev.get("bookmakers", []):
+                bm["markets"] = [m for m in bm.get("markets", []) if (bm["key"], family(m["key"])) not in skip]
+        print("Left out (feed prices didn't match the site): " + ", ".join(f"{b} {m}" for b, m in sorted(skip)),
+              file=sys.stderr)
+
     if a.bankroll is None:
         from betlog import current_bankroll, read_log
         start = float(_env_setting("BANKROLL", "1000"))
