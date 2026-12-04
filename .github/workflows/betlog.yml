@@ -1,0 +1,33 @@
+# Log, settle or check bets from your phone: GitHub app > ev-finder > Actions > "Bet log" > Run workflow.
+# Paste the betlog command Claude gives you (with or without "python3 betlog.py").
+# Several commands: separate with ; e.g.  settle 52 --result win; settle 53 --result loss
+name: Bet log
+run-name: "betlog: ${{ inputs.command }}"
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "betlog command, e.g. settle 52 --result win  (or: bankroll, list -n 10)"
+        type: string
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: ev-finder
+  cancel-in-progress: false
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use your settings (no keys)
+        run: |
+          if [ -f settings.env ]; then cp settings.env .env; fi
+          git config user.name "ev-finder phone"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Run betlog
+        env:
+          BETLOG_COMMAND: ${{ inputs.command }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 cloud.py log

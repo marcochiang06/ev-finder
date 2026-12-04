@@ -1,5 +1,4 @@
 .env
-bets.csv
 *.tmp
 ev_bets.html
 __pycache__/

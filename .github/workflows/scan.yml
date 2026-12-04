@@ -1,0 +1,44 @@
+# Phone scan: GitHub app > ev-finder > Actions > "Scan" > Run workflow.
+# Runs only when you tap Run (no schedule). Result comes to your phone through ntfy.
+name: Scan
+run-name: ${{ inputs.sport }} scan
+on:
+  workflow_dispatch:
+    inputs:
+      sport:
+        description: Sport
+        type: choice
+        options: [football, nba]
+        default: football
+      hours:
+        description: "Hours ahead (leave blank: football 3, NBA 8)"
+        type: string
+        required: false
+      provider:
+        description: Odds source
+        type: choice
+        options: [oddsrelay, theoddsapi]
+        default: oddsrelay
+permissions:
+  contents: read
+concurrency:
+  group: ev-finder
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use your settings (no keys)
+        run: if [ -f settings.env ]; then cp settings.env .env; fi
+      - name: Scan
+        env:
+          EVF_NO_SYNC: "1"
+          SPORT: ${{ inputs.sport }}
+          HOURS: ${{ inputs.hours }}
+          PROVIDER: ${{ inputs.provider }}
+          ODDSRELAY_API_KEY: ${{ secrets.ODDSRELAY_API_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 cloud.py scan

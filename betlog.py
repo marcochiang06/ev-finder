@@ -434,7 +434,14 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("bankroll", help="bankroll and P/L only (free, no scan)")
 
     a = ap.parse_args(argv)
+    # Keep bets.csv in step with GitHub so phone scans see every bet (4 Dec 2026). Only for the real log.
+    sync = Path(a.log).resolve() == DEFAULT_LOG.resolve() and a.cmd in ("add", "edit", "settle")
+    if sync:
+        import gitsync
+        gitsync.pull()
     {"add": cmd_add, "edit": cmd_edit, "settle": cmd_settle, "list": cmd_list, "report": cmd_report, "bankroll": cmd_bankroll}[a.cmd](a, Path(a.log))
+    if sync:
+        gitsync.push(f"betlog {a.cmd}" + (f" #{a.id}" if getattr(a, "id", None) else ""))
 
 
 if __name__ == "__main__":

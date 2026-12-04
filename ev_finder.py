@@ -781,6 +781,34 @@ def print_table(bets: list[Bet]) -> None:
 KEPT: list = []  # (kick-off, game, competition) for every game the league filter kept
 
 
+MARKET_NAMES = {"h2h": "Match result", "totals": "Total", "spreads": "Handicap", "btts": "BTTS",
+                "double_chance": "Double chance", "alternate_totals": "Total", "alternate_spreads": "Handicap",
+                "alternate_totals_corners": "Corners", "totals_corners": "Corners"}
+
+
+def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit: int = 15) -> str:
+    """Short scan result for a phone notification (GitHub Actions run, 4 Dec 2026)."""
+    out = [f"{len(bets)} +EV bet{'s' if len(bets) != 1 else ''}. {BANKROLL_NOTE.get('text', '')}."
+           + (f" {CREDITS['remaining']} left." if CREDITS.get("remaining") else "")]
+    done = [n for n, u, d, f in ACCOUNTS if f]
+    if done:
+        out.append("Value bet done today: " + ", ".join(done))
+    for b in bets[:limit]:
+        pt = "" if b.point is None else (f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}")
+        mk = MARKET_NAMES.get(b.market, b.market.replace("_", " "))
+        ko = uk_time(b.commence)[-5:]
+        out.append(f"\n{b.ev_pct:+.1f}%  {BOOK_NAMES.get(b.book, b.book)}  £{b.stake:.0f} @ {b.odds:.2f}\n"
+                   f"{b.selection}{pt} ({mk})\n{b.event}, {ko}. Fair {b.fair_odds:.2f}, Pinn {b.sharp_odds:.2f}"
+                   + (f"\n!! Already bet: {b.clash}" if b.clash else ""))
+    if len(bets) > limit:
+        out.append(f"\n+{len(bets) - limit} more in the GitHub run.")
+    if not bets and near:
+        out.append("Closest: " + "; ".join(f"{b.ev_pct:+.1f}% {b.selection} @{b.odds:.2f} {b.book}" for b in near[:3]))
+    if bets:
+        out.append("\nCheck Pinnacle hasn't moved before you bet.")
+    return "\n".join(out)
+
+
 def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool = True,
                summary: str = "", near: list[Bet] | None = None) -> None:
     """A simple page you can open in your browser."""
@@ -972,6 +1000,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--html", nargs="?", const=str(HERE / "ev_bets.html"),
                     help="write a browser page (default ev_bets.html) and open it")
     ap.add_argument("--csv", help="also write results to this CSV file")
+    ap.add_argument("--phone", help="also write a short phone-friendly result to this text file")
     ap.add_argument("--tokens", action="store_true",
                     help="OddsRelay: show your token balance and what the first part of a scan would cost now. Free, spends nothing")
     a = ap.parse_args(argv)
@@ -1168,6 +1197,8 @@ def main(argv: list[str] | None = None) -> None:
         write_html(bets, doubles, a.html, open_it=True, summary=summary, near=near)
     if a.csv:
         write_csv(bets, a.csv)
+    if a.phone:
+        Path(a.phone).write_text(phone_text(bets, "NBA" if a.nba else "Football", near))
 
 
 if __name__ == "__main__":
