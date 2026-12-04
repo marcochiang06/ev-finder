@@ -18,6 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PHONE = HERE / "phone.txt"
+BOARD = HERE / "everything_considered.txt"
 
 
 def run_url() -> str:
@@ -46,6 +47,21 @@ def notify(title: str, body: str, tags: str = "") -> None:
         print(f"Couldn't send the phone notification: {e}")
 
 
+def notify_file(title: str, message: str, path: Path) -> None:
+    """Send a text file to the phone as an ntfy attachment (tap to open it)."""
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    if not topic or not path.exists():
+        return
+    headers = {"Title": title.encode("ascii", "ignore").decode(), "Filename": path.name,
+               "Message": message.encode("ascii", "ignore").decode(), "Tags": "page_facing_up"}
+    req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=path.read_bytes(), headers=headers, method="PUT")
+    try:
+        urllib.request.urlopen(req, timeout=30).read()
+        print("Sent the full list to your phone.")
+    except Exception as e:  # noqa: BLE001
+        print(f"Couldn't send the full list: {e}")
+
+
 def summary(md: str) -> None:
     p = os.environ.get("GITHUB_STEP_SUMMARY")
     if p:
@@ -67,7 +83,7 @@ def last_lines(text: str, n: int = 6) -> str:
 
 def scan() -> int:
     sport = os.environ.get("SPORT", "football").strip().lower()
-    args = ["ev_finder.py", "--phone", str(PHONE)]
+    args = ["ev_finder.py", "--phone", str(PHONE), "--board", str(BOARD)]
     if sport == "nba":
         args.append("--nba")
     hours = os.environ.get("HOURS", "").strip()
@@ -92,7 +108,12 @@ def scan() -> int:
     count = int(n.group(1)) if n else 0
     notify(f"{name}: {count} +EV bet{'s' if count != 1 else ''}", text + (f"\n\n{window}" if window else ""),
            "moneybag" if count else "zzz")
-    summary(f"## {name} scan\n{window}\n\n```\n{text}\n```\n\n<details><summary>Full output</summary>\n\n"
+    if BOARD.exists():
+        n_prices = max(0, len(BOARD.read_text().splitlines()) - 3)
+        notify_file(f"{name}: everything considered", f"{n_prices} prices, best EV first. Tap to open.", BOARD)
+    board = BOARD.read_text() if BOARD.exists() else ""
+    summary(f"## {name} scan\n{window}\n\n```\n{text}\n```\n\n<details><summary>Everything considered</summary>\n\n"
+            f"```\n{board[:400000]}\n```\n</details>\n\n<details><summary>Full output</summary>\n\n"
             f"```\n{out}\n```\n</details>")
     return 0
 
