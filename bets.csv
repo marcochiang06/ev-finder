@@ -56,7 +56,7 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 57,2026-12-05T12:07:30+00:00,paddypower,ev,Norwich City v Wrexham,totals_corners,Over 10.5,2.55,10.0,2.417,,,,
 58,2026-12-05T12:08:43+00:00,betfair_sb_uk,ev,AC Monza Brianza v Como 1907,totals_corners,Over 9.5,2.2,10.0,2.093,,,,
 59,2026-12-05T12:10:50+00:00,skybet,ev,Leeds United v Ipswich Town,totals_corners,Over 9.5,2.0,10.0,1.95,,,,
-60,2026-12-05T12:24:51+00:00,betfair_sb_uk,mug,Leverkusen v Gladbach,,"Builder: Lev win, O2.5 goals, Lev 6+ corners",2.17,0.0,,,,,5.0
+60,2026-12-05T12:24:51+00:00,betfair_sb_uk,mug,Leverkusen v Gladbach,,"Builder: Lev win, O2.5 goals, Lev 6+ corners",2.17,0.0,,,win,5.85,5.0
 61,2026-12-05T13:32:43+00:00,betuk,ev,RB Leipzig v FSV Mainz 05,h2h,RB Leipzig,1.75,15.0,1.695,,,,
 62,2026-12-05T13:36:50+00:00,betuk,mug,Manchester United v Coventry City,,"Builder: BTTS, O9.5 corners, O3.5 cards, Mbeumo 1+ SOT",5.18,0.0,,,,,10.0
 63,2026-12-05T14:01:37+00:00,skybet,mug,Bournemouth v Hull City,,"Ghost Leg builder: Bmth win, Evanilson 1+ SOT, O3.5 cards, Bmth most SOT, 3+ SOT each",4.0,5.0,,,,,
