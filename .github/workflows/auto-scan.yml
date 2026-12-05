@@ -1,18 +1,13 @@
-# Timed scans (5 Dec 2026, The Odds API 100K plan).
-# On/off (Marco, 5 Dec): this workflow is switched on and off when Marco says start/stop, by
-#   enabling/disabling it (Actions > Timed scan > ... > Enable/Disable workflow).
-# Football: every 5 minutes while it's on. Each run first checks, for free,
-#   whether a wanted game kicks off in the next 2 hours; only then does it scan (next 3 hours).
-# NBA: one scan a night at 22:00.
+# Timed scans (5 Dec 2026, The Odds API 100K plan). Started every 5 minutes by Marco's cron-job.org timer.
+# On/off: enable/disable this workflow (Actions > Timed scan > ... > Enable/Disable workflow).
+# Each run, for football and NBA: a free check whether a wanted game kicks off soon (football 2 h,
+#   NBA 8 h); only then a scan, and only of books with no value bet logged today. When every book
+#   has its value bet, runs cost nothing.
 # Your phone only gets a notification when there is a NEW +EV bet (not the same ones again).
-# To stop them: GitHub app > ev-finder > Actions > "Timed scan" > ... > Disable workflow.
 name: Timed scan
-run-name: timed ${{ github.event.schedule == '0 22 * * *' && 'nba' || inputs.sport || 'football' }} scan
+run-name: timed scan (${{ inputs.sport == 'nba' && 'nba' || 'football + nba' }})
 on:
-  schedule:
-    # Football every 5 minutes is started by Marco's cron-job.org timer (workflow_dispatch), not by
-    # GitHub's own timer, which didn't fire reliably (5 Dec). Having both would run scans twice.
-    - cron: "0 22 * * *"         # NBA
+  # Started every 5 minutes by Marco's cron-job.org timer (GitHub's own timer didn't fire, 5 Dec).
   workflow_dispatch:
     inputs:
       sport:
@@ -42,7 +37,10 @@ jobs:
       - name: Scan if a game kicks off soon
         env:
           EVF_NO_SYNC: "1"
-          SPORT: ${{ github.event.schedule == '0 22 * * *' && 'nba' || inputs.sport || 'football' }}
+          SPORT: ${{ inputs.sport || 'football' }}
+          # "football" (what the timer sends) scans every sport below; "nba" scans NBA only.
+          AUTO_SPORTS: "football,nba"
+          AUTO_NBA_LEAD_HOURS: "8"
           # No timed scans while Marco is abroad (no betting outside the UK). Comma-separate more ranges.
           AUTO_PAUSE: "2026-12-15..2027-01-15"
           AUTO_LEAD_HOURS: "2"
@@ -59,12 +57,14 @@ jobs:
       - name: Save the latest results page (results branch, private like the repo)
         if: always()
         run: |
-          [ -f ev_bets.html ] || exit 0
-          mkdir -p /tmp/res && cp ev_bets.html /tmp/res/ && cd /tmp/res
+          ls ev_bets*.html >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/res
+          git fetch -q origin results && git --work-tree=/tmp/res checkout FETCH_HEAD -- . 2>/dev/null || true
+          cp ev_bets*.html /tmp/res/ && cd /tmp/res
           git init -q && git checkout -q -b results
           git config user.name "ev-finder timed scan"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ev_bets.html && git commit -qm "Timed scan $(TZ=Europe/London date '+%a %d %b %H:%M') UK"
+          git add ev_bets*.html && git commit -qm "Timed scan $(TZ=Europe/London date '+%a %d %b %H:%M') UK"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" results
       - name: Keep this run's log (30 days)
         if: always()
@@ -74,7 +74,7 @@ jobs:
           path: |
             run-log.txt
             phone.txt
-            detail.txt
+            detail*.txt
           if-no-files-found: ignore
           retention-days: 30
       - name: Save which bets were sent

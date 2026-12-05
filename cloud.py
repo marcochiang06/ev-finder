@@ -47,11 +47,11 @@ def notify(title: str, body: str, tags: str = "") -> None:
         print(f"Couldn't send the phone notification: {e}")
 
 
-def notify_detail(name: str) -> None:
+def notify_detail(name: str, f: Path | None = None) -> None:
     """Every price checked (detail.txt) to the phone as a quiet notification with the full list
     attached (Marco, 5 Dec 2026). SCAN_DETAIL=0 in the workflow turns it off."""
     topic = os.environ.get("NTFY_TOPIC", "").strip()
-    f = HERE / "detail.txt"
+    f = f or HERE / "detail.txt"
     if not topic or not f.exists():
         return
     text = f.read_text(encoding="utf-8")
@@ -91,7 +91,8 @@ def last_lines(text: str, n: int = 6) -> str:
 
 def scan(quiet_if_nothing_new: bool = False) -> int:
     sport = os.environ.get("SPORT", "football").strip().lower()
-    args = ["ev_finder.py", "--phone", str(PHONE), "--html", str(HERE / "ev_bets.html")]
+    sfx = "_nba" if sport == "nba" else ""  # football and NBA keep separate pages (5 Dec 2026)
+    args = ["ev_finder.py", "--phone", str(PHONE), "--html", str(HERE / f"ev_bets{sfx}.html")]
     if sport == "nba":
         args.append("--nba")
     hours = os.environ.get("HOURS", "").strip()
@@ -102,7 +103,7 @@ def scan(quiet_if_nothing_new: bool = False) -> int:
             notify("Scan not run", f"'{hours}' isn't a number of hours. Leave it blank for the usual window.", "x")
             return 1
     if os.environ.get("SCAN_DETAIL", "").strip() in ("1", "yes", "on"):
-        args += ["--detail", str(HERE / "detail.txt")]
+        args += ["--detail", str(HERE / f"detail{sfx}.txt")]
     if os.environ.get("OPEN_BOOKS_ONLY"):
         args.append("--open-books-only")
     provider = os.environ.get("PROVIDER", "").strip()
@@ -119,7 +120,7 @@ def scan(quiet_if_nothing_new: bool = False) -> int:
     n = re.match(r"(\d+) \+EV", text)
     count = int(n.group(1)) if n else 0
     if os.environ.get("DETAIL_TO_PHONE", "").strip() in ("1", "yes", "on"):  # off: Marco, 5 Dec 16:00
-        notify_detail(name)
+        notify_detail(name, HERE / f"detail{sfx}.txt")
     if quiet_if_nothing_new:
         new = bet_ids(text) - read_seen()
         write_seen(bet_ids(text) | read_seen())
@@ -178,9 +179,9 @@ def paused(today=None) -> str:
     return ""
 
 
-def kickoff_soon(lead_hours: float) -> list[str]:
-    """Wanted football games kicking off within lead_hours. Uses The Odds API's events list,
-    which costs no credits."""
+def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
+    """Wanted games (football, or NBA) kicking off within lead_hours. Uses The Odds API's events
+    list, which costs no credits."""
     import json
     import urllib.parse
     from datetime import datetime, timedelta, timezone
@@ -192,7 +193,8 @@ def kickoff_soon(lead_hours: float) -> list[str]:
     now = datetime.now(timezone.utc)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     games = []
-    for sport in ef.football_sport_keys(key, spec):
+    nba = sport_name == "nba"
+    for sport in (["basketball_nba"] if nba else ef.football_sport_keys(key, spec)):
         q = urllib.parse.urlencode({"apiKey": key, "commenceTimeFrom": now.strftime(fmt),
                                     "commenceTimeTo": (now + timedelta(hours=lead_hours)).strftime(fmt)})
         try:
@@ -202,7 +204,7 @@ def kickoff_soon(lead_hours: float) -> list[str]:
             print(f"  {sport}: couldn't list games ({e})")
             continue
         games += [f"{ef.uk_time(e.get('commence_time'))} {e['home_team']} v {e['away_team']}"
-                  for e in evs if lg.keep(e, names)]
+                  for e in evs if (lg.is_nba(e) if nba else lg.keep(e, names))]
     return sorted(games)
 
 
@@ -217,9 +219,13 @@ def open_books() -> list[str]:
 
 
 def auto() -> int:
-    """Timed scan. Football: runs a scan only if a wanted game kicks off within AUTO_LEAD_HOURS
-    (default 2; checking is free). NBA: always scans. Phone notification only for new +EV bets."""
+    """Timed scan of every sport in AUTO_SPORTS (default football,nba; SPORT=nba does NBA only).
+    Each sport is scanned only if a wanted game kicks off soon: football within AUTO_LEAD_HOURS
+    (default 2), NBA within AUTO_NBA_LEAD_HOURS (default 8). Checking is free. Only books with no
+    value bet today are fetched. Phone notification only for new +EV bets."""
     sport = os.environ.get("SPORT", "football").strip().lower()
+    sports = ["nba"] if sport == "nba" else \
+        [x.strip() for x in os.environ.get("AUTO_SPORTS", "football").split(",") if x.strip()]
     if os.environ.get("AUTO_ON", "yes").strip().lower() not in ("yes", "on", "true", "1") \
             and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
         print("Timed scans are switched off (AUTO_ON in auto-scan.yml). Nothing to do.")
@@ -243,17 +249,22 @@ def auto() -> int:
         print(msg)
         summary(f"## Timed scan skipped\n{msg}")
         return 0
-    if sport == "football":
-        lead = float(os.environ.get("AUTO_LEAD_HOURS", "2") or 2)
-        games = kickoff_soon(lead)
-        if not games:
-            print(f"No wanted games kick off in the next {lead:g} hours, so no scan (cost: 0 credits).")
-            summary(f"## No scan\nNo wanted games kick off in the next {lead:g} hours.")
-            return 0
-        print(f"{len(games)} wanted game(s) kick off in the next {lead:g} hours:\n  " + "\n  ".join(games))
     os.environ["PROVIDER"] = "theoddsapi"
     os.environ["OPEN_BOOKS_ONLY"] = "1"
-    return scan(quiet_if_nothing_new=True)
+    code = 0
+    for sp in sports:
+        name = "NBA" if sp == "nba" else "Football"
+        lead = float(os.environ.get("AUTO_NBA_LEAD_HOURS" if sp == "nba" else "AUTO_LEAD_HOURS",
+                                    "8" if sp == "nba" else "2") or 2)
+        games = kickoff_soon(lead, sp)
+        if not games:
+            print(f"{name}: no wanted games kick off in the next {lead:g} hours, so no scan (cost: 0 credits).")
+            summary(f"## {name}: no scan\nNo wanted games kick off in the next {lead:g} hours.")
+            continue
+        print(f"{name}: {len(games)} game(s) kick off in the next {lead:g} hours:\n  " + "\n  ".join(games))
+        os.environ["SPORT"] = sp
+        code = max(code, scan(quiet_if_nothing_new=True))
+    return code
 
 
 DASHES = {"—": "--", "–": "--", "−": "-", "“": '"', "”": '"', "‘": "'", "’": "'"}
