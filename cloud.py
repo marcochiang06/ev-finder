@@ -2,6 +2,7 @@
 
     python3 cloud.py scan   # reads SPORT, HOURS, PROVIDER from the environment
     python3 cloud.py log    # reads BETLOG_COMMAND, e.g. "python3 betlog.py settle 52 --result win"
+    python3 cloud.py auto   # timed scan (5 Dec 2026): scans only when a wanted game kicks off soon
 
 Results go to the run's summary page and, if NTFY_TOPIC is set, to your phone through ntfy.
 Inputs come in through environment variables and are never passed to a shell.
@@ -65,7 +66,7 @@ def last_lines(text: str, n: int = 6) -> str:
     return "\n".join([ln for ln in text.strip().splitlines() if ln.strip()][-n:])
 
 
-def scan() -> int:
+def scan(quiet_if_nothing_new: bool = False) -> int:
     sport = os.environ.get("SPORT", "football").strip().lower()
     args = ["ev_finder.py", "--phone", str(PHONE)]
     if sport == "nba":
@@ -77,6 +78,8 @@ def scan() -> int:
         except ValueError:
             notify("Scan not run", f"'{hours}' isn't a number of hours. Leave it blank for the usual window.", "x")
             return 1
+    if os.environ.get("OPEN_BOOKS_ONLY"):
+        args.append("--open-books-only")
     provider = os.environ.get("PROVIDER", "").strip()
     if provider in ("oddsrelay", "theoddsapi"):
         args += ["--provider", provider]
@@ -90,11 +93,140 @@ def scan() -> int:
     text = PHONE.read_text()
     n = re.match(r"(\d+) \+EV", text)
     count = int(n.group(1)) if n else 0
+    if quiet_if_nothing_new:
+        new = bet_ids(text) - read_seen()
+        write_seen(bet_ids(text) | read_seen())
+        if not new:
+            print("No new +EV bets since the last timed scan, so no phone notification.")
+            summary(f"## {name} timed scan: nothing new\n{window}\n\n```\n{text}\n```")
+            return 0
     notify(f"{name}: {count} +EV bet{'s' if count != 1 else ''}", text + (f"\n\n{window}" if window else ""),
            "moneybag" if count else "zzz")
     summary(f"## {name} scan\n{window}\n\n```\n{text}\n```\n\n<details><summary>Full output</summary>\n\n"
             f"```\n{out}\n```\n</details>")
     return 0
+
+
+# --------------------------------------------------------------------------- #
+# Timed scans (Marco, 5 Dec 2026: The Odds API 100K plan, scans timed around kick-offs)
+# --------------------------------------------------------------------------- #
+SEEN = HERE / ".auto_seen.txt"  # kept between runs by the workflow's cache
+
+
+def bet_ids(text: str) -> set[str]:
+    """Each bet in phone.txt as 'book | selection | game', ignoring odds/EV that move a little."""
+    ids = set()
+    for block in text.split("\n\n"):
+        lines = block.strip().splitlines()
+        if len(lines) >= 3 and re.match(r"[+-]\d", lines[0]):
+            book = re.sub(r"^[+-][\d.]+%\s+", "", lines[0]).split("  ")[0]
+            ids.add(f"{book} | {lines[1]} | {lines[2].split(',')[0]}")
+    return ids
+
+
+def read_seen() -> set[str]:
+    from datetime import date
+    if not SEEN.exists():
+        return set()
+    lines = SEEN.read_text().splitlines()
+    if not lines or lines[0] != date.today().isoformat():
+        return set()  # a new day: everything counts as new again
+    return set(lines[1:])
+
+
+def write_seen(ids: set[str]) -> None:
+    from datetime import date
+    SEEN.write_text("\n".join([date.today().isoformat(), *sorted(ids)]) + "\n")
+
+
+def paused(today=None) -> str:
+    """AUTO_PAUSE=2026-12-15..2027-01-15 (several: comma separated). Returns the range if today is in one."""
+    from datetime import date
+    today = today or date.today()
+    for part in os.environ.get("AUTO_PAUSE", "").split(","):
+        if ".." in part:
+            a, b = (date.fromisoformat(x.strip()) for x in part.split("..", 1))
+            if a <= today <= b:
+                return part.strip()
+    return ""
+
+
+def kickoff_soon(lead_hours: float) -> list[str]:
+    """Wanted football games kicking off within lead_hours. Uses The Odds API's events list,
+    which costs no credits."""
+    import json
+    import urllib.parse
+    from datetime import datetime, timedelta, timezone
+    import ev_finder as ef
+    import leagues as lg
+    key = ef.load_api_key()
+    spec = ef._env_setting("LEAGUES", "top5")
+    names = lg.allowed_names(spec)
+    now = datetime.now(timezone.utc)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    games = []
+    for sport in ef.football_sport_keys(key, spec):
+        q = urllib.parse.urlencode({"apiKey": key, "commenceTimeFrom": now.strftime(fmt),
+                                    "commenceTimeTo": (now + timedelta(hours=lead_hours)).strftime(fmt)})
+        try:
+            with urllib.request.urlopen(f"{ef.API_BASE}/sports/{sport}/events?{q}", timeout=30) as r:
+                evs = json.load(r)
+        except Exception as e:  # noqa: BLE001
+            print(f"  {sport}: couldn't list games ({e})")
+            continue
+        games += [f"{ef.uk_time(e.get('commence_time'))} {e['home_team']} v {e['away_team']}"
+                  for e in evs if lg.keep(e, names)]
+    return sorted(games)
+
+
+def open_books() -> list[str]:
+    """Books on The Odds API with no value bet logged today (bets.csv as synced to GitHub)."""
+    import ev_finder as ef
+    from betlog import ev_today, read_log
+    rows = read_log(HERE / "bets.csv")
+    paused_books = {b.strip() for b in ef._env_setting("PAUSED_BOOKS", "").split(",") if b.strip()}
+    return [b for b in (x.strip() for x in ef.DEFAULT_BOOKS.split(",")) if b and b not in ef.NOT_ON_ODDS_API
+            and b not in paused_books and ev_today(rows, b) == 0]
+
+
+def auto() -> int:
+    """Timed scan. Football: runs a scan only if a wanted game kicks off within AUTO_LEAD_HOURS
+    (default 2; checking is free). NBA: always scans. Phone notification only for new +EV bets."""
+    sport = os.environ.get("SPORT", "football").strip().lower()
+    if os.environ.get("AUTO_ON", "yes").strip().lower() not in ("yes", "on", "true", "1") \
+            and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+        print("Timed scans are switched off (AUTO_ON in auto-scan.yml). Nothing to do.")
+        return 0
+    p = paused()
+    if p:
+        print(f"Timed scans are paused ({p}). Nothing to do.")
+        return 0
+    import ev_finder as ef
+    left_books = open_books()
+    if not left_books:
+        print("Every book has its value bet for today, so no scan (cost: 0 credits).")
+        summary("## No scan\nEvery book has its value bet for today.")
+        return 0
+    print("Books still open today: " + ", ".join(ef.BOOK_NAMES.get(b, b) for b in left_books))
+    ef.odds_api_sports(ef.load_api_key())  # free: reads the credit balance
+    left = ef.CREDITS.get("remaining")
+    floor = int(os.environ.get("AUTO_MIN_CREDITS", "5000") or 0)
+    if left is not None and float(left) < floor:
+        msg = f"Only {float(left):.0f} Odds API credits left (keeping {floor} for scans you start yourself)."
+        print(msg)
+        summary(f"## Timed scan skipped\n{msg}")
+        return 0
+    if sport == "football":
+        lead = float(os.environ.get("AUTO_LEAD_HOURS", "2") or 2)
+        games = kickoff_soon(lead)
+        if not games:
+            print(f"No wanted games kick off in the next {lead:g} hours, so no scan (cost: 0 credits).")
+            summary(f"## No scan\nNo wanted games kick off in the next {lead:g} hours.")
+            return 0
+        print(f"{len(games)} wanted game(s) kick off in the next {lead:g} hours:\n  " + "\n  ".join(games))
+    os.environ["PROVIDER"] = "theoddsapi"
+    os.environ["OPEN_BOOKS_ONLY"] = "1"
+    return scan(quiet_if_nothing_new=True)
 
 
 DASHES = {"—": "--", "–": "--", "−": "-", "“": '"', "”": '"', "‘": "'", "’": "'"}
@@ -151,4 +283,4 @@ def log() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit({"scan": scan, "log": log}[sys.argv[1]]())
+    sys.exit({"scan": scan, "log": log, "auto": auto}[sys.argv[1]]())

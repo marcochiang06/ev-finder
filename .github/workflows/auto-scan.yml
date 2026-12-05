@@ -1,0 +1,58 @@
+# Timed scans (5 Dec 2026, The Odds API 100K plan).
+# Football: every 10 minutes from 10:00 to 21:50 (UK winter time). Each run first checks, for free,
+#   whether a wanted game kicks off in the next 2 hours; only then does it scan (next 3 hours).
+# NBA: one scan a night at 22:00.
+# Your phone only gets a notification when there is a NEW +EV bet (not the same ones again).
+# To stop them: GitHub app > ev-finder > Actions > "Timed scan" > ... > Disable workflow.
+name: Timed scan
+run-name: timed ${{ github.event.schedule == '0 22 * * *' && 'nba' || inputs.sport || 'football' }} scan
+on:
+  schedule:
+    - cron: "*/10 10-21 * * *"     # football (times are UTC = UK time in winter, 1 hour earlier in summer)
+    - cron: "0 22 * * *"         # NBA
+  workflow_dispatch:
+    inputs:
+      sport:
+        description: Sport (test a timed run now)
+        type: choice
+        options: [football, nba]
+        default: football
+permissions:
+  contents: read
+concurrency:
+  group: ev-finder
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use your settings (no keys)
+        run: if [ -f settings.env ]; then cp settings.env .env; fi
+      - name: Remember which bets were already sent
+        uses: actions/cache/restore@v4
+        with:
+          path: .auto_seen.txt
+          key: auto-seen-${{ github.run_id }}
+          restore-keys: auto-seen-
+      - name: Scan if a game kicks off soon
+        env:
+          EVF_NO_SYNC: "1"
+          SPORT: ${{ github.event.schedule == '0 22 * * *' && 'nba' || inputs.sport || 'football' }}
+          # Switched OFF until Marco has tried a manual Odds API scan (5 Dec). "yes" turns them on.
+          # ("Run workflow" on this page still works while it's off, to test a timed run.)
+          AUTO_ON: "no"
+          # No timed scans while Marco is abroad (no betting outside the UK). Comma-separate more ranges.
+          AUTO_PAUSE: "2026-12-15..2027-01-15"
+          AUTO_LEAD_HOURS: "2"
+          AUTO_MIN_CREDITS: "5000"
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 cloud.py auto
+      - name: Save which bets were sent
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .auto_seen.txt
+          key: auto-seen-${{ github.run_id }}

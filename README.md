@@ -23,7 +23,8 @@ No dependencies beyond Python 3.10+ (pytest only for the tests).
 
 Scans can run on GitHub's computers, started from the GitHub app on your phone. They only run when you tap Run.
 
-- **Scan**: GitHub app > ev-finder > Actions > Scan > Run workflow. Pick football or nba, optionally hours. The result (every +EV bet, best first, bankroll, tokens left) arrives as an ntfy notification; tap it to open the run.
+- **Scan**: GitHub app > ev-finder > Actions > Scan > Run workflow. Pick football or nba, optionally hours. Odds source defaults to The Odds API. The result (every +EV bet, best first, bankroll, credits left) arrives as an ntfy notification; tap it to open the run.
+- **Timed scan** (automatic, The Odds API): football every 10 minutes 10:00-21:50 UK, but only when a wanted game kicks off in the next 2 hours and some book still has no value bet today (both checks are free; it only fetches the books still open); NBA once at 22:00. Your phone only buzzes for new +EV bets. Paused 15 Dec 2026 to 15 Jan 2027 (`AUTO_PAUSE` in `.github/workflows/auto-scan.yml`), and skipped when fewer than 5,000 credits are left. Turn off: Actions > Timed scan > Disable workflow.
 - **Bet log**: Actions > Bet log > Run workflow, paste the betlog command (e.g. `settle 52 --result win`, or `bankroll`). Several: separate with `;`.
 - Keys live in repo Settings > Secrets and variables > Actions: `ODDSRELAY_API_KEY`, `ODDS_API_KEY`, `NTFY_TOPIC`. Never in files.
 - `bets.csv` is now kept in the (private) repo so phone and Mac see the same bets. `betlog.py add/settle/edit` and `addbook.py` upload it automatically; the scan scripts download the latest first. `python3 gitsync.py` syncs by hand.
@@ -35,11 +36,16 @@ Scans can run on GitHub's computers, started from the GitHub app on your phone. 
    (or export it). Don't paste it in chat or commit it.
 
 ## Odds source
-**OddsRelay** (default when `ODDSRELAY_API_KEY` is in `.env`). Soft books come from its UK
-board (Paddy Power, Sky Bet, Unibet, William Hill, BallyBet, BoyleSports) and Pinnacle from its global board,
-merged by event. Each call is priced first with `quote=true` (free), and a run stops before
-spending more than `OR_MAX_TOKENS` tokens. Every bookie on its board was read in the last
-2.5 minutes. The Odds API is the fallback: `--provider theoddsapi` (no BallyBet there).
+**The Odds API** (default since 5 Dec 2026, key `ODDS_API_KEY` in `.env`). Football: one request per
+wanted competition with games in the window (1X2; competitions with no games are free), then per kept
+game the goals, corners, BTTS and double-chance markets (`ODDS_API_FOOTBALL_MARKETS`). Each run prints
+the credits it used. `./run.sh --tokens` shows your balance for free. bet365, BallyBet, BetUK and Tote
+are not on The Odds API, so they are skipped; Unibet UK is scanned. 11-20 bookies count as 2 regions,
+so every request costs 2 credits per market.
+
+**OddsRelay** is the fallback: `--provider oddsrelay` (or `PROVIDER=oddsrelay` in `.env`), needs
+`ODDSRELAY_API_KEY`. Each call is priced first with `quote=true` (free), and a run stops before
+spending more than `OR_MAX_TOKENS` tokens.
 
 ## Leagues
 `LEAGUES=top5` (default): Premier League, La Liga, Serie A, Bundesliga, Ligue 1, plus the

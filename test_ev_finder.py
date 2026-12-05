@@ -439,3 +439,91 @@ def test_nba_alt_lines_within_range():
     pts = {b.point for b in bets}
     assert -8.0 in pts          # whole-number alt line 2.5 from main: kept
     assert -11.5 not in pts     # 6 points from main: outside the 3-point range
+
+
+def test_odds_api_is_default_football_path(monkeypatch, tmp_path, capsys):
+    """5 Dec 2026: The Odds API is the default. Football asks only for wanted competitions,
+    per-game extras only for kept games, no Eredivisie corners, Betano as betano_uk,
+    books not on the API dropped, Unibet scanned."""
+    import ev_finder as ef
+    from datetime import datetime, timedelta, timezone
+    monkeypatch.setattr(ef, "DEFAULT_PROVIDER", "theoddsapi")
+    monkeypatch.setattr(ef, "load_api_key", lambda: "k")
+    sports = [{"key": k, "group": "Soccer", "title": t, "has_outrights": False} for k, t in [
+        ("soccer_epl", "EPL"), ("soccer_ecuador_serie_a", "Serie A - Ecuador"),
+        ("soccer_england_league1", "League 1"), ("soccer_netherlands_eredivisie", "Dutch Eredivisie")]]
+    monkeypatch.setattr(ef, "odds_api_sports", lambda key: sports)
+    ko = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    asked, extras = [], []
+
+    def ev(i, sport, title, h, a):
+        return {"id": i, "sport_key": sport, "sport_title": title, "commence_time": ko, "home_team": h,
+                "away_team": a, "bookmakers": [{"key": "pinnacle", "markets": [{"key": "h2h", "outcomes": [
+                    {"name": h, "price": 2.0}, {"name": a, "price": 4.0}, {"name": "Draw", "price": 3.6}]}]},
+                    {"key": "betano_uk", "markets": [{"key": "h2h", "outcomes": [
+                        {"name": h, "price": 2.2}, {"name": a, "price": 3.5}, {"name": "Draw", "price": 3.4}]}]}]}
+
+    def fake_fetch(sport, markets, books, key, window):
+        asked.append((sport, tuple(markets), tuple(books)))
+        return {"soccer_epl": [ev("e1", sport, "EPL", "Arsenal", "Chelsea")],
+                "soccer_netherlands_eredivisie": [ev("e2", sport, "Dutch Eredivisie", "Ajax", "PSV Eindhoven")]
+                }.get(sport, [])
+    monkeypatch.setattr(ef, "fetch_odds", fake_fetch)
+    monkeypatch.setattr(ef, "add_event_markets", lambda evs, m, b, k: extras.append(([e["id"] for e in evs], m)))
+    ef.main(["--log", str(tmp_path / "bets.csv"), "--bankroll", "1000"])
+    got = {s for s, _, _ in asked}
+    assert got == {"soccer_epl", "soccer_netherlands_eredivisie"}
+    books = asked[0][2]
+    assert "unibet_uk" in books and "betano_uk" in books and "betano" not in books
+    assert not {"bet365", "ballybet", "betuk", "tote"} & set(books)
+    assert asked[0][1] == ("h2h",)
+    by_id = {tuple(ids): m for ids, m in extras}
+    assert not any("corners" in m for m in by_id[("e2",)])
+    assert "alternate_totals_corners" in by_id[("e1",)]
+    out = capsys.readouterr()
+    assert "Betano" in out.out + out.err  # betano_uk renamed back, so the value bet shows as Betano
+
+
+def test_timed_scan_helpers(tmp_path, monkeypatch):
+    import cloud
+    from datetime import date
+    text = ("2 +EV bets. Bankroll £1,000.00. 900 left.\n\n"
+            "+3.1%  Sky Bet  £10 @ 2.10\nArsenal (Match result)\nArsenal v Chelsea, 15:00. Fair 2.04, Pinn 2.00\n\n"
+            "+2.2%  Unibet  £5 @ 1.95\nOver 2.5 (Total)\nAjax v PSV, 17:30. Fair 1.91, Pinn 1.88\n\n"
+            "Check Pinnacle hasn't moved before you bet.")
+    ids = cloud.bet_ids(text)
+    assert ids == {"Sky Bet | Arsenal (Match result) | Arsenal v Chelsea",
+                   "Unibet | Over 2.5 (Total) | Ajax v PSV"}
+    monkeypatch.setattr(cloud, "SEEN", tmp_path / "seen.txt")
+    cloud.write_seen(ids)
+    assert cloud.read_seen() == ids
+    monkeypatch.setenv("AUTO_PAUSE", "2026-12-15..2027-01-15")
+    assert cloud.paused(date(2026, 12, 20)) and cloud.paused(date(2027, 1, 15))
+    assert not cloud.paused(date(2026, 12, 14)) and not cloud.paused(date(2027, 1, 16))
+
+
+def test_open_books_only_skips_done_books(monkeypatch, tmp_path):
+    import ev_finder as ef
+    from datetime import datetime, timezone
+    log = tmp_path / "bets.csv"
+    from betlog import FIELDS
+    now = datetime.now(timezone.utc).isoformat()
+    row = {k: "" for k in FIELDS}
+    row.update(placed_at=now, book="skybet", kind="ev", stake="10", odds="2.0")
+    import csv
+    with open(log, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerow(row)
+    monkeypatch.setattr(ef, "DEFAULT_PROVIDER", "theoddsapi")
+    monkeypatch.setattr(ef, "load_api_key", lambda: "k")
+    monkeypatch.setattr(ef, "odds_api_sports", lambda key: [])
+    asked = []
+    monkeypatch.setattr(ef, "fetch_odds", lambda s, m, books, k, w: asked.append(books) or [])
+    ef.main(["--log", str(log), "--bankroll", "1000", "--open-books-only", "--books", "skybet,paddypower"])
+    assert asked and all("skybet" not in b and "paddypower" in b for b in asked)
+    asked.clear()
+    phone = tmp_path / "p.txt"
+    ef.main(["--log", str(log), "--bankroll", "1000", "--open-books-only", "--books", "skybet",
+             "--phone", str(phone)])
+    assert not asked and phone.read_text().startswith("0 +EV")

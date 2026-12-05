@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 .competitions_cache.json
 .league_keys.json
+.auto_seen.txt
