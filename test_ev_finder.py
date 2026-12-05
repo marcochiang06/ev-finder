@@ -500,3 +500,30 @@ def test_timed_scan_helpers(tmp_path, monkeypatch):
     monkeypatch.setenv("AUTO_PAUSE", "2026-12-15..2027-01-15")
     assert cloud.paused(date(2026, 12, 20)) and cloud.paused(date(2027, 1, 15))
     assert not cloud.paused(date(2026, 12, 14)) and not cloud.paused(date(2027, 1, 16))
+
+
+def test_open_books_only_skips_done_books(monkeypatch, tmp_path):
+    import ev_finder as ef
+    from datetime import datetime, timezone
+    log = tmp_path / "bets.csv"
+    from betlog import FIELDS
+    now = datetime.now(timezone.utc).isoformat()
+    row = {k: "" for k in FIELDS}
+    row.update(placed_at=now, book="skybet", kind="ev", stake="10", odds="2.0")
+    import csv
+    with open(log, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerow(row)
+    monkeypatch.setattr(ef, "DEFAULT_PROVIDER", "theoddsapi")
+    monkeypatch.setattr(ef, "load_api_key", lambda: "k")
+    monkeypatch.setattr(ef, "odds_api_sports", lambda key: [])
+    asked = []
+    monkeypatch.setattr(ef, "fetch_odds", lambda s, m, books, k, w: asked.append(books) or [])
+    ef.main(["--log", str(log), "--bankroll", "1000", "--open-books-only", "--books", "skybet,paddypower"])
+    assert asked and all("skybet" not in b and "paddypower" in b for b in asked)
+    asked.clear()
+    phone = tmp_path / "p.txt"
+    ef.main(["--log", str(log), "--bankroll", "1000", "--open-books-only", "--books", "skybet",
+             "--phone", str(phone)])
+    assert not asked and phone.read_text().startswith("0 +EV")

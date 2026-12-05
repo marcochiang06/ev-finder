@@ -1051,6 +1051,9 @@ def main(argv: list[str] | None = None) -> None:
                     help="write a browser page (default ev_bets.html) and open it")
     ap.add_argument("--csv", help="also write results to this CSV file")
     ap.add_argument("--phone", help="also write a short phone-friendly result to this text file")
+    ap.add_argument("--open-books-only", action="store_true",
+                    help="only ask for books with no value bet logged today (fewer books = fewer credits); "
+                         "stops for free when every book is done")
     ap.add_argument("--tokens", action="store_true",
                     help="show your credit/token balance (OddsRelay: also what the first part of a scan would cost now). Free, spends nothing")
     a = ap.parse_args(argv)
@@ -1062,6 +1065,21 @@ def main(argv: list[str] | None = None) -> None:
     if any(b in soft for b in paused):
         print(f"Paused (prices not verified): {', '.join(b for b in soft if b in paused)}", file=sys.stderr)
         soft = [b for b in soft if b not in paused]
+    if a.open_books_only:
+        # Timed scans (Marco, 5 Dec 2026): 1 value bet per book per day, so a book that's done
+        # today needn't be fetched. Pinnacle + up to 9 books = 1 region = half the credits.
+        from betlog import read_log as _rl0, ev_today as _today0
+        _rows0 = _rl0(Path(a.log)) if Path(a.log).exists() else []
+        done0 = [b for b in soft if _today0(_rows0, b) > 0]
+        soft = [b for b in soft if b not in done0]
+        if done0:
+            print(f"Value bet already done today, not fetched: {', '.join(BOOK_NAMES.get(b, b) for b in done0)}",
+                  file=sys.stderr)
+        if not soft:
+            print("Every book has its value bet for today. Nothing to scan.", file=sys.stderr)
+            if a.phone:
+                Path(a.phone).write_text("0 +EV bets. Every book has its value bet for today.")
+            return
     if a.nba:
         # NBA (Marco, 3 Dec 2026): main lines only. Tip-offs are about 00:00-03:30 UK, so look further ahead.
         # Alt spreads/totals near the main line: OddsRelay returns every line in "handicap"/"over_under";

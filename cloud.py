@@ -78,6 +78,8 @@ def scan(quiet_if_nothing_new: bool = False) -> int:
         except ValueError:
             notify("Scan not run", f"'{hours}' isn't a number of hours. Leave it blank for the usual window.", "x")
             return 1
+    if os.environ.get("OPEN_BOOKS_ONLY"):
+        args.append("--open-books-only")
     provider = os.environ.get("PROVIDER", "").strip()
     if provider in ("oddsrelay", "theoddsapi"):
         args += ["--provider", provider]
@@ -177,6 +179,16 @@ def kickoff_soon(lead_hours: float) -> list[str]:
     return sorted(games)
 
 
+def open_books() -> list[str]:
+    """Books on The Odds API with no value bet logged today (bets.csv as synced to GitHub)."""
+    import ev_finder as ef
+    from betlog import ev_today, read_log
+    rows = read_log(HERE / "bets.csv")
+    paused_books = {b.strip() for b in ef._env_setting("PAUSED_BOOKS", "").split(",") if b.strip()}
+    return [b for b in (x.strip() for x in ef.DEFAULT_BOOKS.split(",")) if b and b not in ef.NOT_ON_ODDS_API
+            and b not in paused_books and ev_today(rows, b) == 0]
+
+
 def auto() -> int:
     """Timed scan. Football: runs a scan only if a wanted game kicks off within AUTO_LEAD_HOURS
     (default 2; checking is free). NBA: always scans. Phone notification only for new +EV bets."""
@@ -186,6 +198,12 @@ def auto() -> int:
         print(f"Timed scans are paused ({p}). Nothing to do.")
         return 0
     import ev_finder as ef
+    left_books = open_books()
+    if not left_books:
+        print("Every book has its value bet for today, so no scan (cost: 0 credits).")
+        summary("## No scan\nEvery book has its value bet for today.")
+        return 0
+    print("Books still open today: " + ", ".join(ef.BOOK_NAMES.get(b, b) for b in left_books))
     ef.odds_api_sports(ef.load_api_key())  # free: reads the credit balance
     left = ef.CREDITS.get("remaining")
     floor = int(os.environ.get("AUTO_MIN_CREDITS", "5000") or 0)
@@ -203,6 +221,7 @@ def auto() -> int:
             return 0
         print(f"{len(games)} wanted game(s) kick off in the next {lead:g} hours:\n  " + "\n  ".join(games))
     os.environ["PROVIDER"] = "theoddsapi"
+    os.environ["OPEN_BOOKS_ONLY"] = "1"
     return scan(quiet_if_nothing_new=True)
 
 
