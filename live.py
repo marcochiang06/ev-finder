@@ -24,7 +24,15 @@ def git(*args: str) -> subprocess.CompletedProcess:
 def refresh() -> str:
     r = git("fetch", "-q", "origin", "results")
     if r.returncode != 0:
-        return "Couldn't reach GitHub: " + (r.stderr.strip().splitlines() or ["?"])[-1]
+        err = (r.stderr.strip().splitlines() or ["?"])[-1]
+        if "couldn't find remote ref" in err:
+            msg = "Waiting for the first timed scan to save its results (checking every minute)."
+        else:
+            msg = "Couldn't reach GitHub: " + err
+        if not OUT.exists() or "Waiting" in msg:
+            OUT.write_text(f"<meta http-equiv=refresh content={EVERY}><p style='font:16px sans-serif'>{msg}</p>",
+                           encoding="utf-8")
+        return msg
     page = git("show", "FETCH_HEAD:ev_bets.html")
     if page.returncode != 0:
         return "No results page yet (a timed scan saves one when it runs a scan)."
