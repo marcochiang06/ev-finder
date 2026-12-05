@@ -40,6 +40,9 @@ jobs:
         env:
           EVF_NO_SYNC: "1"
           SPORT: ${{ github.event.schedule == '0 22 * * *' && 'nba' || inputs.sport || 'football' }}
+          # Switched OFF until Marco has tried a manual Odds API scan (5 Dec). "yes" turns them on.
+          # ("Run workflow" on this page still works while it's off, to test a timed run.)
+          AUTO_ON: "no"
           # No timed scans while Marco is abroad (no betting outside the UK). Comma-separate more ranges.
           AUTO_PAUSE: "2026-12-15..2027-01-15"
           AUTO_LEAD_HOURS: "2"

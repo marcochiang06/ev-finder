@@ -852,7 +852,15 @@ def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit
                    + (f"\n!! Already bet: {b.clash}" if b.clash else ""))
     if len(bets) > limit:
         out.append(f"\n+{len(bets) - limit} more in the GitHub run.")
-    if not bets and near:
+    small = [b for b in (near or []) if b.ev_pct > 0]
+    if small:
+        out.append(f"\nAlso above 0% EV, no stake ({len(small)}):")
+        out += [f"· {b.ev_pct:+.1f}% {BOOK_NAMES.get(b.book, b.book)} {b.selection}"
+                + ("" if b.point is None else (f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}"))
+                + f" @{b.odds:.2f}, {b.event}" for b in small[:10]]
+        if len(small) > 10:
+            out.append(f"· +{len(small) - 10} more in the GitHub run.")
+    elif not bets and near:
         out.append("Closest: " + "; ".join(f"{b.ev_pct:+.1f}% {b.selection} @{b.odds:.2f} {b.book}" for b in near[:3]))
     if bets:
         out.append("\nCheck Pinnacle hasn't moved before you bet.")
@@ -911,8 +919,12 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
             f"<tr><td class='m'>{b.ev_pct:+.2f}%</td><td>{e(b.book)}</td><td><b>{b.odds:.2f}</b></td>"
             f"<td>{b.fair_odds:.2f}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
             f"<td>{e(uk_time(b.commence))}</td></tr>" for b in near)
-        nsec = ("<h2>Closest to +EV</h2><p class=m>Not bets. These are the best prices found that are "
-                "still below your minimum EV, shown so you can see the scan worked.</p>"
+        above = near[0].ev_pct > 0
+        head = ("<h2>Also above 0% EV</h2><p class=m>Not bets: positive EV but below your minimum "
+                "(+2%, or +3% above 2.50), so no stake.</p>") if above else (
+                "<h2>Closest to +EV</h2><p class=m>Not bets. These are the best prices found that are "
+                "still below your minimum EV, shown so you can see the scan worked.</p>")
+        nsec = (head +
                 "<table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th>"
                 "<th>Market</th><th>Game</th><th>Kick-off (UK)</th></tr>" + nrows + "</table>")
     if KEPT:
@@ -1304,9 +1316,27 @@ def main(argv: list[str] | None = None) -> None:
         main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
         long_odds=a.long_odds, long_min_ev=a.long_min_ev, **nba_kw,
     ) if b.ev_pct < a.min_ev][:5]
+    # Every other price above 0% EV (Marco, 5 Dec 2026): shown as a list with no stake, below the bets.
+    # The bet rules (+2%, +3% above 2.50) still decide what is a bet.
+    shown = {(b.book, b.event, b.market, b.selection, b.point) for b in bets}
+    small = [b for b in find_bets(
+        events, a.sharp, soft, a.devig, 0.0, a.kelly_fraction, a.bankroll,
+        a.max_kelly, a.min_odds, a.max_odds, a.max_sharp_age,
+        main_only=not a.all_lines, max_ev=a.max_ev, round_to=a.round_to,
+        long_odds=a.long_odds, long_min_ev=0.0, **nba_kw,
+    ) if b.ev_pct > 0 and (b.book, b.event, b.market, b.selection, b.point) not in shown]
+    small = sorted(drop_logged(small, Path(a.log)), key=lambda b: -b.ev_pct)
+    if small:
+        near = small
     print(summary, file=sys.stderr)
     print_table(bets)
-    if not bets and near:
+    if small:
+        print(f"\nAlso above 0% EV (below your bet minimum, no stake): {len(small)}")
+        for b in small:
+            pt = "" if b.point is None else (f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}")
+            print(f"  {b.ev_pct:+.2f}%  {BOOK_NAMES.get(b.book, b.book):<18} {b.odds:.2f}  "
+                  f"{b.selection}{pt} ({MARKET_NAMES.get(b.market, b.market)})  {b.event}  {uk_time(b.commence)}")
+    elif not bets and near:
         print("Closest to +EV: " + "; ".join(
             f"{b.ev_pct:+.2f}% {b.selection} @{b.odds:.2f} {b.book}" for b in near))
     doubles = None

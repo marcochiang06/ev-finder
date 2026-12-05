@@ -193,6 +193,10 @@ def auto() -> int:
     """Timed scan. Football: runs a scan only if a wanted game kicks off within AUTO_LEAD_HOURS
     (default 2; checking is free). NBA: always scans. Phone notification only for new +EV bets."""
     sport = os.environ.get("SPORT", "football").strip().lower()
+    if os.environ.get("AUTO_ON", "yes").strip().lower() not in ("yes", "on", "true", "1") \
+            and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+        print("Timed scans are switched off (AUTO_ON in auto-scan.yml). Nothing to do.")
+        return 0
     p = paused()
     if p:
         print(f"Timed scans are paused ({p}). Nothing to do.")
