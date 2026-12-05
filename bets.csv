@@ -64,7 +64,7 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 65,2026-12-05T14:03:07+00:00,williamhill,ev,Bournemouth v Hull City,btts,No,1.91,15.0,1.816,,win,28.65,
 66,2026-12-05T15:28:25+00:00,betuk,mug,Barcelona v Celta Vigo,,"Builder: Barca win, O3.5 goals, Barca O6.5 corners, O2.5 cards",3.65,0.0,,,,,10.0
 67,2026-12-05T15:29:43+00:00,betuk,mug,Napoli v Lecce,,"Builder: Napoli win, O1.5, Napoli O5.5 corners",2.01,0.0,,,,,10.0
-68,2026-12-05T17:15:34+00:00,betfred_uk,mug,Nottingham Forest v Brighton,,Builder (money-back): Brighton win + BTTS + O3.5 cards,6.55,5.0,,,,,
+68,2026-12-05T17:15:34+00:00,betfred_uk,mug,Nottingham Forest v Brighton,,Builder (money-back): Brighton win + BTTS + O3.5 cards,6.55,5.0,,,loss,0,
 69,2026-12-05T17:15:37+00:00,bet365,mug,Nottingham Forest v Brighton,,Builder +50%: O8 corners + Brighton O3.5 SOT + Forest O3 corners,3.25,5.0,,,,,
 70,2026-12-05T18:26:38+00:00,livescorebet,ev,Napoli v Lecce,btts,Yes,1.78,10.0,1.728,,void,10.0,
 71,2026-12-05T18:34:31+00:00,livescorebet,ev,AS Monaco v Angers,btts,No,1.8,10.0,1.745,1.796,,,
