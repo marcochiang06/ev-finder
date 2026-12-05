@@ -1,7 +1,7 @@
 # Timed scans (5 Dec 2026, The Odds API 100K plan).
 # On/off (Marco, 5 Dec): this workflow is switched on and off when Marco says start/stop, by
 #   enabling/disabling it (Actions > Timed scan > ... > Enable/Disable workflow).
-# Football: every 7 minutes while it's on. Each run first checks, for free,
+# Football: every 5 minutes while it's on. Each run first checks, for free,
 #   whether a wanted game kicks off in the next 2 hours; only then does it scan (next 3 hours).
 # NBA: one scan a night at 22:00.
 # Your phone only gets a notification when there is a NEW +EV bet (not the same ones again).
@@ -10,7 +10,7 @@ name: Timed scan
 run-name: timed ${{ github.event.schedule == '0 22 * * *' && 'nba' || inputs.sport || 'football' }} scan
 on:
   schedule:
-    - cron: "*/7 * * * *"         # football, every 7 minutes while the workflow is enabled
+    - cron: "*/5 * * * *"         # football, every 5 minutes while the workflow is enabled
     - cron: "0 22 * * *"         # NBA
   workflow_dispatch:
     inputs:
