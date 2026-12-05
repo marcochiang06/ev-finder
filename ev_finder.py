@@ -635,8 +635,8 @@ def drop_logged(bets: list[Bet], log_path: Path, show_done: bool | None = None) 
             logged.append(r)
         if r.get("kind") == "ev" and t is not None and t.astimezone(UK_TZ).date() == today:
             done_today.add(r.get("book"))
-    if show_done is None:  # SHOW_DONE_BOOKS=1 (Marco, 5 Dec 2026): show them, marked, while he learns the feed
-        show_done = _env_setting("SHOW_DONE_BOOKS", "0").strip().lower() in ("1", "yes", "on")
+    if show_done is None:  # Default on (Marco, 5 Dec 2026): always show books already bet today, marked; SHOW_DONE_BOOKS=0 hides them
+        show_done = _env_setting("SHOW_DONE_BOOKS", "1").strip().lower() in ("1", "yes", "on")
     keep, dupes, book_done = [], {}, set()
     for b in bets:
         if b.book in done_today:
@@ -888,7 +888,7 @@ def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit
     small = [b for b in (near or []) if b.ev_pct > 0]
     if small:
         out.append(f"\nAlso above 0% EV, no stake ({len(small)}):")
-        out += [f"· {b.ev_pct:+.1f}% {BOOK_NAMES.get(b.book, b.book)} {b.selection}"
+        out += [f"· {b.ev_pct:+.1f}% {BOOK_NAMES.get(b.book, b.book)}{' (bet today)' if b.done_book else ''} {b.selection}"
                 + ("" if b.point is None else (f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}"))
                 + f" @{b.odds:.2f}, {b.event}" for b in small[:10]]
         if len(small) > 10:
@@ -950,7 +950,8 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
     nsec = ""
     if near:
         nrows = "".join(
-            f"<tr><td class='m'>{b.ev_pct:+.2f}%</td><td>{e(b.book)}</td><td><b>{b.odds:.2f}</b></td>"
+            f"<tr><td class='m'>{b.ev_pct:+.2f}%</td><td>{e(b.book)}"
+            f"{'<br><small class=warn>already bet today</small>' if b.done_book else ''}</td><td><b>{b.odds:.2f}</b></td>"
             f"<td>{b.fair_odds:.2f}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}</td>"
             f"<td>{e(uk_time(b.commence))}</td></tr>" for b in near)
         above = near[0].ev_pct > 0
@@ -1399,7 +1400,7 @@ def main(argv: list[str] | None = None) -> None:
         print(f"\nAlso above 0% EV (below your bet minimum, no stake): {len(small)}")
         for b in small:
             pt = "" if b.point is None else (f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}")
-            print(f"  {b.ev_pct:+.2f}%  {BOOK_NAMES.get(b.book, b.book):<18} {b.odds:.2f}  "
+            print(f"  {b.ev_pct:+.2f}%  {BOOK_NAMES.get(b.book, b.book) + (' (bet today)' if b.done_book else ''):<18} {b.odds:.2f}  "
                   f"{b.selection}{pt} ({MARKET_NAMES.get(b.market, b.market)})  {b.event}  {uk_time(b.commence)}")
     elif not bets and near:
         print("Closest to +EV: " + "; ".join(
