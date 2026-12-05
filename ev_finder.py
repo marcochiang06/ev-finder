@@ -843,6 +843,16 @@ MARKET_NAMES = {"h2h": "Match result", "totals": "Total", "spreads": "Handicap",
                 "alternate_totals_corners": "Corners", "totals_corners": "Corners"}
 
 
+def bet_cmd(b: Bet) -> str:
+    """The betlog 'add' command for a bet (Marco, 5 Dec 2026: a command for every bet).
+    Paste it in Actions > Bet log on the phone, or put 'python3 betlog.py ' in front on the Mac."""
+    import shlex
+    sel = b.selection + ("" if b.point is None else (f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}"))
+    return "add " + " ".join(shlex.quote(x) for x in [
+        "--book", b.book, "--event", b.event, "--market", b.market, "--selection", sel,
+        "--odds", f"{b.odds:.2f}", "--stake", f"{b.stake:.0f}", "--fair", f"{b.fair_odds:.3f}"])
+
+
 def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit: int = 15) -> str:
     """Short scan result for a phone notification (GitHub Actions run, 4 Dec 2026)."""
     out = [f"{len(bets)} +EV bet{'s' if len(bets) != 1 else ''}. {BANKROLL_NOTE.get('text', '')}."
@@ -856,7 +866,8 @@ def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit
         ko = uk_time(b.commence)[-5:]
         out.append(f"\n{b.ev_pct:+.1f}%  {BOOK_NAMES.get(b.book, b.book)}  £{b.stake:.0f} @ {b.odds:.2f}\n"
                    f"{b.selection}{pt} ({mk})\n{b.event}, {ko}. Fair {b.fair_odds:.2f}, Pinn {b.sharp_odds:.2f}"
-                   + (f"\n!! Already bet: {b.clash}" if b.clash else ""))
+                   + (f"\n!! Already bet: {b.clash}" if b.clash else "")
+                   + f"\nLog: {bet_cmd(b)}")
     if len(bets) > limit:
         out.append(f"\n+{len(bets) - limit} more in the GitHub run.")
     small = [b for b in (near or []) if b.ev_pct > 0]
@@ -1337,6 +1348,10 @@ def main(argv: list[str] | None = None) -> None:
         near = small
     print(summary, file=sys.stderr)
     print_table(bets)
+    if bets:
+        print("\nLog a bet once placed (change --stake/--odds if they differ):")
+        for b in bets:
+            print(f"  python3 betlog.py {bet_cmd(b)}")
     if small:
         print(f"\nAlso above 0% EV (below your bet minimum, no stake): {len(small)}")
         for b in small:
