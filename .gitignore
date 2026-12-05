@@ -6,3 +6,4 @@ __pycache__/
 .competitions_cache.json
 .league_keys.json
 .auto_seen.txt
+run-log.txt

@@ -48,7 +48,19 @@ jobs:
           AUTO_MIN_CREDITS: "5000"
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python3 cloud.py auto
+        run: |
+          echo "Timed scan started $(TZ=Europe/London date '+%a %d %b %H:%M') UK" | tee run-log.txt
+          python3 cloud.py auto 2>&1 | tee -a run-log.txt
+      - name: Keep this run's log (30 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-log-${{ github.run_number }}
+          path: |
+            run-log.txt
+            phone.txt
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Save which bets were sent
         if: always()
         uses: actions/cache/save@v4
