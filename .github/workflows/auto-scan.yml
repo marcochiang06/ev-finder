@@ -1,5 +1,5 @@
 # Timed scans (5 Dec 2026, The Odds API 100K plan).
-# Football: every 20 minutes from 10:00 to 21:40 (UK winter time). Each run first checks, for free,
+# Football: every 15 minutes from 10:00 to 21:45 (UK winter time). Each run first checks, for free,
 #   whether a wanted game kicks off in the next 2 hours; only then does it scan (next 3 hours).
 # NBA: one scan a night at 22:00.
 # Your phone only gets a notification when there is a NEW +EV bet (not the same ones again).
@@ -8,7 +8,7 @@ name: Timed scan
 run-name: timed ${{ github.event.schedule == '0 22 * * *' && 'nba' || inputs.sport || 'football' }} scan
 on:
   schedule:
-    - cron: "0,20,40 10-21 * * *"  # football (times are UTC = UK time in winter, 1 hour earlier in summer)
+    - cron: "*/15 10-21 * * *"     # football (times are UTC = UK time in winter, 1 hour earlier in summer)
     - cron: "0 22 * * *"         # NBA
   workflow_dispatch:
     inputs:
