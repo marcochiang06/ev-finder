@@ -47,6 +47,29 @@ def notify(title: str, body: str, tags: str = "") -> None:
         print(f"Couldn't send the phone notification: {e}")
 
 
+def notify_detail(name: str) -> None:
+    """Every price checked (detail.txt) to the phone as a quiet notification with the full list
+    attached (Marco, 5 Dec 2026). SCAN_DETAIL=0 in the workflow turns it off."""
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    f = HERE / "detail.txt"
+    if not topic or not f.exists():
+        return
+    text = f.read_text(encoding="utf-8")
+    first = text.splitlines()[0] if text else "Every price checked"
+    games = sum(1 for ln in text.splitlines() if ln and not ln.startswith(" ") and not ln.startswith("Every"))
+    headers = {"Title": f"{name} scan detail".encode("ascii", "ignore").decode(), "Priority": "2",
+               "Tags": "mag", "Filename": "detail.txt",
+               "Message": f"{first.split(' (')[0]} across {games} games. Tap the attachment to read it."}
+    if run_url():
+        headers["Click"] = run_url()
+    req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=text.encode("utf-8"), headers=headers, method="PUT")
+    try:
+        urllib.request.urlopen(req, timeout=30).read()
+        print("Sent the detail list to your phone.")
+    except Exception as e:  # noqa: BLE001
+        print(f"Couldn't send the detail list: {e}")
+
+
 def summary(md: str) -> None:
     p = os.environ.get("GITHUB_STEP_SUMMARY")
     if p:
@@ -95,6 +118,8 @@ def scan(quiet_if_nothing_new: bool = False) -> int:
     text = PHONE.read_text()
     n = re.match(r"(\d+) \+EV", text)
     count = int(n.group(1)) if n else 0
+    if os.environ.get("SCAN_DETAIL", "").strip() in ("1", "yes", "on"):
+        notify_detail(name)
     if quiet_if_nothing_new:
         new = bet_ids(text) - read_seen()
         write_seen(bet_ids(text) | read_seen())
