@@ -392,6 +392,19 @@ def cmd_bankroll(a, path: Path) -> None:
     print(f"Current bankroll       £{current_bankroll(start, rows):>10,.2f}")
     print(f"Open bets              £{open_stakes:>10,.2f}  ({len(open_rows)} bets)")
     print(f"Today's P/L (settled)  £{settled_pnl(todays):>+10,.2f}  (bets placed today, UK)")
+    line = clv_summary(rows)
+    if line:
+        print(line)
+
+
+def clv_summary(rows: list[dict]) -> str:
+    """Average CLV over value bets with a closing price (filled in by the timed scans, clv.py)."""
+    clvs = [c for r in rows if r["kind"] == "ev" and (c := clv_pct(r)) is not None]
+    if not clvs:
+        return "Closing line value     none yet (saved just before kick-off by the timed scans)"
+    beat = sum(1 for c in clvs if c > 0)
+    return (f"Closing line value     {sum(clvs) / len(clvs):>+9.2f}%  avg over {len(clvs)} value bets, "
+            f"beat the close {beat}/{len(clvs)}" + ("  (small sample: wait for ~50)" if len(clvs) < 50 else ""))
 
 
 def main(argv: list[str] | None = None) -> None:
