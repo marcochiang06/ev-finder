@@ -208,6 +208,24 @@ def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
     return sorted(games)
 
 
+def clv_step() -> None:
+    """Save Pinnacle's fair closing price for open value bets kicking off in the next few minutes
+    (Marco, 5 Dec 2026). A few credits per bet; never stops the scan."""
+    if os.environ.get("AUTO_CLV", "1").strip().lower() in ("0", "no", "off"):
+        return
+    try:
+        import betlog
+        import clv
+        log = Path(__file__).resolve().parent / "bets.csv"
+        lines = clv.capture(log)
+        for ln in lines:
+            print(ln)
+        if lines:
+            print(betlog.clv_summary(betlog.read_log(log)))
+    except Exception as e:  # noqa: BLE001
+        print(f"CLV: couldn't check closing prices ({e})")
+
+
 def open_books() -> list[str]:
     """Books on The Odds API with no value bet logged today (bets.csv as synced to GitHub)."""
     import ev_finder as ef
@@ -235,6 +253,7 @@ def auto() -> int:
         print(f"Timed scans are paused ({p}). Nothing to do.")
         return 0
     import ev_finder as ef
+    clv_step()
     left_books = open_books()
     all_books = os.environ.get("AUTO_ALL_BOOKS", "").strip() in ("1", "yes", "on")
     if not left_books and not all_books:

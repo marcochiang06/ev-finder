@@ -196,3 +196,11 @@ and 5 points (totals, `NBA_ALT_TOTALS_RANGE`) of Pinnacle's main line. No player
 so an evening run covers the whole night of tip-offs. NBA value bets count toward the same 1-per-bookie-per-day limit.
 `./football.sh` is the football scan (same as `./run.sh`).
 `./nba.sh --tokens` shows what a scan would cost without spending anything.
+
+## Closing line value (CLV)
+
+The timed scans save Pinnacle's fair (no-margin) price for each open value bet in the last
+~12 minutes before its game kicks off (`closing_odds` in bets.csv, about 1-3 credits per bet,
+Pinnacle only). CLV % = your odds / fair closing odds - 1. `python3 betlog.py bankroll` shows the
+average and how many bets beat the close; `python3 betlog.py list` shows it per bet. By hand:
+`python3 clv.py --lead 60`. Turn off with `AUTO_CLV: "0"` in auto-scan.yml.

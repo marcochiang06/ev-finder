@@ -551,3 +551,68 @@ def test_draw_no_bet_from_1x2_and_from_pinnacle():
     bets = find_bets([ev], "pinnacle", ["skybet"], "multiplicative", 2.0, 0.3, 1000, 3, 1.3, 4.0, None)
     dnb = [b for b in bets if b.market == "draw_no_bet"]
     assert dnb and all(b.sharp_odds > 0 for b in dnb)
+
+
+# ---- CLV (closing line value) ------------------------------------------------ #
+def _pin_event():
+    return {"id": "e1", "sport_key": "soccer_france_ligue_one", "commence_time": "2030-12-05T20:00:00Z",
+            "home_team": "AS Monaco", "away_team": "Angers",
+            "bookmakers": [{"key": "pinnacle", "title": "Pinnacle", "last_update": "2030-12-05T19:50:00Z",
+                            "markets": [
+                                {"key": "btts", "outcomes": [{"name": "Yes", "price": 1.95}, {"name": "No", "price": 1.90}]},
+                                {"key": "h2h", "outcomes": [{"name": "AS Monaco", "price": 1.50},
+                                                            {"name": "Angers", "price": 7.0},
+                                                            {"name": "Draw", "price": 4.4}]},
+                                {"key": "alternate_totals", "outcomes": [{"name": "Over", "point": 3.5, "price": 2.4},
+                                                                         {"name": "Under", "point": 3.5, "price": 1.6}]}]}]}
+
+
+def test_clv_fair_closing():
+    import clv
+    assert clv.split_selection("Under 3.5") == ("Under", 3.5)
+    assert clv.split_selection("Lakers -4.5") == ("Lakers", -4.5)
+    assert clv.split_selection("No") == ("No", None)
+    ev = _pin_event()
+    no = clv.fair_closing(ev, "btts", "No")
+    assert no and 1.90 < no < 2.0  # margin removed: a bit longer than Pinnacle's 1.90
+    u = clv.fair_closing(ev, "totals", "Under 3.5")
+    assert u and 1.6 < u < 1.7
+    dnb = clv.fair_closing(ev, "draw_no_bet", "AS Monaco")  # from the 1X2, draw removed
+    assert dnb and 1.1 < dnb < 1.25
+    assert clv.fair_closing(ev, "btts", "Maybe") is None
+
+
+def test_clv_capture_and_merge(tmp_path, monkeypatch):
+    import betlog
+    import clv
+    import ev_finder as ef
+    log = tmp_path / "bets.csv"
+    betlog.main(["--log", str(log), "add", "--book", "livescorebet", "--event", "AS Monaco v Angers",
+                 "--market", "btts", "--selection", "No", "--odds", "2.05", "--stake", "10"])
+    ev = _pin_event()
+    calls = []
+    def fake_get(path, params):
+        calls.append(path)
+        if path.endswith("/events"):
+            return [{k: ev[k] for k in ("id", "sport_key", "commence_time", "home_team", "away_team")}] \
+                if "ligue_one" in path else []
+        return ev
+    monkeypatch.setattr(ef, "_api_get", fake_get)
+    monkeypatch.setattr(clv, "_sport_keys", lambda key: ["soccer_france_ligue_one", "basketball_nba"])
+    lines = clv.capture(log, 12, key="k")
+    assert any("CLV" in ln and "#1" in ln for ln in lines)
+    row = betlog.read_log(log)[0]
+    assert row["closing_odds"] and betlog.clv_pct(row) > 0
+    assert "avg over 1 value bets" in betlog.clv_summary(betlog.read_log(log))
+    # merge back into a newer bets.csv that has an extra bet
+    other = tmp_path / "other.csv"
+    import shutil
+    shutil.copy(log, other)
+    rows = betlog.read_log(other)
+    rows[0]["closing_odds"] = ""
+    betlog.write_log(other, rows)
+    betlog.main(["--log", str(other), "add", "--book", "skybet", "--kind", "mug", "--selection", "acca",
+                 "--odds", "5", "--stake", "2"])
+    assert clv.merge_closing(log, other) == 1
+    after = betlog.read_log(other)
+    assert len(after) == 2 and after[0]["closing_odds"] == row["closing_odds"]

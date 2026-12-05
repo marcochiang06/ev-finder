@@ -52,11 +52,28 @@ jobs:
           # Send that list to the phone too ("1"). Off: phone only gets alerts for +EV bets.
           DETAIL_TO_PHONE: "0"
           AUTO_MIN_CREDITS: "5000"
+          CLV_LEAD_MIN: "12"
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           echo "Timed scan started $(TZ=Europe/London date '+%a %d %b %H:%M') UK" | tee run-log.txt
           python3 cloud.py auto 2>&1 | tee -a run-log.txt
+      - name: Save closing prices (CLV) to bets.csv
+        if: always()
+        run: |
+          git diff --quiet -- bets.csv && exit 0
+          git config user.name "ev-finder timed scan"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp bets.csv /tmp/bets.new.csv
+          for i in 1 2 3; do
+            git checkout -q -- bets.csv && git pull -q --rebase
+            python3 clv.py --merge /tmp/bets.new.csv
+            git diff --quiet -- bets.csv && exit 0
+            git commit -qm "Closing prices (CLV) from timed scan" -- bets.csv
+            git push -q && exit 0
+            git reset -q --hard HEAD~1
+          done
+          echo "Couldn't save closing prices to GitHub"
       - name: Save the latest results page (results branch, private like the repo)
         if: always()
         run: |
