@@ -630,3 +630,36 @@ def test_night_stop(monkeypatch):
     assert not cloud.night_stop(datetime(2026, 12, 6, 9, 0, tzinfo=uk))
     monkeypatch.setenv("AUTO_STOP", "")
     assert not cloud.night_stop(datetime(2026, 12, 6, 4, 0, tzinfo=uk))
+
+
+def test_clv_saves_book_close_for_backtesting(tmp_path, monkeypatch):
+    import betlog
+    import clv
+    import ev_finder as ef
+    log = tmp_path / "bets.csv"
+    betlog.main(["--log", str(log), "add", "--book", "livescorebet", "--event", "AS Monaco v Angers",
+                 "--market", "btts", "--selection", "No", "--odds", "2.05", "--stake", "10"])
+    betlog.main(["--log", str(log), "add", "--book", "bet365", "--kind", "mug", "--event", "AS Monaco v Angers",
+                 "--market", "totals", "--selection", "Under 3.5", "--odds", "1.7", "--stake", "2"])
+    ev = _pin_event()
+    ev["bookmakers"].append({"key": "livescorebet", "title": "LiveScore", "last_update": "2030-12-05T19:50:00Z",
+                             "markets": [{"key": "btts", "outcomes": [{"name": "Yes", "price": 1.85},
+                                                                      {"name": "No", "price": 1.95}]}]})
+    asked = []
+    def fake_get(path, params):
+        if path.endswith("/events"):
+            return [{k: ev[k] for k in ("id", "sport_key", "commence_time", "home_team", "away_team")}] \
+                if "ligue_one" in path else []
+        asked.append(params["bookmakers"])
+        return ev
+    monkeypatch.setattr(ef, "_api_get", fake_get)
+    monkeypatch.setattr(clv, "_sport_keys", lambda key: ["soccer_france_ligue_one"])
+    lines = clv.capture(log, 12, key="k")
+    assert asked == ["pinnacle,livescorebet"]  # bet365 isn't on the feed
+    saved = {r["bet_id"]: r for r in clv.read_lines(tmp_path / "closing_lines.csv")}
+    assert saved["1"]["book_close"] == "1.950" and saved["1"]["pinnacle_close"] == "1.900"
+    assert float(saved["1"]["book_move_pct"]) > 0
+    assert saved["2"]["book_close"] == "not on feed" and saved["2"]["kind"] == "mug"
+    rows = betlog.read_log(log)
+    assert rows[0]["closing_odds"] and not rows[1]["closing_odds"]  # CLV column only for value bets
+    assert any("cover bet365" in ln for ln in lines)
