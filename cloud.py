@@ -250,7 +250,12 @@ def auto() -> int:
         summary(f"## Timed scan skipped\n{msg}")
         return 0
     os.environ["PROVIDER"] = "theoddsapi"
-    os.environ["OPEN_BOOKS_ONLY"] = "1"
+    if os.environ.get("AUTO_ALL_BOOKS", "").strip() in ("1", "yes", "on"):
+        # Marco, 5 Dec 2026: show every book (done ones marked) while he learns the feed. Costs ~2x
+        # (13 bookies incl. Pinnacle = 2 Odds API regions instead of 1).
+        os.environ["SHOW_DONE_BOOKS"] = "1"
+    else:
+        os.environ["OPEN_BOOKS_ONLY"] = "1"
     code = 0
     for sp in sports:
         name = "NBA" if sp == "nba" else "Football"
