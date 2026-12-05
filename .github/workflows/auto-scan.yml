@@ -10,7 +10,8 @@ name: Timed scan
 run-name: timed ${{ github.event.schedule == '0 22 * * *' && 'nba' || inputs.sport || 'football' }} scan
 on:
   schedule:
-    - cron: "*/5 * * * *"         # football, every 5 minutes while the workflow is enabled
+    # Football every 5 minutes is started by Marco's cron-job.org timer (workflow_dispatch), not by
+    # GitHub's own timer, which didn't fire reliably (5 Dec). Having both would run scans twice.
     - cron: "0 22 * * *"         # NBA
   workflow_dispatch:
     inputs:
