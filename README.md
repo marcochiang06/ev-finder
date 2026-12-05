@@ -204,3 +204,10 @@ The timed scans save Pinnacle's fair (no-margin) price for each open value bet i
 Pinnacle only). CLV % = your odds / fair closing odds - 1. `python3 betlog.py bankroll` shows the
 average and how many bets beat the close; `python3 betlog.py list` shows it per bet. By hand:
 `python3 clv.py --lead 60`. Turn off with `AUTO_CLV: "0"` in auto-scan.yml.
+
+For backtesting, the same capture writes `closing_lines.csv`, one row per bet: your odds,
+the closing price at the book you bet with (`book_close`), Pinnacle's closing price and its
+fair price, CLV % and how far your book's price moved (`book_move_pct`). Value bets plus
+cover singles with a market the feed carries. Books not on The Odds API (bet365, BallyBet,
+BetUK, Tote) show `not on feed` for book_close. Adding your book to the Pinnacle call costs
+no extra credits.

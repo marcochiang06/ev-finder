@@ -14,6 +14,7 @@ wins. By hand:  python3 clv.py            (capture now, for games starting soon)
 from __future__ import annotations
 
 import argparse
+import csv
 import os
 import re
 import sys
@@ -30,7 +31,7 @@ PIN_MARKETS = {
     "totals": ["totals", "alternate_totals"],
     "totals_corners": ["alternate_totals_corners"],
     "btts": ["btts"],
-    "double_chance": ["h2h"],
+    "double_chance": ["h2h", "double_chance"],
     "draw_no_bet": ["h2h", "draw_no_bet"],
     "spreads": ["spreads", "alternate_spreads"],
 }
@@ -43,18 +44,56 @@ def split_selection(sel: str) -> tuple[str, float | None]:
     return (m.group(1), float(m.group(2))) if m else (sel.strip(), None)
 
 
-def fair_closing(event: dict, market: str, selection: str) -> float | None:
-    """Pinnacle's fair (no-margin) odds for one selection, using the scan's own maths."""
+def closing_prices(event: dict, market: str, selection: str, book: str | None = None) -> dict | None:
+    """Closing prices for one selection, using the scan's own maths:
+    fair = Pinnacle no-margin odds, pinnacle = Pinnacle's own price (0 if built from the 1X2),
+    book = the price at `book` (Odds API key) or None if that book has no price for it."""
     name, point = split_selection(selection)
     fam = ef.family(market)
     mine = {"key": "_mine", "title": "mine",
             "markets": [{"key": fam, "outcomes": [{"name": name, "price": 2.0, "point": point}]}]}
-    ev = {**event, "bookmakers": [b for b in event.get("bookmakers", []) if b["key"] == "pinnacle"] + [mine]}
-    bets = ef.find_bets([ev], "pinnacle", ["_mine"], ef._env_setting("DEVIG", "power") or "power",
+    keep = {"pinnacle", book} if book else {"pinnacle"}
+    ev = {**event, "bookmakers": [b for b in event.get("bookmakers", []) if b["key"] in keep] + [mine]}
+    softs = ["_mine"] + ([book] if book else [])
+    bets = ef.find_bets([ev], "pinnacle", softs, ef._env_setting("DEVIG", "power") or "power",
                         min_ev=-1e9, kelly_fraction=0, bankroll=0, max_kelly=0, min_odds=0, max_odds=1e9,
                         max_sharp_age=None, main_only=False, skip_quarter=False, max_ev=None,
                         long_odds=1e9, long_min_ev=-1e9)
-    return bets[0].fair_odds if bets else None
+    ref = next((b for b in bets if b.book == "_mine"), None)
+    if ref is None:
+        return None
+    at_book = next((b for b in bets if b.book == book and b.market == ref.market
+                    and b.selection == ref.selection and b.point == ref.point), None)
+    return {"fair": ref.fair_odds, "pinnacle": ref.sharp_odds or 0.0,
+            "book": at_book.odds if at_book else None}
+
+
+def fair_closing(event: dict, market: str, selection: str) -> float | None:
+    """Pinnacle's fair (no-margin) odds for one selection."""
+    c = closing_prices(event, market, selection)
+    return c["fair"] if c else None
+
+
+LINES_FIELDS = ["bet_id", "captured_at", "kickoff", "sport", "event", "kind", "book", "market",
+                "selection", "bet_odds", "book_close", "pinnacle_close", "pinnacle_fair_close",
+                "clv_pct", "book_move_pct"]
+
+
+def read_lines(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def write_lines(path: Path, rows: list[dict]) -> None:
+    rows = sorted(rows, key=lambda r: int(r["bet_id"]) if str(r["bet_id"]).isdigit() else 0)
+    tmp = path.with_suffix(".tmp")
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=LINES_FIELDS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+    tmp.replace(path)
 
 
 def _sport_keys(key: str) -> list[str]:
@@ -77,45 +116,74 @@ def upcoming(key: str, lead_min: float) -> list[dict]:
     return out
 
 
-def capture(log_path: Path, lead_min: float | None = None, key: str | None = None) -> list[str]:
-    """Save Pinnacle's fair closing odds for open value bets kicking off soon. Returns report lines."""
+def capture(log_path: Path, lead_min: float | None = None, key: str | None = None,
+            lines_path: Path | None = None) -> list[str]:
+    """Just before kick-off, save closing prices for your bets (backtesting data, Marco 5 Dec 2026):
+    Pinnacle's fair close goes in bets.csv (closing_odds, gives CLV) and closing_lines.csv gets
+    Pinnacle's price, its fair price and the closing price at the book you bet with.
+    Value bets, plus cover singles with a market the feed has. Returns report lines."""
     lead_min = float(os.environ.get("CLV_LEAD_MIN", "12")) if lead_min is None else lead_min
+    lines_path = lines_path or log_path.with_name("closing_lines.csv")
     rows = betlog.read_log(log_path)
     now = datetime.now(timezone.utc)
-    todo = [r for r in rows if r["kind"] == "ev" and not r["result"] and r.get("event")
+    todo = [r for r in rows if not r["result"] and r.get("event") and r.get("selection")
             and ef.family(r.get("market") or "") in PIN_MARKETS
             and now - betlog._ts(r["placed_at"]) < timedelta(days=3)]
     if not todo:
         return []
     key = key or ef.load_api_key()
     games = upcoming(key, lead_min)
-    lines, changed = [], False
+    saved = {r["bet_id"]: r for r in read_lines(lines_path)}
+    out, changed = [], False
     for g in games:
         name = f"{g['home_team']} v {g['away_team']}"
         mine = [r for r in todo if ef._same_game(ef._teams(r["event"]), ef._teams(name))]
         if not mine:
             continue
         markets = sorted({m for r in mine for m in PIN_MARKETS[ef.family(r["market"])]})
+        books = sorted({ef.ODDS_API_KEYS.get(r["book"], r["book"]) for r in mine
+                        if r["book"] not in ef.NOT_ON_ODDS_API})
+        # Pinnacle + your books: up to 10 bookmakers is one region, so the books cost nothing extra
         data = ef._api_get(f"/sports/{g['sport_key']}/events/{g['id']}/odds", {
-            "apiKey": key, "bookmakers": "pinnacle", "markets": ",".join(markets),
+            "apiKey": key, "bookmakers": ",".join(["pinnacle"] + books), "markets": ",".join(markets),
             "oddsFormat": "decimal", "dateFormat": "iso"})
         if not data:
-            lines.append(f"CLV: no Pinnacle prices for {name} yet")
+            out.append(f"CLV: no Pinnacle prices for {name} yet")
             continue
         ko = ef.uk_time(g.get("commence_time"))[-5:]
         for r in mine:
-            fair = fair_closing(data, r["market"], r["selection"])
-            if fair is None:
-                lines.append(f"CLV: #{r['id']} {name} {r['selection']}: Pinnacle has no price for it")
+            on_feed = r["book"] not in ef.NOT_ON_ODDS_API
+            c = closing_prices(data, r["market"], r["selection"],
+                               ef.ODDS_API_KEYS.get(r["book"], r["book"]) if on_feed else None)
+            bname = ef.BOOK_NAMES.get(r["book"], r["book"])
+            if c is None:
+                out.append(f"CLV: #{r['id']} {name} {r['selection']}: Pinnacle has no price for it")
                 continue
-            r["closing_odds"] = f"{fair:.3f}"
-            changed = True
-            lines.append(f"CLV: #{r['id']} {ef.BOOK_NAMES.get(r['book'], r['book'])}"
-                         f" {r['selection']} ({name}, {ko}): you {float(r['odds']):.2f}, "
-                         f"Pinnacle fair close {fair:.2f}, CLV {betlog.clv_pct(r):+.1f}%")
+            odds = float(r["odds"] or 0)
+            if r["kind"] == "ev":
+                r["closing_odds"] = f"{c['fair']:.3f}"
+                changed = True
+            clv = (odds / c["fair"] - 1) * 100 if odds and c["fair"] else None
+            move = (odds / c["book"] - 1) * 100 if odds and c["book"] else None
+            saved[str(r["id"])] = {
+                "bet_id": str(r["id"]), "captured_at": now.strftime(FMT), "kickoff": g.get("commence_time", ""),
+                "sport": g.get("sport_key", ""), "event": r["event"], "kind": r["kind"], "book": r["book"],
+                "market": r["market"], "selection": r["selection"], "bet_odds": f"{odds:.3f}",
+                "book_close": f"{c['book']:.3f}" if c["book"] else ("not on feed" if not on_feed else ""),
+                "pinnacle_close": f"{c['pinnacle']:.3f}" if c["pinnacle"] else "",
+                "pinnacle_fair_close": f"{c['fair']:.3f}",
+                "clv_pct": f"{clv:.2f}" if clv is not None else "",
+                "book_move_pct": f"{move:.2f}" if move is not None else ""}
+            book_txt = (f", {bname} close {c['book']:.2f}" if c["book"]
+                        else f", {bname} not on the feed" if not on_feed else f", no {bname} price")
+            out.append(f"CLV: #{r['id']} {'' if r['kind'] == 'ev' else 'cover '}{bname} {r['selection']} "
+                       f"({name}, {ko}): you {odds:.2f}, Pinnacle fair close {c['fair']:.2f}"
+                       + (f", CLV {clv:+.1f}%" if clv is not None else "") + book_txt)
     if changed:
         betlog.write_log(log_path, rows)
-    return lines
+    if out:
+        write_lines(lines_path, list(saved.values()))
+    return out
 
 
 def merge_closing(new_path: Path, log_path: Path) -> int:
@@ -132,6 +200,12 @@ def merge_closing(new_path: Path, log_path: Path) -> int:
             n += 1
     if n:
         betlog.write_log(log_path, rows)
+    new_lines = new_path.with_name("closing_lines.csv") if new_path.name != "closing_lines.csv" else None
+    if new_lines and new_lines.exists():
+        target = log_path.with_name("closing_lines.csv")
+        merged = {r["bet_id"]: r for r in read_lines(target)}
+        merged.update({r["bet_id"]: r for r in read_lines(new_lines)})
+        write_lines(target, list(merged.values()))
     return n
 
 
@@ -139,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--log", default=str(Path(__file__).resolve().parent / "bets.csv"))
     p.add_argument("--lead", type=float, help="minutes before kick-off to look ahead (default 12)")
-    p.add_argument("--merge", metavar="CSV", help=argparse.SUPPRESS)
+    p.add_argument("--merge", metavar="CSV", help=argparse.SUPPRESS)  # bets.csv copy; closing_lines.csv beside it
     a = p.parse_args(argv)
     if a.merge:
         print(f"CLV: {merge_closing(Path(a.merge), Path(a.log))} closing price(s) saved")
