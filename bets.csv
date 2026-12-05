@@ -61,3 +61,4 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 62,2026-12-05T13:36:50+00:00,betuk,mug,Manchester United v Coventry City,,"Builder: BTTS, O9.5 corners, O3.5 cards, Mbeumo 1+ SOT",5.18,0.0,,,,,10.0
 63,2026-12-05T14:01:37+00:00,skybet,mug,Bournemouth v Hull City,,"Ghost Leg builder: Bmth win, Evanilson 1+ SOT, O3.5 cards, Bmth most SOT, 3+ SOT each",4.0,5.0,,,,,
 64,2026-12-05T14:01:40+00:00,paddypower,mug,Aston Villa v Crystal Palace,,"Ghost Leg builder: Villa win, O1.5, O3.5 cards, Villa O4.5 corners, O8.5 corners",4.28,5.0,,,,,
+65,2026-12-05T14:03:07+00:00,williamhill,ev,Bournemouth v Hull City,btts,No,1.91,15.0,1.816,,,,
