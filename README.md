@@ -38,7 +38,7 @@ Scans can run on GitHub's computers, started from the GitHub app on your phone. 
 ## Odds source
 **The Odds API** (default since 5 Dec 2026, key `ODDS_API_KEY` in `.env`). Football: one request per
 wanted competition with games in the window (1X2; competitions with no games are free), then per kept
-game the goals, corners, BTTS and double-chance markets (`ODDS_API_FOOTBALL_MARKETS`). Each run prints
+game the goals, corners, BTTS, double-chance and draw-no-bet markets (`ODDS_API_FOOTBALL_MARKETS`). Each run prints
 the credits it used. `./run.sh --tokens` shows your balance for free. bet365, BallyBet, BetUK and Tote
 are not on The Odds API, so they are skipped; Unibet UK is scanned. 11-20 bookies count as 2 regions,
 so every request costs 2 credits per market.

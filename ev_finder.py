@@ -127,7 +127,8 @@ def in_window(ev: dict, window: tuple[datetime, datetime] | None) -> bool:
 # a complete set of outcomes (so they can be devigged) belong here.
 # Chosen from what Pinnacle AND Paddy Power both carry (checked 2026-12-01). Paddy Power
 # has no plain "totals", only "alternate_totals"; Pinnacle's "totals" gives the main line.
-EXTRA_FOOTBALL = ["totals", "alternate_totals", "alternate_totals_corners", "btts", "double_chance"]
+# draw_no_bet added 5 Dec 2026 (Marco): Sky Bet, LiveScore, Betfair SB, Virgin and Unibet carry it.
+EXTRA_FOOTBALL = ["totals", "alternate_totals", "alternate_totals_corners", "btts", "double_chance", "draw_no_bet"]
 NOT_DEVIGGABLE = {"double_chance"}  # outcomes overlap; priced from the devigged 1X2 instead
 
 
@@ -485,6 +486,12 @@ def find_bets(
                             dc[(o["name"], None)] = (h2h[parts[0]] + h2h[parts[1]], pin_dc.get(o["name"], 0.0))
             fair["double_chance"], ages["double_chance"] = dc, ages.get("h2h")
             stamps["double_chance"] = stamps.get("h2h")
+            # Draw no bet: if Pinnacle has no DNB price, take it from the devigged 1X2 (draw removed).
+            teams = [n for n in h2h if n != "Draw"]
+            if "draw_no_bet" not in fair and len(teams) == 2 and sum(h2h[t] for t in teams) > 0:
+                tot = sum(h2h[t] for t in teams)
+                fair["draw_no_bet"] = {(t, None): (h2h[t] / tot, 0.0) for t in teams}
+                ages["draw_no_bet"], stamps["draw_no_bet"] = ages.get("h2h"), stamps.get("h2h")
 
         for bk in soft_books:
             if bk not in books:
@@ -595,7 +602,7 @@ def _teams(text: str) -> str:
 def _mgroup(market: str) -> str:
     """Markets that can go against each other: the result (1X2 and double chance) is one group."""
     f = family(market) if market else ""
-    return "result" if f in ("h2h", "double_chance", "h2h_3_way") else f
+    return "result" if f in ("h2h", "double_chance", "h2h_3_way", "draw_no_bet") else f
 
 
 def _same_game(a: str, b: str) -> bool:
@@ -832,7 +839,7 @@ KEPT: list = []  # (kick-off, game, competition) for every game the league filte
 
 
 MARKET_NAMES = {"h2h": "Match result", "totals": "Total", "spreads": "Handicap", "btts": "BTTS",
-                "double_chance": "Double chance", "alternate_totals": "Total", "alternate_spreads": "Handicap",
+                "double_chance": "Double chance", "draw_no_bet": "Draw no bet", "alternate_totals": "Total", "alternate_spreads": "Handicap",
                 "alternate_totals_corners": "Corners", "totals_corners": "Corners"}
 
 
