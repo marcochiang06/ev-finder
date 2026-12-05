@@ -47,6 +47,8 @@ jobs:
           AUTO_LEAD_HOURS: "2"
           # Every price checked, per game/market/line/book, in detail.txt + the results page. "0" turns it off.
           SCAN_DETAIL: "1"
+          # Send that list to the phone too ("1"). Off: phone only gets alerts for +EV bets.
+          DETAIL_TO_PHONE: "0"
           AUTO_MIN_CREDITS: "5000"
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

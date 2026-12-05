@@ -118,7 +118,7 @@ def scan(quiet_if_nothing_new: bool = False) -> int:
     text = PHONE.read_text()
     n = re.match(r"(\d+) \+EV", text)
     count = int(n.group(1)) if n else 0
-    if os.environ.get("SCAN_DETAIL", "").strip() in ("1", "yes", "on"):
+    if os.environ.get("DETAIL_TO_PHONE", "").strip() in ("1", "yes", "on"):  # off: Marco, 5 Dec 16:00
         notify_detail(name)
     if quiet_if_nothing_new:
         new = bet_ids(text) - read_seen()
