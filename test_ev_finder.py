@@ -544,7 +544,7 @@ def test_draw_no_bet_from_1x2_and_from_pinnacle():
     assert dnb and dnb[0].selection == "Arsenal" and abs(dnb[0].fair_odds - 1.5) < 0.01
     # Pinnacle's own DNB price wins when present
     ev["bookmakers"][0]["markets"].append({"key": "draw_no_bet", "outcomes": [
-        {"name": "Arsenal", "price": 1.60}, {"name": "Chelsea", "price": 2.45}]})
+        {"name": "Arsenal", "price": 1.52}, {"name": "Chelsea", "price": 2.75}]})
     bets = find_bets([ev], "pinnacle", ["skybet"], "multiplicative", 2.0, 0.3, 1000, 3, 1.3, 4.0, None)
     dnb = [b for b in bets if b.market == "draw_no_bet"]
     assert dnb and all(b.sharp_odds > 0 for b in dnb)
