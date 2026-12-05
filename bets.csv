@@ -59,7 +59,7 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 60,2026-12-05T12:24:51+00:00,betfair_sb_uk,mug,Leverkusen v Gladbach,,"Builder: Lev win, O2.5 goals, Lev 6+ corners",2.17,0.0,,,win,5.85,5.0
 61,2026-12-05T13:32:43+00:00,betuk,ev,RB Leipzig v FSV Mainz 05,h2h,RB Leipzig,1.75,15.0,1.695,,loss,0,
 62,2026-12-05T13:36:50+00:00,betuk,mug,Manchester United v Coventry City,,"Builder: BTTS, O9.5 corners, O3.5 cards, Mbeumo 1+ SOT",5.18,0.0,,,loss,0,10.0
-63,2026-12-05T14:01:37+00:00,skybet,mug,Bournemouth v Hull City,,"Ghost Leg builder: Bmth win, Evanilson 1+ SOT, O3.5 cards, Bmth most SOT, 3+ SOT each",4.0,5.0,,,,,
+63,2026-12-05T14:01:37+00:00,skybet,mug,Bournemouth v Hull City,,"Ghost Leg builder: Bmth win, Evanilson 1+ SOT, O3.5 cards, Bmth most SOT, 3+ SOT each",4.0,5.0,,,loss,0,
 64,2026-12-05T14:01:40+00:00,paddypower,mug,Aston Villa v Crystal Palace,,"Ghost Leg builder: Villa win, O1.5, O3.5 cards, Villa O4.5 corners, O8.5 corners",4.28,5.0,,,win,12.15,
 65,2026-12-05T14:03:07+00:00,williamhill,ev,Bournemouth v Hull City,btts,No,1.91,15.0,1.816,,win,28.65,
 66,2026-12-05T15:28:25+00:00,betuk,mug,Barcelona v Celta Vigo,,"Builder: Barca win, O3.5 goals, Barca O6.5 corners, O2.5 cards",3.65,0.0,,,,,10.0
