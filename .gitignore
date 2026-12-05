@@ -7,3 +7,5 @@ __pycache__/
 .league_keys.json
 .auto_seen.txt
 run-log.txt
+ev_live.html
+detail.txt

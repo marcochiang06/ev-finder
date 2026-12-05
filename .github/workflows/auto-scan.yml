@@ -20,7 +20,7 @@ on:
         options: [football, nba]
         default: football
 permissions:
-  contents: read
+  contents: write  # to save the latest results page on the 'results' branch
 concurrency:
   group: ev-finder
   cancel-in-progress: false
@@ -45,12 +45,24 @@ jobs:
           # No timed scans while Marco is abroad (no betting outside the UK). Comma-separate more ranges.
           AUTO_PAUSE: "2026-12-15..2027-01-15"
           AUTO_LEAD_HOURS: "2"
+          # Every price checked, per game/market/line/book, in detail.txt + the results page. "0" turns it off.
+          SCAN_DETAIL: "1"
           AUTO_MIN_CREDITS: "5000"
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           echo "Timed scan started $(TZ=Europe/London date '+%a %d %b %H:%M') UK" | tee run-log.txt
           python3 cloud.py auto 2>&1 | tee -a run-log.txt
+      - name: Save the latest results page (results branch, private like the repo)
+        if: always()
+        run: |
+          [ -f ev_bets.html ] || exit 0
+          mkdir -p /tmp/res && cp ev_bets.html /tmp/res/ && cd /tmp/res
+          git init -q && git checkout -q -b results
+          git config user.name "ev-finder timed scan"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ev_bets.html && git commit -qm "Timed scan $(TZ=Europe/London date '+%a %d %b %H:%M') UK"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" results
       - name: Keep this run's log (30 days)
         if: always()
         uses: actions/upload-artifact@v4
@@ -59,6 +71,7 @@ jobs:
           path: |
             run-log.txt
             phone.txt
+            detail.txt
           if-no-files-found: ignore
           retention-days: 30
       - name: Save which bets were sent

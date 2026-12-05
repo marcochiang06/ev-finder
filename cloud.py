@@ -68,7 +68,7 @@ def last_lines(text: str, n: int = 6) -> str:
 
 def scan(quiet_if_nothing_new: bool = False) -> int:
     sport = os.environ.get("SPORT", "football").strip().lower()
-    args = ["ev_finder.py", "--phone", str(PHONE)]
+    args = ["ev_finder.py", "--phone", str(PHONE), "--html", str(HERE / "ev_bets.html")]
     if sport == "nba":
         args.append("--nba")
     hours = os.environ.get("HOURS", "").strip()
@@ -78,6 +78,8 @@ def scan(quiet_if_nothing_new: bool = False) -> int:
         except ValueError:
             notify("Scan not run", f"'{hours}' isn't a number of hours. Leave it blank for the usual window.", "x")
             return 1
+    if os.environ.get("SCAN_DETAIL", "").strip() in ("1", "yes", "on"):
+        args += ["--detail", str(HERE / "detail.txt")]
     if os.environ.get("OPEN_BOOKS_ONLY"):
         args.append("--open-books-only")
     provider = os.environ.get("PROVIDER", "").strip()

@@ -34,6 +34,7 @@ API_BASE = "https://api.the-odds-api.com/v4"
 HERE = Path(__file__).resolve().parent
 CREDITS: dict = {}  # filled from the API's response headers
 BANKROLL_NOTE: dict = {}
+DETAIL: dict = {}  # --detail: every price checked, also shown on the results page
 ACCOUNTS: list = []  # (book, "done"/"open" today, unused, done today?)
 BOOK_NAMES = {"paddypower": "Paddy Power", "skybet": "Sky Bet", "unibet_uk": "Unibet",
               "williamhill": "William Hill", "ballybet": "BallyBet", "boylesports": "BoyleSports",
@@ -945,6 +946,9 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
         nsec = (head +
                 "<table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th>"
                 "<th>Market</th><th>Game</th><th>Kick-off (UK)</th></tr>" + nrows + "</table>")
+    if DETAIL.get("text"):
+        nsec += ("<h2>Every price checked</h2><details><summary>Show all (game, market, line, book, odds, "
+                 "Pinnacle, fair, EV%)</summary><pre>" + e(DETAIL["text"]) + "</pre></details>")
     if KEPT:
         nsec += ("<h2>Games scanned</h2><table><tr><th>Kick-off (UK)</th><th>Game</th><th>Competition</th></tr>"
                  + "".join(f"<tr><td>{e(t)}</td><td>{e(g)}</td><td>{e(c)}</td></tr>" for t, g, c in KEPT)
@@ -984,7 +988,7 @@ document.addEventListener("click", ev => {{
 </script>"""
     Path(path).write_text(page, encoding="utf-8")
     print(f"Wrote {path}", file=sys.stderr)
-    if open_it:
+    if open_it and not os.environ.get("GITHUB_ACTIONS"):
         webbrowser.open(Path(path).resolve().as_uri())
 
 
@@ -1084,6 +1088,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--open-books-only", action="store_true",
                     help="only ask for books with no value bet logged today (fewer books = fewer credits); "
                          "stops for free when every book is done")
+    ap.add_argument("--detail", nargs="?", const=str(HERE / "detail.txt"), default=None,
+                    help="write every price checked (game, market, line, book, odds, Pinnacle fair, EV%%) to this "
+                         "file (default detail.txt) and add it to the results page. For checking the scan works")
     ap.add_argument("--tokens", action="store_true",
                     help="show your credit/token balance (OddsRelay: also what the first part of a scan would cost now). Free, spends nothing")
     a = ap.parse_args(argv)
@@ -1346,6 +1353,27 @@ def main(argv: list[str] | None = None) -> None:
     small = sorted(drop_logged(small, Path(a.log)), key=lambda b: -b.ev_pct)
     if small:
         near = small
+    if a.detail:
+        # Every price compared with Pinnacle, whatever its EV (Marco, 5 Dec 2026: to check scans work).
+        allp = find_bets(events, a.sharp, soft, a.devig, -1000.0, a.kelly_fraction, a.bankroll,
+                         a.max_kelly, 1.01, 1000.0, None, main_only=not a.all_lines, max_ev=None,
+                         round_to=a.round_to, long_odds=1000.0, long_min_ev=-1000.0, **nba_kw)
+        allp.sort(key=lambda b: (b.commence or "", b.event, b.market, b.point if b.point is not None else 0,
+                                 b.selection, -b.ev_pct))
+        lines = [f"Every price checked: {len(allp)} (game | market | line | selection | book | odds | "
+                 f"Pinnacle | fair | EV%)"]
+        cur = None
+        for b in allp:
+            if b.event != cur:
+                cur = b.event
+                lines.append(f"\n{uk_time(b.commence)}  {b.event}")
+            pt = "" if b.point is None else (f"{b.point:+g}" if b.market == "spreads" else f"{b.point:g}")
+            lines.append(f"  {MARKET_NAMES.get(b.market, b.market):<13} {pt:>5}  {b.selection[:28]:<28} "
+                         f"{BOOK_NAMES.get(b.book, b.book):<18} {b.odds:>6.2f}  Pinn {b.sharp_odds:>5.2f}  "
+                         f"fair {b.fair_odds:>5.2f}  {b.ev_pct:+6.2f}%")
+        Path(a.detail).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        DETAIL["text"] = "\n".join(lines)
+        print(f"Every price checked ({len(allp)}) written to {a.detail}", file=sys.stderr)
     print(summary, file=sys.stderr)
     print_table(bets)
     if bets:
