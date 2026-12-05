@@ -179,6 +179,21 @@ def paused(today=None) -> str:
     return ""
 
 
+def night_stop(now=None) -> bool:
+    """AUTO_STOP=03:00-09:00 (UK time): Marco, 5 Dec 2026 - if he hasn't said stop, timed scans
+    stop at 3am. A run in that window switches the Timed scan workflow off (the workflow does it)
+    until he says start again."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    spec = os.environ.get("AUTO_STOP", "").strip()
+    if "-" not in spec:
+        return False
+    now = now or datetime.now(ZoneInfo("Europe/London"))
+    a, b = (x.strip() for x in spec.split("-", 1))
+    t = now.strftime("%H:%M")
+    return a <= t < b if a <= b else (t >= a or t < b)
+
+
 def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
     """Wanted games (football, or NBA) kicking off within lead_hours. Uses The Odds API's events
     list, which costs no credits."""
@@ -247,6 +262,12 @@ def auto() -> int:
     if os.environ.get("AUTO_ON", "yes").strip().lower() not in ("yes", "on", "true", "1") \
             and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
         print("Timed scans are switched off (AUTO_ON in auto-scan.yml). Nothing to do.")
+        return 0
+    if night_stop():
+        msg = f"It's past the {os.environ['AUTO_STOP'].split('-')[0]} UK stop time, so timed scans are switching off."
+        print(msg + " Ask Claude (or Actions > Timed scan > Enable) to start them again.")
+        Path("STOP_TIMED_SCANS").write_text(msg)
+        notify("Timed scans stopped", msg + " Say start when you want them back.", "zzz")
         return 0
     p = paused()
     if p:
