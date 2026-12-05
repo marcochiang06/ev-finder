@@ -866,7 +866,7 @@ def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit
         mk = MARKET_NAMES.get(b.market, b.market.replace("_", " "))
         ko = uk_time(b.commence)[-5:]
         out.append(f"\n{b.ev_pct:+.1f}%  {BOOK_NAMES.get(b.book, b.book)}  £{b.stake:.0f} @ {b.odds:.2f}\n"
-                   f"{b.selection}{pt} ({mk})\n{b.event}, {ko}. Fair {b.fair_odds:.2f}, Pinn {b.sharp_odds:.2f}"
+                   f"{b.selection}{pt} ({mk})\n{b.event}, {ko}. Fair {b.fair_odds:.2f}, " + (f"Pinn {b.sharp_odds:.2f}" if b.sharp_odds else "from Pinn 1X2")
                    + (f"\n!! Already bet: {b.clash}" if b.clash else "")
                    + f"\nLog: {bet_cmd(b)}")
     if len(bets) > limit:
@@ -1369,7 +1369,7 @@ def main(argv: list[str] | None = None) -> None:
                 lines.append(f"\n{uk_time(b.commence)}  {b.event}")
             pt = "" if b.point is None else (f"{b.point:+g}" if b.market == "spreads" else f"{b.point:g}")
             lines.append(f"  {MARKET_NAMES.get(b.market, b.market):<13} {pt:>5}  {b.selection[:28]:<28} "
-                         f"{BOOK_NAMES.get(b.book, b.book):<18} {b.odds:>6.2f}  Pinn {b.sharp_odds:>5.2f}  "
+                         f"{BOOK_NAMES.get(b.book, b.book):<18} {b.odds:>6.2f}  Pinn {(f'{b.sharp_odds:5.2f}' if b.sharp_odds else '  1X2'):>5}  "
                          f"fair {b.fair_odds:>5.2f}  {b.ev_pct:+6.2f}%")
         Path(a.detail).write_text("\n".join(lines) + "\n", encoding="utf-8")
         DETAIL["text"] = "\n".join(lines)
