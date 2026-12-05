@@ -324,6 +324,7 @@ class Bet:
     account: str = ""  # GREEN / AMBER / RED from the bet log
     also: str = ""  # other books offering the same bet at +EV
     clash: str = ""  # bets already in the log on this game (book, selection, odds, stake)
+    done_book: bool = False  # this book already has today's value bet (shown only with SHOW_DONE_BOOKS)
     pick: bool = False  # chosen as this book's one value bet for today
 
 
@@ -613,7 +614,7 @@ def _same_game(a: str, b: str) -> bool:
     return a == b or x <= y or y <= x
 
 
-def drop_logged(bets: list[Bet], log_path: Path) -> list[Bet]:
+def drop_logged(bets: list[Bet], log_path: Path, show_done: bool | None = None) -> list[Bet]:
     """Apply the bet log to the scan:
     - a book that already has a value bet logged today (UK date) gets no more picks today;
     - the exact pick already logged (same game and selection, any book, any odds) is hidden;
@@ -634,11 +635,15 @@ def drop_logged(bets: list[Bet], log_path: Path) -> list[Bet]:
             logged.append(r)
         if r.get("kind") == "ev" and t is not None and t.astimezone(UK_TZ).date() == today:
             done_today.add(r.get("book"))
+    if show_done is None:  # SHOW_DONE_BOOKS=1 (Marco, 5 Dec 2026): show them, marked, while he learns the feed
+        show_done = _env_setting("SHOW_DONE_BOOKS", "0").strip().lower() in ("1", "yes", "on")
     keep, dupes, book_done = [], {}, set()
     for b in bets:
         if b.book in done_today:
             book_done.add(BOOK_NAMES.get(b.book, b.book))
-            continue
+            if not show_done:
+                continue
+            b.done_book = True
         ev = _teams(b.event)
         mine = [r for r in logged if _same_game(ev, _teams(r["event"]))]
         s = (b.selection + (f" {b.point:g}" if b.point is not None else "")).lower()
@@ -653,7 +658,8 @@ def drop_logged(bets: list[Bet], log_path: Path) -> list[Bet]:
                 for r in mine)
         keep.append(b)
     if book_done:
-        print("Already had today's value bet, no more picks today: " + ", ".join(sorted(book_done)), file=sys.stderr)
+        print("Already had today's value bet" + (" (shown, marked ALREADY BET TODAY)" if show_done else
+              ", no more picks today") + ": " + ", ".join(sorted(book_done)), file=sys.stderr)
     if dupes:
         print("Already logged, hidden: " + "; ".join(list(dupes)[:10]), file=sys.stderr)
     return keep
@@ -826,7 +832,8 @@ def print_table(bets: list[Bet]) -> None:
         ("Also at", lambda b: b.also),
         ("PinnAge", lambda b: "" if b.sharp_age_min is None else f"{b.sharp_age_min:.0f}m"),
         ("Gap", lambda b: "" if b.gap_min is None else f"{b.gap_min:.0f}m" + ("!" if b.gap_min > 5 else "")),
-        ("Already bet on this game", lambda b: ("!! " + b.clash) if b.clash else ""),
+        ("Already bet on this game", lambda b: ("BOOK ALREADY BET TODAY " if b.done_book else "")
+                                                + (("!! " + b.clash) if b.clash else "")),
     ]
     rows = [[f(b) for _, f in cols] for b in bets]
     widths = [max(len(h), *(len(r[i]) for r in rows)) for i, (h, _) in enumerate(cols)]
@@ -856,6 +863,8 @@ def bet_cmd(b: Bet) -> str:
 
 def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit: int = 15) -> str:
     """Short scan result for a phone notification (GitHub Actions run, 4 Dec 2026)."""
+    done_bets = [b for b in bets if b.done_book]
+    bets = [b for b in bets if not b.done_book]
     out = [f"{len(bets)} +EV bet{'s' if len(bets) != 1 else ''}. {BANKROLL_NOTE.get('text', '')}."
            + (f" {CREDITS['remaining']} left." if CREDITS.get("remaining") else "")]
     done = [n for n, u, d, f in ACCOUNTS if f]
@@ -871,6 +880,11 @@ def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit
                    + f"\nLog: {bet_cmd(b)}")
     if len(bets) > limit:
         out.append(f"\n+{len(bets) - limit} more in the GitHub run.")
+    if done_bets:
+        out.append(f"\nAt books already bet today ({len(done_bets)}), for info:")
+        out += [f"· {b.ev_pct:+.1f}% {BOOK_NAMES.get(b.book, b.book)} {b.selection}"
+                + ("" if b.point is None else (f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}"))
+                + f" @{b.odds:.2f}, {b.event}" for b in done_bets[:10]]
     small = [b for b in (near or []) if b.ev_pct > 0]
     if small:
         out.append(f"\nAlso above 0% EV, no stake ({len(small)}):")
@@ -920,7 +934,8 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
         f"<tr class='{e((b.account.split() or [''])[0].lower())}'><td class='ev'>{b.ev_pct:+.2f}%</td><td><b>£{b.stake:.0f}</b></td>"
         f"<td>{e(b.book)}{'<br><small>also ' + e(b.also) + '</small>' if b.also else ''}</td><td><span class='acct'>{e(b.account)}</span></td><td><b>{b.odds:.2f}</b></td>"
         f"<td>{b.fair_odds:.2f}{gap_note(b)}</td><td>{e(sel(b))}</td><td>{e(b.market)}</td><td>{e(b.event)}"
-        f"{'<br><small class=warn>⚠ Already bet on this game: ' + e(b.clash) + '</small>' if b.clash else ''}</td>"
+        f"{'<br><small class=warn>⚠ Already bet on this game: ' + e(b.clash) + '</small>' if b.clash else ''}"
+        f"{'<br><small class=warn>⚠ This book already has today&#39;s value bet</small>' if b.done_book else ''}</td>"
         f"<td>{e(uk_time(b.commence))}</td>"
         f"<td>{copy_btn(log_cmd(b.book, b.event, b.market, sel(b), b.odds, b.stake, b.fair_odds))}</td></tr>"
         for b in bets
