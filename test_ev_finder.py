@@ -482,3 +482,21 @@ def test_odds_api_is_default_football_path(monkeypatch, tmp_path, capsys):
     assert "alternate_totals_corners" in by_id[("e1",)]
     out = capsys.readouterr()
     assert "Betano" in out.out + out.err  # betano_uk renamed back, so the value bet shows as Betano
+
+
+def test_timed_scan_helpers(tmp_path, monkeypatch):
+    import cloud
+    from datetime import date
+    text = ("2 +EV bets. Bankroll £1,000.00. 900 left.\n\n"
+            "+3.1%  Sky Bet  £10 @ 2.10\nArsenal (Match result)\nArsenal v Chelsea, 15:00. Fair 2.04, Pinn 2.00\n\n"
+            "+2.2%  Unibet  £5 @ 1.95\nOver 2.5 (Total)\nAjax v PSV, 17:30. Fair 1.91, Pinn 1.88\n\n"
+            "Check Pinnacle hasn't moved before you bet.")
+    ids = cloud.bet_ids(text)
+    assert ids == {"Sky Bet | Arsenal (Match result) | Arsenal v Chelsea",
+                   "Unibet | Over 2.5 (Total) | Ajax v PSV"}
+    monkeypatch.setattr(cloud, "SEEN", tmp_path / "seen.txt")
+    cloud.write_seen(ids)
+    assert cloud.read_seen() == ids
+    monkeypatch.setenv("AUTO_PAUSE", "2026-12-15..2027-01-15")
+    assert cloud.paused(date(2026, 12, 20)) and cloud.paused(date(2027, 1, 15))
+    assert not cloud.paused(date(2026, 12, 14)) and not cloud.paused(date(2027, 1, 16))

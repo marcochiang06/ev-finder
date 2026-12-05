@@ -24,6 +24,7 @@ No dependencies beyond Python 3.10+ (pytest only for the tests).
 Scans can run on GitHub's computers, started from the GitHub app on your phone. They only run when you tap Run.
 
 - **Scan**: GitHub app > ev-finder > Actions > Scan > Run workflow. Pick football or nba, optionally hours. Odds source defaults to The Odds API. The result (every +EV bet, best first, bankroll, credits left) arrives as an ntfy notification; tap it to open the run.
+- **Timed scan** (automatic, The Odds API): football every 30 minutes 10:00-21:30 UK, but only when a wanted game kicks off in the next 2 hours (that check is free); NBA once at 22:00. Your phone only buzzes for new +EV bets. Paused 15 Dec 2026 to 15 Jan 2027 (`AUTO_PAUSE` in `.github/workflows/auto-scan.yml`), and skipped when fewer than 5,000 credits are left. Turn off: Actions > Timed scan > Disable workflow.
 - **Bet log**: Actions > Bet log > Run workflow, paste the betlog command (e.g. `settle 52 --result win`, or `bankroll`). Several: separate with `;`.
 - Keys live in repo Settings > Secrets and variables > Actions: `ODDSRELAY_API_KEY`, `ODDS_API_KEY`, `NTFY_TOPIC`. Never in files.
 - `bets.csv` is now kept in the (private) repo so phone and Mac see the same bets. `betlog.py add/settle/edit` and `addbook.py` upload it automatically; the scan scripts download the latest first. `python3 gitsync.py` syncs by hand.

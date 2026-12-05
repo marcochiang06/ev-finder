@@ -1,5 +1,5 @@
 # Phone scan: GitHub app > ev-finder > Actions > "Scan" > Run workflow.
-# Runs only when you tap Run (no schedule). Result comes to your phone through ntfy.
+# Runs when you tap Run. Timed scans are in auto-scan.yml. Result comes to your phone through ntfy.
 name: Scan
 run-name: ${{ inputs.sport }} scan
 on:
