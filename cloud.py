@@ -236,7 +236,8 @@ def auto() -> int:
         return 0
     import ev_finder as ef
     left_books = open_books()
-    if not left_books:
+    all_books = os.environ.get("AUTO_ALL_BOOKS", "").strip() in ("1", "yes", "on")
+    if not left_books and not all_books:
         print("Every book has its value bet for today, so no scan (cost: 0 credits).")
         summary("## No scan\nEvery book has its value bet for today.")
         return 0
@@ -250,7 +251,7 @@ def auto() -> int:
         summary(f"## Timed scan skipped\n{msg}")
         return 0
     os.environ["PROVIDER"] = "theoddsapi"
-    if os.environ.get("AUTO_ALL_BOOKS", "").strip() in ("1", "yes", "on"):
+    if all_books:
         # Marco, 5 Dec 2026: show every book (done ones marked) while he learns the feed. Costs ~2x
         # (13 bookies incl. Pinnacle = 2 Odds API regions instead of 1).
         os.environ["SHOW_DONE_BOOKS"] = "1"
