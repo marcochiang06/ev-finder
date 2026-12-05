@@ -17,8 +17,8 @@ on:
       provider:
         description: Odds source
         type: choice
-        options: [oddsrelay, theoddsapi]
-        default: oddsrelay
+        options: [theoddsapi, oddsrelay]
+        default: theoddsapi
 permissions:
   contents: read
 concurrency:

@@ -55,7 +55,16 @@ def _env_setting(name: str, default: str) -> str:
 # Other UK keys: betfred_uk,betvictor,betway
 # Ruled out by Marco (2026-12-01): betmgm, coral, ladbrokes_uk, midnite; bwin (2026-12-02)
 # BallyBet comes only through OddsRelay; The Odds API run skips it. Midnite is on neither.
-DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,williamhill,ballybet,boylesports,livescorebet,betuk,grosvenor,betano,bet365,betfair_sb_uk,betvictor,virginbet,betfred_uk")
+# Unibet UK back on 5 Dec 2026 (Marco): The Odds API carries it.
+DEFAULT_BOOKS = _env_setting("BOOKS", "paddypower,skybet,williamhill,ballybet,boylesports,livescorebet,betuk,grosvenor,betano,bet365,betfair_sb_uk,betvictor,virginbet,betfred_uk,unibet_uk")
+# The Odds API is the main odds source from 5 Dec 2026 (OddsRelay trial ran out). PROVIDER=oddsrelay
+# in .env, or --provider oddsrelay, switches back.
+DEFAULT_PROVIDER = _env_setting("PROVIDER", "theoddsapi")
+# Books The Odds API doesn't carry in the UK: they drop out of scans on it.
+NOT_ON_ODDS_API = {"ballybet", "bet365", "betuk", "tote", "sportingbet"}
+# Our name -> The Odds API's key, where they differ.
+ODDS_API_KEYS = {"betano": "betano_uk"}
+FROM_ODDS_API = {v: k for k, v in ODDS_API_KEYS.items()}
 
 
 # --------------------------------------------------------------------------- #
@@ -175,6 +184,47 @@ def add_event_markets(events: list[dict], markets: list[str], bookmakers: list[s
                 ev["bookmakers"].append(b)
     print(f"Extra markets fetched for {len(events)} games, credits left {CREDITS.get('remaining')}",
           file=sys.stderr)
+
+
+def odds_api_sports(key: str) -> list[dict]:
+    """The Odds API's in-season sports (free: costs no credits). Also notes the credit balance."""
+    url = f"{API_BASE}/sports?{urllib.parse.urlencode({'apiKey': key})}"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as resp:
+            if resp.headers.get("x-requests-remaining") is not None:
+                CREDITS["remaining"] = resp.headers.get("x-requests-remaining")
+                CREDITS["start"] = resp.headers.get("x-requests-remaining")
+                CREDITS["used_month"] = resp.headers.get("x-requests-used")
+            return json.load(resp)
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            sys.exit("The Odds API rejected your key. Check ODDS_API_KEY in .env (no spaces or quotes).")
+        print(f"Couldn't list The Odds API's sports ({e.code}); using the built-in league list.", file=sys.stderr)
+    except urllib.error.URLError as e:
+        print(f"Couldn't list The Odds API's sports ({getattr(e, 'reason', e)}); using the built-in league list.",
+              file=sys.stderr)
+    return []
+
+
+def football_sport_keys(key: str, leagues_spec: str) -> list[str]:
+    """The Odds API football competitions to ask for: in-season ones your LEAGUES setting wants
+    (each competition with games in the window costs credits; empty ones are free)."""
+    import leagues as lg
+    names = lg.allowed_names(leagues_spec)
+    sports = odds_api_sports(key)
+    if not sports:
+        return FOOTBALL + ["soccer_netherlands_eredivisie"]
+    keys = [s["key"] for s in sports if s.get("group", "").lower() == "soccer" and not s.get("has_outrights")
+            and lg.wanted_competition(s.get("title"), s.get("key"), names)]
+    if names is not None and "@top5" in names:
+        # Every competition with games costs credits, so only ask for the countries the league
+        # sets cover (e.g. not Ecuador's "Serie A").
+        ok = ("soccer_epl", "soccer_efl", "soccer_england", "soccer_fa_cup", "soccer_spain", "soccer_italy",
+              "soccer_germany", "soccer_france", "soccer_netherlands", "soccer_uefa")
+        if "@top10" in names:
+            ok += ("soccer_portugal", "soccer_belgium", "soccer_spl", "soccer_scotland")
+        keys = [k for k in keys if k.startswith(ok)]
+    return keys
 
 
 def fetch_odds(sport: str, markets: list[str], bookmakers: list[str], key: str,
@@ -937,7 +987,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--list-markets", action="store_true",
                     help="show which markets each bookie has for the first 3 games, then stop")
     ap.add_argument("--provider", choices=["oddsrelay", "theoddsapi"], default=None,
-                    help="odds source. Default: OddsRelay when ODDSRELAY_API_KEY is in .env, else The Odds API")
+                    help="odds source. Default: The Odds API (PROVIDER in .env); --provider oddsrelay for OddsRelay")
     ap.add_argument("--leagues", default=None,
                     help="top5 (default, plus Champions/Europa League), top10, all, or your own names, "
                          "comma separated (LEAGUES in .env)")
@@ -1002,7 +1052,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--csv", help="also write results to this CSV file")
     ap.add_argument("--phone", help="also write a short phone-friendly result to this text file")
     ap.add_argument("--tokens", action="store_true",
-                    help="OddsRelay: show your token balance and what the first part of a scan would cost now. Free, spends nothing")
+                    help="show your credit/token balance (OddsRelay: also what the first part of a scan would cost now). Free, spends nothing")
     a = ap.parse_args(argv)
 
     soft = [b.strip() for b in a.books.split(",") if b.strip()]
@@ -1022,6 +1072,7 @@ def main(argv: list[str] | None = None) -> None:
             a.hours = float(_env_setting("NBA_HOURS_AHEAD", "8") or 0)
     a.leagues_given = a.leagues is not None
     a.leagues = a.leagues or _env_setting("LEAGUES", "top5")
+    a.markets_given = a.markets is not None
     if a.markets is None:
         a.markets = "h2h" if a.extra_markets else "h2h,spreads,totals"
     markets = [m.strip() for m in a.markets.split(",") if m.strip()]
@@ -1043,7 +1094,16 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Only games kicking off in the next {hours:g} hours (until {hi.astimezone(UK_TZ):%a %H:%M} UK). "
               f"Use --hours 0 for no limit.", file=sys.stderr)
     sports = FOOTBALL if a.sports.strip().lower() in ("football", "soccer") else a.sports.split(",")
-    provider = a.provider or ("oddsrelay" if _env_setting("ODDSRELAY_API_KEY", "") else "theoddsapi")
+    provider = a.provider or DEFAULT_PROVIDER
+    if provider == "theoddsapi" and not a.nba and a.sports == "upcoming":
+        # Football on The Odds API: one request per competition with games in the window (main
+        # 1X2), then per game: goals, corners, BTTS, double chance (ODDS_API_FOOTBALL_MARKETS).
+        a.sports = "football"
+        if not a.extra_markets:
+            a.extra_markets = _env_setting("ODDS_API_FOOTBALL_MARKETS", ",".join(EXTRA_FOOTBALL))
+        if a.markets == "h2h,spreads,totals" and not a.markets_given:
+            a.markets = "h2h"
+        markets = [m.strip() for m in a.markets.split(",") if m.strip()]
     if a.sample:
         events = [e for e in json.loads(Path(a.sample).read_text()) if in_window(e, window)]
     elif provider == "oddsrelay":
@@ -1077,18 +1137,62 @@ def main(argv: list[str] | None = None) -> None:
             Path(a.save_raw).write_text(json.dumps(events, indent=1))
     else:
         key = load_api_key()
-        soft = [b for b in soft if b not in ("ballybet", "bet365")]  # not on The Odds API (UK)
+        gone = [b for b in soft if b in NOT_ON_ODDS_API]
+        soft = [b for b in soft if b not in NOT_ON_ODDS_API]
+        if gone:
+            print(f"Not on The Odds API, so not scanned: {', '.join(BOOK_NAMES.get(b, b) for b in gone)}",
+                  file=sys.stderr)
+        api_books = [a.sharp] + [ODDS_API_KEYS.get(b, b) for b in soft]
+        if a.tokens:
+            odds_api_sports(key)
+            print(f"The Odds API: {CREDITS.get('remaining', '?')} credits left, "
+                  f"{CREDITS.get('used_month', '?')} used this month. This check cost nothing.")
+            n = len(api_books)
+            print(f"A scan asks for {n} bookies = {-(-n // 10)} region(s): each competition with games costs "
+                  f"{-(-n // 10)} credit(s) per market, and each game about {-(-n // 10)} per extra market.")
+            return
+        if a.sports.strip().lower() in ("football", "soccer"):
+            sports = football_sport_keys(key, a.leagues)
+            print(f"The Odds API: checking {len(sports)} competitions ({len(api_books)} bookies)", file=sys.stderr)
+        else:
+            odds_api_sports(key)  # free; notes the credit balance before the scan
         events = []
         for sport in sports:
-            events += fetch_odds(sport.strip(), markets, [a.sharp] + soft, key, window)
+            events += fetch_odds(sport.strip(), markets, api_books, key, window)
+        for ev in events:
+            for b in ev.get("bookmakers", []):
+                b["key"] = FROM_ODDS_API.get(b["key"], b["key"])
         if a.list_markets:
-            list_event_markets(events, [a.sharp] + soft, key)
+            list_event_markets(events, api_books, key)
             return
         extra = [m.strip() for m in a.extra_markets.split(",") if m.strip()]
         if extra:
-            add_event_markets(events, extra, [a.sharp] + soft, key)
+            # Per-game markets cost credits per game, so only for games Pinnacle prices and,
+            # for football, that pass the league filter.
+            want = [ev for ev in events if any(b["key"] == a.sharp for b in ev.get("bookmakers", []))]
+            if a.sports.strip().lower() in ("football", "soccer"):
+                import leagues as lg
+                names = lg.allowed_names(a.leagues)
+                want = [ev for ev in want if lg.keep(ev, names)]
+            # Ban-risk filter: no Eredivisie corners, so don't pay for them either.
+            ere = [ev for ev in want if "eredivisie" in lg.norm(f"{ev.get('sport_title', '')} {ev.get('sport_key', '')}")] \
+                if a.sports.strip().lower() in ("football", "soccer") else []
+            no_corners = [m for m in extra if "corners" not in m]
+            if ere and no_corners:
+                add_event_markets(ere, no_corners, api_books, key)
+            rest = [ev for ev in want if ev not in ere]
+            if rest:
+                add_event_markets(rest, extra, api_books, key)
+            for ev in want:
+                for b in ev.get("bookmakers", []):
+                    b["key"] = FROM_ODDS_API.get(b["key"], b["key"])
         if a.save_raw:
             Path(a.save_raw).write_text(json.dumps(events, indent=1))
+        try:
+            used = int(float(CREDITS["start"])) - int(float(CREDITS["remaining"]))
+            print(f"This scan used {used} Odds API credits ({CREDITS['remaining']} left)", file=sys.stderr)
+        except (KeyError, ValueError):
+            pass
 
     if a.bankroll is None:
         from betlog import current_bankroll, read_log

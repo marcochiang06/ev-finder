@@ -439,3 +439,46 @@ def test_nba_alt_lines_within_range():
     pts = {b.point for b in bets}
     assert -8.0 in pts          # whole-number alt line 2.5 from main: kept
     assert -11.5 not in pts     # 6 points from main: outside the 3-point range
+
+
+def test_odds_api_is_default_football_path(monkeypatch, tmp_path, capsys):
+    """5 Dec 2026: The Odds API is the default. Football asks only for wanted competitions,
+    per-game extras only for kept games, no Eredivisie corners, Betano as betano_uk,
+    books not on the API dropped, Unibet scanned."""
+    import ev_finder as ef
+    from datetime import datetime, timedelta, timezone
+    monkeypatch.setattr(ef, "DEFAULT_PROVIDER", "theoddsapi")
+    monkeypatch.setattr(ef, "load_api_key", lambda: "k")
+    sports = [{"key": k, "group": "Soccer", "title": t, "has_outrights": False} for k, t in [
+        ("soccer_epl", "EPL"), ("soccer_ecuador_serie_a", "Serie A - Ecuador"),
+        ("soccer_england_league1", "League 1"), ("soccer_netherlands_eredivisie", "Dutch Eredivisie")]]
+    monkeypatch.setattr(ef, "odds_api_sports", lambda key: sports)
+    ko = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    asked, extras = [], []
+
+    def ev(i, sport, title, h, a):
+        return {"id": i, "sport_key": sport, "sport_title": title, "commence_time": ko, "home_team": h,
+                "away_team": a, "bookmakers": [{"key": "pinnacle", "markets": [{"key": "h2h", "outcomes": [
+                    {"name": h, "price": 2.0}, {"name": a, "price": 4.0}, {"name": "Draw", "price": 3.6}]}]},
+                    {"key": "betano_uk", "markets": [{"key": "h2h", "outcomes": [
+                        {"name": h, "price": 2.2}, {"name": a, "price": 3.5}, {"name": "Draw", "price": 3.4}]}]}]}
+
+    def fake_fetch(sport, markets, books, key, window):
+        asked.append((sport, tuple(markets), tuple(books)))
+        return {"soccer_epl": [ev("e1", sport, "EPL", "Arsenal", "Chelsea")],
+                "soccer_netherlands_eredivisie": [ev("e2", sport, "Dutch Eredivisie", "Ajax", "PSV Eindhoven")]
+                }.get(sport, [])
+    monkeypatch.setattr(ef, "fetch_odds", fake_fetch)
+    monkeypatch.setattr(ef, "add_event_markets", lambda evs, m, b, k: extras.append(([e["id"] for e in evs], m)))
+    ef.main(["--log", str(tmp_path / "bets.csv"), "--bankroll", "1000"])
+    got = {s for s, _, _ in asked}
+    assert got == {"soccer_epl", "soccer_netherlands_eredivisie"}
+    books = asked[0][2]
+    assert "unibet_uk" in books and "betano_uk" in books and "betano" not in books
+    assert not {"bet365", "ballybet", "betuk", "tote"} & set(books)
+    assert asked[0][1] == ("h2h",)
+    by_id = {tuple(ids): m for ids, m in extras}
+    assert not any("corners" in m for m in by_id[("e2",)])
+    assert "alternate_totals_corners" in by_id[("e1",)]
+    out = capsys.readouterr()
+    assert "Betano" in out.out + out.err  # betano_uk renamed back, so the value bet shows as Betano
