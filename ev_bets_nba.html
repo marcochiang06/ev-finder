@@ -1,0 +1,57 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>EV bets</title><style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#e5e5e5;--ev:#0a7d32;--amber:#b06d00;--red:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--mut:#999;--line:#2a2a2a;--ev:#4cc775;--amber:#f0a83a;--red:#ff6b61}}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;margin:16px}
+table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500}.ev{color:var(--ev);font-weight:600}small,.m{color:var(--mut)}
+tr.amber .acct{color:var(--amber)}tr.red,tr.full{opacity:.5}tr.red .acct{color:var(--red)}
+div.wrap{overflow-x:auto}.accts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.acc{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}.acc.full{color:var(--red);border-color:var(--red)}small.warn{color:var(--amber)}button.cp{font:12px system-ui;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}.sum{border:1px solid var(--line);border-radius:8px;padding:10px 12px}</style>
+<h1>EV bets</h1><p class=m>Bankroll £966.49. Updated Sat 05 Dec 20:50 UK time. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown, and check Pinnacle hasn't moved first.</p>
+<div class=accts><span class='acc'><b>BoyleSports</b> open today</span><span class='acc'><b>Grosvenor</b> open today</span><span class='acc'><b>Betano</b> open today</span><span class='acc'><b>BetVictor</b> open today</span><span class='acc'><b>Betfred</b> open today</span></div>
+<p class=sum>Scanned 2 games (0 already started, skipped); 2 have Pinnacle prices. Bookies with prices on those games: boylesports (2), grosvenor (2), betano (2), betvictor (2), betfred_uk (2). Sports: NBA. Markets (games priced): totals grosvenor 2, betvictor 2, betano 2, pinnacle 2; h2h boylesports 2, betfred_uk 2, betvictor 2, betano 2, pinnacle 2; spreads pinnacle 2; alternate_spreads pinnacle 2; alternate_totals pinnacle 2. API credits left: 95680.</p>
+<div class=wrap><h2>Singles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
+<th>Bet</th><th>Market</th><th>Game</th><th>Kick-off (UK)</th><th></th></tr><tr><td colspan=11>No +EV bets right now.</td></tr></table><h2>Closest to +EV</h2><p class=m>Not bets. These are the best prices found that are still below your minimum EV, shown so you can see the scan worked.</p><table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th><th>Market</th><th>Game</th><th>Kick-off (UK)</th></tr><tr><td class='m'>-2.99%</td><td>betfred_uk</td><td><b>1.53</b></td><td>1.58</td><td>Portland Trail Blazers</td><td>h2h</td><td>Portland Trail Blazers v Memphis Grizzlies</td><td>Sun 06 Dec 03:10</td></tr><tr><td class='m'>-4.24%</td><td>grosvenor</td><td><b>1.91</b></td><td>2.00</td><td>Over 223.5</td><td>totals</td><td>Portland Trail Blazers v Memphis Grizzlies</td><td>Sun 06 Dec 03:10</td></tr><tr><td class='m'>-4.57%</td><td>betano</td><td><b>1.45</b></td><td>1.52</td><td>Boston Celtics</td><td>h2h</td><td>Detroit Pistons v Boston Celtics</td><td>Sun 06 Dec 00:40</td></tr><tr><td class='m'>-4.57%</td><td>betvictor</td><td><b>1.45</b></td><td>1.52</td><td>Boston Celtics</td><td>h2h</td><td>Detroit Pistons v Boston Celtics</td><td>Sun 06 Dec 00:40</td></tr><tr><td class='m'>-4.57%</td><td>betfred_uk</td><td><b>1.45</b></td><td>1.52</td><td>Boston Celtics</td><td>h2h</td><td>Detroit Pistons v Boston Celtics</td><td>Sun 06 Dec 00:40</td></tr></table><h2>Every price checked</h2><details><summary>Show all (game, market, line, book, odds, Pinnacle, fair, EV%)</summary><pre>Every price checked: 28 (game | market | line | selection | book | odds | Pinnacle | fair | EV%)
+
+Sun 06 Dec 00:40  Detroit Pistons v Boston Celtics
+  Match result         Boston Celtics               Betano               1.45  Pinn  1.50  fair  1.52   -4.57%
+  Match result         Boston Celtics               BetVictor            1.45  Pinn  1.50  fair  1.52   -4.57%
+  Match result         Boston Celtics               Betfred              1.45  Pinn  1.50  fair  1.52   -4.57%
+  Match result         Boston Celtics               BoyleSports          1.44  Pinn  1.50  fair  1.52   -5.23%
+  Match result         Detroit Pistons              Betano               2.65  Pinn  2.83  fair  2.92   -9.41%
+  Match result         Detroit Pistons              BetVictor            2.65  Pinn  2.83  fair  2.92   -9.41%
+  Match result         Detroit Pistons              Betfred              2.65  Pinn  2.83  fair  2.92   -9.41%
+  Match result         Detroit Pistons              BoyleSports          2.62  Pinn  2.83  fair  2.92  -10.43%
+  Total         206.5  Over                         Betano               1.90  Pinn  1.94  fair  2.00   -5.26%
+  Total         206.5  Over                         BetVictor            1.90  Pinn  1.94  fair  2.00   -5.26%
+  Total         206.5  Over                         Grosvenor            1.89  Pinn  1.94  fair  2.00   -5.76%
+  Total         206.5  Under                        Betano               1.90  Pinn  1.93  fair  2.00   -4.74%
+  Total         206.5  Under                        BetVictor            1.90  Pinn  1.93  fair  2.00   -4.74%
+  Total         206.5  Under                        Grosvenor            1.89  Pinn  1.93  fair  2.00   -5.24%
+
+Sun 06 Dec 03:10  Portland Trail Blazers v Memphis Grizzlies
+  Match result         Memphis Grizzlies            BoyleSports          2.50  Pinn  2.63  fair  2.73   -8.51%
+  Match result         Memphis Grizzlies            Betano               2.50  Pinn  2.63  fair  2.73   -8.51%
+  Match result         Memphis Grizzlies            BetVictor            2.50  Pinn  2.63  fair  2.73   -8.51%
+  Match result         Memphis Grizzlies            Betfred              2.50  Pinn  2.63  fair  2.73   -8.51%
+  Match result         Portland Trail Blazers       Betfred              1.53  Pinn  1.55  fair  1.58   -2.99%
+  Match result         Portland Trail Blazers       BoyleSports          1.50  Pinn  1.55  fair  1.58   -4.89%
+  Match result         Portland Trail Blazers       Betano               1.50  Pinn  1.55  fair  1.58   -4.89%
+  Match result         Portland Trail Blazers       BetVictor            1.50  Pinn  1.55  fair  1.58   -4.89%
+  Total         223.5  Over                         Grosvenor            1.91  Pinn  1.93  fair  2.00   -4.24%
+  Total         223.5  Over                         Betano               1.90  Pinn  1.93  fair  2.00   -4.74%
+  Total         223.5  Over                         BetVictor            1.90  Pinn  1.93  fair  2.00   -4.74%
+  Total         223.5  Under                        Betano               1.90  Pinn  1.94  fair  2.00   -5.26%
+  Total         223.5  Under                        BetVictor            1.90  Pinn  1.94  fair  2.00   -5.26%
+  Total         223.5  Under                        Grosvenor            1.88  Pinn  1.94  fair  2.00   -6.26%</pre></details></div>
+<p class=m>After placing a bet, press its button and paste into Terminal (in the ev-finder folder) to log it.
+Settle later with <code>python3 betlog.py settle ID --result win|loss|void</code>. <code>python3 betlog.py report</code> shows your bankroll.</p>
+<script>
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button.cp"); if (!b) return;
+  const t = b.dataset.cmd, done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy log command", 1500); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  function fallback() { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a);
+    a.select(); try { document.execCommand("copy"); done(); } catch (e) { prompt("Copy this:", t); } a.remove(); }
+});
+</script>
