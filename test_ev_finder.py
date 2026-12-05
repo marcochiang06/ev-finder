@@ -616,3 +616,17 @@ def test_clv_capture_and_merge(tmp_path, monkeypatch):
     assert clv.merge_closing(log, other) == 1
     after = betlog.read_log(other)
     assert len(after) == 2 and after[0]["closing_odds"] == row["closing_odds"]
+
+
+def test_night_stop(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import cloud
+    uk = ZoneInfo("Europe/London")
+    monkeypatch.setenv("AUTO_STOP", "03:00-09:00")
+    assert cloud.night_stop(datetime(2026, 12, 6, 3, 0, tzinfo=uk))
+    assert cloud.night_stop(datetime(2026, 12, 6, 8, 59, tzinfo=uk))
+    assert not cloud.night_stop(datetime(2026, 12, 6, 2, 55, tzinfo=uk))
+    assert not cloud.night_stop(datetime(2026, 12, 6, 9, 0, tzinfo=uk))
+    monkeypatch.setenv("AUTO_STOP", "")
+    assert not cloud.night_stop(datetime(2026, 12, 6, 4, 0, tzinfo=uk))
