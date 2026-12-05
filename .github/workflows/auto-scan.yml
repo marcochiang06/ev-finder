@@ -43,7 +43,7 @@ jobs:
           AUTO_NBA_LEAD_HOURS: "8"
           # "1": fetch and show every book, marking ones that already have today's value bet (about
           # double the credits). "0": only books still open today. Marco chose "1" for now (5 Dec).
-          AUTO_ALL_BOOKS: "1"
+          AUTO_ALL_BOOKS: "0"
           # No timed scans while Marco is abroad (no betting outside the UK). Comma-separate more ranges.
           AUTO_PAUSE: "2026-12-15..2027-01-15"
           AUTO_LEAD_HOURS: "2"

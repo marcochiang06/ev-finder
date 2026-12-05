@@ -635,8 +635,8 @@ def drop_logged(bets: list[Bet], log_path: Path, show_done: bool | None = None) 
             logged.append(r)
         if r.get("kind") == "ev" and t is not None and t.astimezone(UK_TZ).date() == today:
             done_today.add(r.get("book"))
-    if show_done is None:  # Default on (Marco, 5 Dec 2026): always show books already bet today, marked; SHOW_DONE_BOOKS=0 hides them
-        show_done = _env_setting("SHOW_DONE_BOOKS", "1").strip().lower() in ("1", "yes", "on")
+    if show_done is None:  # Off again (Marco, 5 Dec 17:53): hide books already bet today; SHOW_DONE_BOOKS=1 shows them, marked
+        show_done = _env_setting("SHOW_DONE_BOOKS", "0").strip().lower() in ("1", "yes", "on")
     keep, dupes, book_done = [], {}, set()
     for b in bets:
         if b.book in done_today:

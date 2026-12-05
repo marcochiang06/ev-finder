@@ -273,8 +273,8 @@ def test_one_value_bet_per_book_per_day(tmp_path):
     bets = _run(soft_books=["bet365"])
     for b in bets:
         b.book = "skybet"
-    assert drop_logged(bets, log, show_done=False) == []
-    shown = drop_logged(bets, log)  # default: shown, marked (Marco, 5 Dec 2026)
+    assert drop_logged(bets, log) == []  # default: hidden (Marco, 5 Dec 17:53)
+    shown = drop_logged(bets, log, show_done=True)  # SHOW_DONE_BOOKS=1: shown, marked
     assert shown == bets and all(b.done_book for b in shown)
     for b in bets:
         b.book = "paddypower"
