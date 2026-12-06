@@ -17,7 +17,6 @@ on:
         default: football
 permissions:
   contents: write  # to save the latest results page on the 'results' branch
-  actions: write   # to switch this workflow off at the nightly stop time (AUTO_STOP)
 concurrency:
   group: ev-finder
   cancel-in-progress: false
@@ -54,19 +53,12 @@ jobs:
           DETAIL_TO_PHONE: "0"
           AUTO_MIN_CREDITS: "5000"
           CLV_LEAD_MIN: "12"
-          AUTO_STOP: "03:00-09:00"  # UK time: a run in this window switches timed scans off until Marco says start
+          AUTO_STOP: "03:00-09:00"  # UK time: runs in this window do nothing (cron-job.org should not call then anyway)
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           echo "Timed scan started $(TZ=Europe/London date '+%a %d %b %H:%M') UK" | tee run-log.txt
           python3 cloud.py auto 2>&1 | tee -a run-log.txt
-      - name: Switch timed scans off (nightly stop time)
-        if: always()
-        run: |
-          [ -f STOP_TIMED_SCANS ] || exit 0
-          curl -sS -X PUT -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/auto-scan.yml/disable" \
-            && echo "Timed scan workflow disabled."
       - name: Save closing prices (CLV, backtesting) to bets.csv + closing_lines.csv
         if: always()
         run: |
