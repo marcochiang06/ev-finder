@@ -1044,7 +1044,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--list-leagues", action="store_true",
                     help="show every competition in the feed and whether it's kept, then stop")
     ap.add_argument("--hours", type=float, default=None,
-                    help="only games kicking off within this many hours (HOURS_AHEAD in .env, default 3; 0 = no limit)")
+                    help="only games kicking off within this many hours (HOURS_AHEAD in .env, default 6; 0 = no limit)")
     ap.add_argument("--day", choices=["today", "tomorrow"],
                     help="only games starting today/tomorrow (UK time)")
     ap.add_argument("--nba", action="store_true",
@@ -1149,7 +1149,7 @@ def main(argv: list[str] | None = None) -> None:
     markets = [m.strip() for m in a.markets.split(",") if m.strip()]
 
     window = day_window(a.day) if a.day else None
-    hours = a.hours if a.hours is not None else float(_env_setting("HOURS_AHEAD", "3") or 0)
+    hours = a.hours if a.hours is not None else float(_env_setting("HOURS_AHEAD", "6") or 0)
     if a.hours is None and a.day == "tomorrow":
         hours = 0  # asking for tomorrow means all of tomorrow unless --hours is given
     if hours > 0 and not a.sample:

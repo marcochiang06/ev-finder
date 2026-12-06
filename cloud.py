@@ -253,7 +253,7 @@ def open_books() -> list[str]:
 def auto() -> int:
     """Timed scan of every sport in AUTO_SPORTS (default football,nba; SPORT=nba does NBA only).
     Each sport is scanned only if a wanted game kicks off soon: football within AUTO_LEAD_HOURS
-    (default 2), NBA within AUTO_NBA_LEAD_HOURS (default 3). Checking is free. Only books with no
+    (default 6), NBA within AUTO_NBA_LEAD_HOURS (default 3). Checking is free. Only books with no
     value bet today are fetched. Phone notification only for new +EV bets."""
     sport = os.environ.get("SPORT", "football").strip().lower()
     sports = ["nba"] if sport == "nba" else \
@@ -299,7 +299,7 @@ def auto() -> int:
     for sp in sports:
         name = "NBA" if sp == "nba" else "Football"
         lead = float(os.environ.get("AUTO_NBA_LEAD_HOURS" if sp == "nba" else "AUTO_LEAD_HOURS",
-                                    "3" if sp == "nba" else "2") or 2)
+                                    "3" if sp == "nba" else "6") or 6)
         games = kickoff_soon(lead, sp)
         if not games:
             print(f"{name}: no wanted games kick off in the next {lead:g} hours, so no scan (cost: 0 credits).")
