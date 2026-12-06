@@ -180,9 +180,8 @@ def paused(today=None) -> str:
 
 
 def night_stop(now=None) -> bool:
-    """AUTO_STOP=03:00-09:00 (UK time): Marco, 5 Dec 2026 - if he hasn't said stop, timed scans
-    stop at 3am. A run in that window switches the Timed scan workflow off (the workflow does it)
-    until he says start again."""
+    """AUTO_STOP=03:00-09:00 (UK time): Marco, 5 Dec 2026 - timed scans stop at 3am. Runs in
+    that window do nothing."""
     from datetime import datetime
     from zoneinfo import ZoneInfo
     spec = os.environ.get("AUTO_STOP", "").strip()
@@ -264,10 +263,9 @@ def auto() -> int:
         print("Timed scans are switched off (AUTO_ON in auto-scan.yml). Nothing to do.")
         return 0
     if night_stop():
-        msg = f"It's past the {os.environ['AUTO_STOP'].split('-')[0]} UK stop time, so timed scans are switching off."
-        print(msg + " Ask Claude (or Actions > Timed scan > Enable) to start them again.")
-        Path("STOP_TIMED_SCANS").write_text(msg)
-        notify("Timed scans stopped", msg + " Say start when you want them back.", "zzz")
+        # Marco, 6 Dec 2026: don't switch the workflow off (cron-job.org then fails and disables
+        # itself). The cron job's own hours stop the calls at 3am; this is just a safety net.
+        print(f"Night time (after {os.environ['AUTO_STOP'].split('-')[0]} UK), so no scan (cost: 0 credits).")
         return 0
     p = paused()
     if p:
