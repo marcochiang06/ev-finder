@@ -663,3 +663,15 @@ def test_clv_saves_book_close_for_backtesting(tmp_path, monkeypatch):
     rows = betlog.read_log(log)
     assert rows[0]["closing_odds"] and not rows[1]["closing_odds"]  # CLV column only for value bets
     assert any("cover bet365" in ln for ln in lines)
+
+
+def test_football_hours(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import cloud
+    uk = ZoneInfo("Europe/London")
+    monkeypatch.setenv("AUTO_FOOTBALL_HOURS", "09:00-20:00")
+    assert cloud.football_hours(datetime(2026, 12, 6, 20, 0, tzinfo=uk))
+    assert not cloud.football_hours(datetime(2026, 12, 6, 20, 5, tzinfo=uk))
+    assert not cloud.football_hours(datetime(2026, 12, 7, 0, 30, tzinfo=uk))
+    assert cloud.football_hours(datetime(2026, 12, 6, 12, 0, tzinfo=uk))
