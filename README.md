@@ -182,7 +182,7 @@ region. `--sports upcoming` with 3 markets = 3 credits per run.
 would cost right now. It is free and spends nothing. The end of every normal run also prints "Tokens left".
 
 ## Time window
-By default a run only scans games kicking off in the next 3 hours (HOURS_AHEAD=3 in .env).
+By default a run only scans games kicking off in the next 6 hours (HOURS_AHEAD=6 in .env).
 `--hours 6` widens it for one run, `--hours 0` removes the limit, and `--day tomorrow` scans all of tomorrow.
 
 The first OddsRelay call reads the whole UK football board: it costs about the same (~185 tokens)
