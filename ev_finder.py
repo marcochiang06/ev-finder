@@ -1049,7 +1049,7 @@ def main(argv: list[str] | None = None) -> None:
                     help="only games starting today/tomorrow (UK time)")
     ap.add_argument("--nba", action="store_true",
                     help="scan the NBA instead of football: moneyline, point spread and total points, "
-                         "main lines only, no player props. Looks NBA_HOURS_AHEAD hours ahead (default 8)")
+                         "main lines only, no player props. Looks NBA_HOURS_AHEAD hours ahead (default 3)")
     ap.add_argument("--sports", default="upcoming",
                     help="comma list of Odds API sport keys, 'football' (top leagues), or 'upcoming' (default)")
     ap.add_argument("--markets", default=None,
@@ -1140,7 +1140,7 @@ def main(argv: list[str] | None = None) -> None:
         a.sports, a.markets = "basketball_nba", "h2h,spreads,totals"
         a.extra_markets = "alternate_spreads,alternate_totals"
         if a.hours is None and not a.day:
-            a.hours = float(_env_setting("NBA_HOURS_AHEAD", "8") or 0)
+            a.hours = float(_env_setting("NBA_HOURS_AHEAD", "3") or 0)
     a.leagues_given = a.leagues is not None
     a.leagues = a.leagues or _env_setting("LEAGUES", "top5")
     a.markets_given = a.markets is not None
