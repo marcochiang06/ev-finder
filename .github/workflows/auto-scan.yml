@@ -40,7 +40,7 @@ jobs:
           SPORT: ${{ inputs.sport || 'football' }}
           # "football" (what the timer sends) scans every sport below; "nba" scans NBA only.
           AUTO_SPORTS: "football,nba"
-          AUTO_NBA_LEAD_HOURS: "3"
+          AUTO_NBA_LEAD_HOURS: "6"
           # "1": fetch and show every book, marking ones that already have today's value bet (about
           # double the credits). "0": only books still open today. Marco chose "1" for now (5 Dec).
           AUTO_ALL_BOOKS: "0"

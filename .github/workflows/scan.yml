@@ -11,7 +11,7 @@ on:
         options: [football, nba]
         default: football
       hours:
-        description: "Hours ahead (leave blank: football 6, NBA 3)"
+        description: "Hours ahead (leave blank: football 6, NBA 6)"
         type: string
         required: false
       provider:
