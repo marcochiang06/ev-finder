@@ -193,6 +193,19 @@ def night_stop(now=None) -> bool:
     return a <= t < b if a <= b else (t >= a or t < b)
 
 
+def football_hours(now=None) -> bool:
+    """AUTO_FOOTBALL_HOURS=09:00-20:00 (UK): Marco, 6 Dec 2026 - last football timed scan at 8pm.
+    NBA isn't affected. Empty = any time."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    spec = os.environ.get("AUTO_FOOTBALL_HOURS", "").strip()
+    if "-" not in spec:
+        return True
+    now = now or datetime.now(ZoneInfo("Europe/London"))
+    a, b = (x.strip() for x in spec.split("-", 1))
+    return a <= now.strftime("%H:%M") <= b
+
+
 def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
     """Wanted games (football, or NBA) kicking off within lead_hours. Uses The Odds API's events
     list, which costs no credits."""
@@ -300,6 +313,9 @@ def auto() -> int:
         name = "NBA" if sp == "nba" else "Football"
         lead = float(os.environ.get("AUTO_NBA_LEAD_HOURS" if sp == "nba" else "AUTO_LEAD_HOURS",
                                     "6" if sp == "nba" else "6") or 6)
+        if sp != "nba" and not football_hours():
+            print(f"Football: outside {os.environ.get('AUTO_FOOTBALL_HOURS')} UK, so no scan (cost: 0 credits).")
+            continue
         games = kickoff_soon(lead, sp)
         if not games:
             print(f"{name}: no wanted games kick off in the next {lead:g} hours, so no scan (cost: 0 credits).")
