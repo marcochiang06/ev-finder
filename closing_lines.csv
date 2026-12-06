@@ -1,3 +1,3 @@
 bet_id,captured_at,kickoff,sport,event,kind,book,market,selection,bet_odds,book_close,pinnacle_close,pinnacle_fair_close,clv_pct,book_move_pct
-82,2026-12-06T15:05:25Z,2026-12-06T15:15:00Z,soccer_spain_la_liga,Athletic Bilbao v Real Madrid,ev,paddypower,totals_corners,Over 10.5,2.400,2.100,2.110,2.230,7.62,14.29
+82,2026-12-06T15:10:32Z,2026-12-06T15:15:00Z,soccer_spain_la_liga,Athletic Bilbao v Real Madrid,ev,paddypower,totals_corners,Over 10.5,2.400,2.100,2.110,2.230,7.62,14.29
 89,2026-12-06T13:55:24Z,2026-12-06T14:00:00Z,soccer_epl,Newcastle v Sunderland,ev,livescorebet,totals_corners,Over 8.5,1.580,1.600,1.490,1.546,2.20,-1.25
