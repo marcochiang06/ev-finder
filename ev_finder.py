@@ -1217,6 +1217,7 @@ def main(argv: list[str] | None = None) -> None:
         key = load_api_key()
         gone = [b for b in soft if b in NOT_ON_ODDS_API]
         soft = [b for b in soft if b not in NOT_ON_ODDS_API]
+        listed_books = [b for b in listed_books if b not in NOT_ON_ODDS_API]  # not scanned, so not "open"
         if gone:
             print(f"Not on The Odds API, so not scanned: {', '.join(BOOK_NAMES.get(b, b) for b in gone)}",
                   file=sys.stderr)
@@ -1330,6 +1331,9 @@ def main(argv: list[str] | None = None) -> None:
 
     nba_kw = {"alt_range": NBA_ALT_RANGE, "skip_quarter": False} if a.nba else {}
     if a.nba:
+        # Games scanned table on the NBA page too (Marco, 6 Dec 2026)
+        for ev in sorted(events, key=lambda x: x.get("commence_time") or ""):
+            KEPT.append((uk_time(ev.get("commence_time")), f"{ev.get('home_team')} v {ev.get('away_team')}", "NBA"))
         # How many spread/total lines Pinnacle offers per game (shows whether alt lines came through)
         nl = {"spreads": [], "totals": []}
         for ev in events:
