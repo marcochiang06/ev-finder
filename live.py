@@ -44,8 +44,8 @@ def refresh(src: str = "ev_bets.html") -> str:
     when = git("log", "-1", "--format=%s", "FETCH_HEAD").stdout.strip()
     banner = (f"<meta http-equiv=refresh content={EVERY}>"
               f"<div style='background:#fff3cd;padding:6px 10px;font:14px sans-serif'>"
-              f"Live: {when}. Checks GitHub every minute. Timed scans only re-scan when a game kicks off "
-              f"within 2 hours and a book is still open, so an older time can be normal.</div>")
+              f"Live: {when}. Checks GitHub every minute. Timed scans only re-scan when a game kicks off soon "
+              f"(football within 6 hours, NBA within 3) and a book is still open, so an older time can be normal.</div>")
     out.write_text(banner + page.stdout, encoding="utf-8")
     return f"Updated: {when}"
 

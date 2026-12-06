@@ -545,6 +545,10 @@ def find_bets(
                         )
                     )
     bets.sort(key=lambda b: b.ev_pct, reverse=True)
+    # A book can list the same line in two markets (totals + alternate_totals): keep it once.
+    seen: set = set()
+    bets = [b for b in bets if not ((k := (b.book, b.event, b.market, b.selection, b.point)) in seen
+                                    or seen.add(k))]
     return bets
 
 
@@ -973,10 +977,12 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
         "<h2>Doubles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Odds</th><th>Leg 1</th><th>Leg 2</th><th></th></tr>"
         + (drows or "<tr><td colspan=6>No +EV doubles.</td></tr>") + "</table>")
     stamp = datetime.now(UK_TZ).strftime("%a %d %b %H:%M") + " UK time"
-    accts = "".join(
-        f"<span class='acc{' full' if f else ''}'><b>{e(n)}</b> "
-        + ("value bet done today" if f else "open today") + "</span>"
-        for n, u, d, f in ACCOUNTS)
+    # Marco, 6 Dec 2026: list the books already done today too, not only the open ones
+    done_n = [n for n, u, d, f in ACCOUNTS if f]
+    open_n = [n for n, u, d, f in ACCOUNTS if not f]
+    accts = ((f"<div><span class='acc full'><b>Done today</b> (value bet placed, not scanned): "
+              f"{e(', '.join(done_n))}</span></div>" if done_n else "")
+             + (f"<div><span class='acc'><b>Open today</b>: {e(', '.join(open_n))}</span></div>" if open_n else ""))
     page = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>EV bets</title><style>
 :root{{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#e5e5e5;--ev:#0a7d32;--amber:#b06d00;--red:#b3261e}}
@@ -1118,6 +1124,7 @@ def main(argv: list[str] | None = None) -> None:
     if any(b in soft for b in paused):
         print(f"Paused (prices not verified): {', '.join(b for b in soft if b in paused)}", file=sys.stderr)
         soft = [b for b in soft if b not in paused]
+    listed_books = list(soft)  # every book, incl. ones skipped below, for the done/open list
     if a.open_books_only:
         # Timed scans (Marco, 5 Dec 2026): 1 value bet per book per day, so a book that's done
         # today needn't be fetched. Pinnacle + up to 9 books = 1 region = half the credits.
@@ -1273,7 +1280,7 @@ def main(argv: list[str] | None = None) -> None:
     BANKROLL_NOTE["text"] = f"Bankroll £{a.bankroll:,.2f}"
     from betlog import read_log as _rl, ev_today as _today
     _rows = _rl(Path(a.log)) if Path(a.log).exists() else []
-    for bk in soft:
+    for bk in listed_books:
         done = _today(_rows, bk) > 0
         ACCOUNTS.append((BOOK_NAMES.get(bk, bk), "done" if done else "open", 0, done))
     print("Today (1 value bet per book): " + ", ".join(f"{n} {u}" for n, u, d, f in ACCOUNTS), file=sys.stderr)
@@ -1367,6 +1374,9 @@ def main(argv: list[str] | None = None) -> None:
         long_odds=a.long_odds, long_min_ev=0.0, **nba_kw,
     ) if b.ev_pct > 0 and (b.book, b.event, b.market, b.selection, b.point) not in shown]
     small = sorted(drop_logged(small, Path(a.log)), key=lambda b: -b.ev_pct)
+    _seen: set = set()  # a book listing the same line in two markets (e.g. totals + alternate_totals)
+    small = [b for b in small if not ((k := (b.book, b.event, b.market, b.selection, b.point)) in _seen
+                                       or _seen.add(k))]
     if small:
         near = small
     if a.detail:
