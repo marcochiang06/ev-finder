@@ -38,7 +38,7 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 39,2026-12-03T17:19:07+00:00,betfair_sb_uk,mug,Juve/Sevilla/Getafe,,"Treble Juventus, Sevilla, Getafe",2.63,10.0,,,loss,0,
 40,2026-12-03T17:30:17+00:00,skybet,mug,Valencia/Osasuna,,Double Valencia + Osasuna,2.53,2.0,,,win,5.06,
 41,2026-12-03T17:30:23+00:00,betuk,mug,Real Jaen v Valencia,,Over 2.5 goals,1.57,5.0,,,loss,0,
-42,2026-12-03T17:30:27+00:00,betvictor,mug,Leeds/Bournemouth/Man Utd,,"Treble Leeds, Bournemouth, Man Utd",2.61,2.0,,,,,
+42,2026-12-03T17:30:27+00:00,betvictor,mug,Leeds/Bournemouth/Man Utd,,"Treble Leeds, Bournemouth, Man Utd",2.61,2.0,,,loss,0,
 43,2026-12-03T17:32:26+00:00,williamhill,ev,SD Amorebieta v Osasuna,totals,Under 3.5,1.5,20.0,1.457,,win,30.0,
 44,2026-12-03T17:47:18+00:00,betuk,ev,CD Atlético Paso v Sevilla,h2h,Sevilla,1.33,20.0,1.301,,win,26.6,
 45,2026-12-03T17:51:59+00:00,betuk,mug,Spurs v Fulham / Juve v Sassuolo,,Spurs win & BTTS + Juventus,4.66,0.0,,,loss,0,10.0
