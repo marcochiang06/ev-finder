@@ -101,4 +101,4 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 102,2026-12-07T19:15:50+00:00,unibet_uk,ev,Chicago Bulls v Brooklyn Nets,spreads,Brooklyn Nets +5.5,1.73,20.0,1.647,,,,
 103,2026-12-07T20:15:20+00:00,grosvenor,ev,New Orleans Pelicans v Golden State Warriors,totals,Under 234.5,1.87,5.0,1.832,,,,
 104,2026-12-07T23:08:37+00:00,virginbet,ev,Seattle Seahawks v Dallas Cowboys,totals,Under 53.5,1.73,10.0,1.693,,,,
-105,2026-12-07T23:21:11+00:00,paddypower,mug,Fiorentina,builder,Fiorentina builder (free bet),3.0,0.0,,,,,5.0
+105,2026-12-07T23:21:11+00:00,paddypower,mug,Fiorentina,builder,Fiorentina builder (free bet),3.0,0.0,,,win,9.98,5.0
