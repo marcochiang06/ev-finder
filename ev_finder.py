@@ -222,7 +222,8 @@ def football_sport_keys(key: str, leagues_spec: str) -> list[str]:
         # Every competition with games costs credits, so only ask for the countries the league
         # sets cover (e.g. not Ecuador's "Serie A").
         ok = ("soccer_epl", "soccer_efl", "soccer_england", "soccer_fa_cup", "soccer_spain", "soccer_italy",
-              "soccer_germany", "soccer_france", "soccer_netherlands", "soccer_uefa")
+              "soccer_germany", "soccer_france", "soccer_netherlands", "soccer_uefa",
+              "soccer_spl", "soccer_portugal_primeira_liga")  # added 7 Dec 2026
         if "@top10" in names:
             ok += ("soccer_portugal", "soccer_belgium", "soccer_spl", "soccer_scotland")
         keys = [k for k in keys if k.startswith(ok)]
