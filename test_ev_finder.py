@@ -677,16 +677,21 @@ def test_football_hours(monkeypatch):
     assert cloud.football_hours(datetime(2026, 12, 6, 12, 0, tzinfo=uk))
 
 
-def test_start_times(monkeypatch):
+def test_start_times(monkeypatch, tmp_path):
     from datetime import datetime
     from zoneinfo import ZoneInfo
     import cloud
     uk = ZoneInfo("Europe/London")
-    monkeypatch.setenv("AUTO_FOOTBALL_HOURS", "11:30-20:00")
+    p = tmp_path / "start_times.csv"
+    p.write_text("date,football,nba\n2026-12-07,11:30,18:00\n")
+    monkeypatch.setattr(cloud, "START_TIMES", str(p))
+    monkeypatch.setattr(cloud.start_time, "__defaults__", (None, str(p)))
+    monkeypatch.setenv("AUTO_FOOTBALL_HOURS", "09:00-20:00")
     assert not cloud.football_hours(datetime(2026, 12, 7, 11, 20, tzinfo=uk))
     assert cloud.football_hours(datetime(2026, 12, 7, 11, 30, tzinfo=uk))
-    monkeypatch.setenv("AUTO_NBA_HOURS", "18:00-03:00")
+    assert not cloud.football_hours(datetime(2026, 12, 7, 20, 10, tzinfo=uk))
+    assert cloud.football_hours(datetime(2026, 12, 8, 9, 10, tzinfo=uk))  # no row: 9am default
     assert not cloud.nba_hours(datetime(2026, 12, 7, 17, 50, tzinfo=uk))
     assert cloud.nba_hours(datetime(2026, 12, 7, 18, 0, tzinfo=uk))
-    assert cloud.nba_hours(datetime(2026, 12, 8, 1, 30, tzinfo=uk))
-    assert not cloud.nba_hours(datetime(2026, 12, 8, 12, 0, tzinfo=uk))
+    assert cloud.nba_hours(datetime(2026, 12, 8, 1, 30, tzinfo=uk))  # still 7 Dec's night
+    assert cloud.nba_hours(datetime(2026, 12, 8, 12, 0, tzinfo=uk))  # no row: any time

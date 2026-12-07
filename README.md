@@ -211,3 +211,8 @@ fair price, CLV % and how far your book's price moved (`book_move_pct`). Value b
 cover singles with a market the feed carries. Books not on The Odds API (bet365, BallyBet,
 BetUK, Tote) show `not on feed` for book_close. Adding your book to the Pinnacle call costs
 no extra credits.
+
+### Day-by-day start times for timed scans
+`start_times.csv` holds one row per day: `date,football,nba` (UK times), e.g. `2026-12-07,11:30,18:00`.
+Football timed scans run from that time until 8pm; NBA from that time until 3am. A day with no row
+keeps the defaults (football from 9am, NBA any time). Edit it in the GitHub app or ask Claude.
