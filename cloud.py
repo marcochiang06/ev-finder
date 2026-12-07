@@ -91,10 +91,11 @@ def last_lines(text: str, n: int = 6) -> str:
 
 def scan(quiet_if_nothing_new: bool = False) -> int:
     sport = os.environ.get("SPORT", "football").strip().lower()
-    sfx = "_nba" if sport == "nba" else ""  # football and NBA keep separate pages (5 Dec 2026)
+    us = sport in ("nba", "nfl")
+    sfx = f"_{sport}" if us else ""  # each sport keeps its own page (NBA 5 Dec, NFL 7 Dec 2026)
     args = ["ev_finder.py", "--phone", str(PHONE), "--html", str(HERE / f"ev_bets{sfx}.html")]
-    if sport == "nba":
-        args.append("--nba")
+    if us:
+        args.append(f"--{sport}")
     hours = os.environ.get("HOURS", "").strip()
     if hours:
         try:
@@ -110,7 +111,7 @@ def scan(quiet_if_nothing_new: bool = False) -> int:
     if provider in ("oddsrelay", "theoddsapi"):
         args += ["--provider", provider]
     code, out = run(args)
-    name = "NBA" if sport == "nba" else "Football"
+    name = sport.upper() if us else "Football"
     window = next((ln for ln in out.splitlines() if ln.startswith("Only games kicking off")), "")
     if code != 0 or not PHONE.exists():
         notify(f"{name} scan failed", last_lines(out) or "No output.", "x")
@@ -246,6 +247,13 @@ def nba_hours(now=None) -> bool:
     return in_window(f"{start}-03:00" if start else "", now)
 
 
+def nfl_hours(now=None) -> bool:
+    """NFL timed scans start at that day's start time in start_times.csv (Marco, 7 Dec 2026);
+    with no start time for the day, any time. The 3am night stop still applies."""
+    start = start_time("nfl", now)
+    return in_window(f"{start}-03:00" if start else "", now)
+
+
 def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
     """Wanted games (football, or NBA) kicking off within lead_hours. Uses The Odds API's events
     list, which costs no credits."""
@@ -260,8 +268,8 @@ def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
     now = datetime.now(timezone.utc)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     games = []
-    nba = sport_name == "nba"
-    for sport in (["basketball_nba"] if nba else ef.football_sport_keys(key, spec)):
+    us = ef.US_SPORTS.get(sport_name)
+    for sport in ([us["key"]] if us else ef.football_sport_keys(key, spec)):
         q = urllib.parse.urlencode({"apiKey": key, "commenceTimeFrom": now.strftime(fmt),
                                     "commenceTimeTo": (now + timedelta(hours=lead_hours)).strftime(fmt)})
         try:
@@ -271,7 +279,7 @@ def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
             print(f"  {sport}: couldn't list games ({e})")
             continue
         games += [f"{ef.uk_time(e.get('commence_time'))} {e['home_team']} v {e['away_team']}"
-                  for e in evs if (lg.is_nba(e) if nba else lg.keep(e, names))]
+                  for e in evs if (us or lg.keep(e, names))]
     return sorted(games)
 
 
@@ -309,7 +317,7 @@ def auto() -> int:
     (default 6), NBA within AUTO_NBA_LEAD_HOURS (default 6). Checking is free. Only books with no
     value bet today are fetched. Phone notification only for new +EV bets."""
     sport = os.environ.get("SPORT", "football").strip().lower()
-    sports = ["nba"] if sport == "nba" else \
+    sports = [sport] if sport in ("nba", "nfl") else \
         [x.strip() for x in os.environ.get("AUTO_SPORTS", "football").split(",") if x.strip()]
     if os.environ.get("AUTO_ON", "yes").strip().lower() not in ("yes", "on", "true", "1") \
             and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
@@ -350,10 +358,13 @@ def auto() -> int:
         os.environ["OPEN_BOOKS_ONLY"] = "1"
     code = 0
     for sp in sports:
-        name = "NBA" if sp == "nba" else "Football"
-        lead = float(os.environ.get("AUTO_NBA_LEAD_HOURS" if sp == "nba" else "AUTO_LEAD_HOURS",
-                                    "6" if sp == "nba" else "6") or 6)
-        if sp != "nba" and not football_hours():
+        name = sp.upper() if sp in ("nba", "nfl") else "Football"
+        lead = float(os.environ.get({"nba": "AUTO_NBA_LEAD_HOURS", "nfl": "AUTO_NFL_LEAD_HOURS"}.get(
+            sp, "AUTO_LEAD_HOURS"), "6") or 6)
+        if sp == "nfl" and not nfl_hours():
+            print(f"NFL: today's timed scans start at {start_time('nfl')} UK, so no scan yet (cost: 0 credits).")
+            continue
+        if sp not in ("nba", "nfl") and not football_hours():
             st = start_time("football")
             print(f"Football: outside {(st + '-' + os.environ.get('AUTO_FOOTBALL_HOURS', '-').split('-')[1]) if st else os.environ.get('AUTO_FOOTBALL_HOURS')} UK, so no scan (cost: 0 credits).")
             continue

@@ -101,7 +101,7 @@ def _sport_keys(key: str) -> list[str]:
         keys = ef.football_sport_keys(key, ef._env_setting("LEAGUES", "top5"))
     except Exception:  # noqa: BLE001
         keys = []
-    return list(keys) + ["basketball_nba"]
+    return list(keys) + ["basketball_nba", "americanfootball_nfl"]
 
 
 def upcoming(key: str, lead_min: float) -> list[dict]:
