@@ -695,3 +695,19 @@ def test_start_times(monkeypatch, tmp_path):
     assert cloud.nba_hours(datetime(2026, 12, 7, 18, 0, tzinfo=uk))
     assert cloud.nba_hours(datetime(2026, 12, 8, 1, 30, tzinfo=uk))  # still 7 Dec's night
     assert cloud.nba_hours(datetime(2026, 12, 8, 12, 0, tzinfo=uk))  # no row: any time
+
+
+def test_nfl_sport(monkeypatch, tmp_path):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import cloud
+    import ev_finder as ef
+    assert ef.US_SPORTS["nfl"]["key"] == "americanfootball_nfl"
+    uk = ZoneInfo("Europe/London")
+    p = tmp_path / "start_times.csv"
+    p.write_text("date,football,nba,nfl\n2026-12-13,12:00,20:00,15:00\n")
+    monkeypatch.setattr(cloud.start_time, "__defaults__", (None, str(p)))
+    assert not cloud.nfl_hours(datetime(2026, 12, 13, 14, 50, tzinfo=uk))
+    assert cloud.nfl_hours(datetime(2026, 12, 13, 15, 0, tzinfo=uk))
+    assert cloud.nfl_hours(datetime(2026, 12, 14, 1, 30, tzinfo=uk))
+    assert cloud.nfl_hours(datetime(2026, 12, 15, 1, 30, tzinfo=uk))  # no row: any time

@@ -2,7 +2,7 @@
 
     python3 live.py      (or ./live.sh)   - leave Terminal open; Ctrl+C stops it
 
-Opens two tabs, football and NBA. Every minute it fetches the pages the timed scans save on GitHub (the private 'results'
+Opens three tabs, football, NBA and NFL. Every minute it fetches the pages the timed scans save on GitHub (the private 'results'
 branch, using your normal git login) into ev_live.html. The tab reloads itself every minute.
 """
 from __future__ import annotations
@@ -13,7 +13,8 @@ import webbrowser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PAGES = {"ev_bets.html": HERE / "ev_live.html", "ev_bets_nba.html": HERE / "ev_live_nba.html"}  # football, NBA
+PAGES = {"ev_bets.html": HERE / "ev_live.html", "ev_bets_nba.html": HERE / "ev_live_nba.html",
+         "ev_bets_nfl.html": HERE / "ev_live_nfl.html"}  # football, NBA, NFL (7 Dec 2026)
 OUT = PAGES["ev_bets.html"]
 EVERY = 60  # seconds
 
@@ -52,7 +53,7 @@ def refresh(src: str = "ev_bets.html") -> str:
 
 def main() -> None:
     for src, out in PAGES.items():
-        print(("NBA: " if "nba" in src else "Football: ") + refresh(src))
+        print(("NBA: " if "nba" in src else "NFL: " if "nfl" in src else "Football: ") + refresh(src))
         webbrowser.open(out.resolve().as_uri())
     print("Leave this window open. Press Ctrl+C to stop.")
     last = ""

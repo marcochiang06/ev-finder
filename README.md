@@ -213,6 +213,12 @@ BetUK, Tote) show `not on feed` for book_close. Adding your book to the Pinnacle
 no extra credits.
 
 ### Day-by-day start times for timed scans
-`start_times.csv` holds one row per day: `date,football,nba` (UK times), e.g. `2026-12-07,11:30,18:00`.
-Football timed scans run from that time until 8pm; NBA from that time until 3am. A day with no row
-keeps the defaults (football from 9am, NBA any time). Edit it in the GitHub app or ask Claude.
+`start_times.csv` holds one row per day: `date,football,nba,nfl` (UK times), e.g. `2026-12-07,11:30,18:00,`.
+Football timed scans run from that time until 8pm; NBA and NFL from that time until 3am. A day with no row
+keeps the defaults (football from 9am, NBA and NFL any time). Edit it in the GitHub app or ask Claude.
+
+### NFL
+`./nfl.sh` (or Actions → Scan → nfl) scans the NFL: moneyline, spreads and totals, main lines plus alt
+lines within 3 points of Pinnacle's (NFL_ALT_SPREAD_RANGE / NFL_ALT_TOTALS_RANGE). Same rules as NBA:
+shares the 1 value bet per book per day. Timed scans include it in the same run (AUTO_SPORTS), with
+its own page (ev_bets_nfl.html). Needs The Odds API.

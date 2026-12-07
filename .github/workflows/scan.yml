@@ -8,10 +8,10 @@ on:
       sport:
         description: Sport
         type: choice
-        options: [football, nba]
+        options: [football, nba, nfl]
         default: football
       hours:
-        description: "Hours ahead (leave blank: football 6, NBA 6)"
+        description: "Hours ahead (leave blank: football 6, NBA 6, NFL 6)"
         type: string
         required: false
       provider:

@@ -5,7 +5,7 @@
 #   has its value bet, runs cost nothing.
 # Your phone only gets a notification when there is a NEW +EV bet (not the same ones again).
 name: Timed scan
-run-name: timed scan (${{ inputs.sport == 'nba' && 'nba' || 'football + nba' }})
+run-name: timed scan (${{ (inputs.sport == 'nba' || inputs.sport == 'nfl') && inputs.sport || 'football + nba + nfl' }})
 on:
   # Started every 5 minutes by Marco's cron-job.org timer (GitHub's own timer didn't fire, 5 Dec).
   workflow_dispatch:
@@ -13,7 +13,7 @@ on:
       sport:
         description: Sport (test a timed run now)
         type: choice
-        options: [football, nba]
+        options: [football, nba, nfl]
         default: football
 permissions:
   contents: write  # to save the latest results page on the 'results' branch
@@ -38,9 +38,10 @@ jobs:
         env:
           EVF_NO_SYNC: "1"
           SPORT: ${{ inputs.sport || 'football' }}
-          # "football" (what the timer sends) scans every sport below; "nba" scans NBA only.
-          AUTO_SPORTS: "football,nba"
+          # "football" (what the timer sends) scans every sport below in one run; "nba"/"nfl" only that one.
+          AUTO_SPORTS: "football,nba,nfl"
           AUTO_NBA_LEAD_HOURS: "6"
+          AUTO_NFL_LEAD_HOURS: "6"
           # "1": fetch and show every book, marking ones that already have today's value bet (about
           # double the credits). "0": only books still open today. Marco chose "1" for now (5 Dec).
           AUTO_ALL_BOOKS: "0"

@@ -364,6 +364,16 @@ NBA_ALT_RANGE = {
     "spreads": float(_env_setting("NBA_ALT_SPREAD_RANGE", "3")),
     "totals": float(_env_setting("NBA_ALT_TOTALS_RANGE", "5")),
 }
+# NFL (Marco, 7 Dec 2026): same idea, main lines + alt spreads/totals near Pinnacle's main line.
+NFL_ALT_RANGE = {
+    "spreads": float(_env_setting("NFL_ALT_SPREAD_RANGE", "3")),
+    "totals": float(_env_setting("NFL_ALT_TOTALS_RANGE", "3")),
+}
+# US sports scanned like the NBA: Odds API sport key, page label, alt-line range, hours setting.
+US_SPORTS = {
+    "nba": {"key": "basketball_nba", "label": "NBA", "alt": NBA_ALT_RANGE, "hours": "NBA_HOURS_AHEAD"},
+    "nfl": {"key": "americanfootball_nfl", "label": "NFL", "alt": NFL_ALT_RANGE, "hours": "NFL_HOURS_AHEAD"},
+}
 
 
 def _group_line(outs: list[dict], home: str) -> float:
@@ -1056,6 +1066,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--nba", action="store_true",
                     help="scan the NBA instead of football: moneyline, point spread and total points, "
                          "main lines only, no player props. Looks NBA_HOURS_AHEAD hours ahead (default 6)")
+    ap.add_argument("--nfl", action="store_true",
+                    help="scan the NFL instead of football: moneyline, spreads and totals, main lines plus "
+                         "alt lines near Pinnacle's. Looks NFL_HOURS_AHEAD hours ahead (default 6)")
     ap.add_argument("--sports", default="upcoming",
                     help="comma list of Odds API sport keys, 'football' (top leagues), or 'upcoming' (default)")
     ap.add_argument("--markets", default=None,
@@ -1116,6 +1129,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--tokens", action="store_true",
                     help="show your credit/token balance (OddsRelay: also what the first part of a scan would cost now). Free, spends nothing")
     a = ap.parse_args(argv)
+    a.us = "nba" if a.nba else ("nfl" if a.nfl else None)
+    us = US_SPORTS.get(a.us)
 
     soft = [b.strip() for b in a.books.split(",") if b.strip()]
     # Books on hold because the feed's prices didn't match the bookie's own site (BallyBet, 1 Dec 2026).
@@ -1140,14 +1155,14 @@ def main(argv: list[str] | None = None) -> None:
             if a.phone:
                 Path(a.phone).write_text("0 +EV bets. Every book has its value bet for today.")
             return
-    if a.nba:
-        # NBA (Marco, 3 Dec 2026): main lines only. Tip-offs are about 00:00-03:30 UK, so look further ahead.
+    if us:
+        # NBA (Marco, 3 Dec 2026), NFL (7 Dec): main lines only. Tip-offs are about 00:00-03:30 UK, so look further ahead.
         # Alt spreads/totals near the main line: OddsRelay returns every line in "handicap"/"over_under";
         # The Odds API needs the per-game alternate_* markets.
-        a.sports, a.markets = "basketball_nba", "h2h,spreads,totals"
+        a.sports, a.markets = us["key"], "h2h,spreads,totals"
         a.extra_markets = "alternate_spreads,alternate_totals"
         if a.hours is None and not a.day:
-            a.hours = float(_env_setting("NBA_HOURS_AHEAD", "6") or 0)
+            a.hours = float(_env_setting(us["hours"], "6") or 0)
     a.leagues_given = a.leagues is not None
     a.leagues = a.leagues or _env_setting("LEAGUES", "top5")
     a.markets_given = a.markets is not None
@@ -1173,7 +1188,7 @@ def main(argv: list[str] | None = None) -> None:
               f"Use --hours 0 for no limit.", file=sys.stderr)
     sports = FOOTBALL if a.sports.strip().lower() in ("football", "soccer") else a.sports.split(",")
     provider = a.provider or DEFAULT_PROVIDER
-    if provider == "theoddsapi" and not a.nba and a.sports == "upcoming":
+    if provider == "theoddsapi" and not us and a.sports == "upcoming":
         # Football on The Odds API: one request per competition with games in the window (main
         # 1X2), then per game: goals, corners, BTTS, double chance (ODDS_API_FOOTBALL_MARKETS).
         a.sports = "football"
@@ -1184,6 +1199,8 @@ def main(argv: list[str] | None = None) -> None:
         markets = [m.strip() for m in a.markets.split(",") if m.strip()]
     if a.sample:
         events = [e for e in json.loads(Path(a.sample).read_text()) if in_window(e, window)]
+    elif provider == "oddsrelay" and a.us == "nfl":
+        sys.exit("The NFL scan needs The Odds API (--provider theoddsapi).")
     elif provider == "oddsrelay":
         import oddsrelay
         key = _env_setting("ODDSRELAY_API_KEY", "")
@@ -1286,7 +1303,7 @@ def main(argv: list[str] | None = None) -> None:
         ACCOUNTS.append((BOOK_NAMES.get(bk, bk), "done" if done else "open", 0, done))
     print("Today (1 value bet per book): " + ", ".join(f"{n} {u}" for n, u, d, f in ACCOUNTS), file=sys.stderr)
 
-    is_football = not a.nba and (a.sports.strip().lower() in ("football", "soccer") or a.sports.startswith("soccer")
+    is_football = not us and (a.sports.strip().lower() in ("football", "soccer") or a.sports.startswith("soccer")
                                  or (provider == "oddsrelay" and not a.sample))
     if a.list_leagues or (is_football and not a.sample) or a.leagues_given:
         import leagues as lg
@@ -1329,11 +1346,11 @@ def main(argv: list[str] | None = None) -> None:
             top = sorted(dropped.items(), key=lambda x: -x[1])[:25]
             print("  Left out: " + "; ".join(f"{t} ({n})" for t, n in top), file=sys.stderr)
 
-    nba_kw = {"alt_range": NBA_ALT_RANGE, "skip_quarter": False} if a.nba else {}
-    if a.nba:
+    nba_kw = {"alt_range": us["alt"], "skip_quarter": False} if us else {}
+    if us:
         # Games scanned table on the NBA page too (Marco, 6 Dec 2026)
         for ev in sorted(events, key=lambda x: x.get("commence_time") or ""):
-            KEPT.append((uk_time(ev.get("commence_time")), f"{ev.get('home_team')} v {ev.get('away_team')}", "NBA"))
+            KEPT.append((uk_time(ev.get("commence_time")), f"{ev.get('home_team')} v {ev.get('away_team')}", us["label"]))
         # How many spread/total lines Pinnacle offers per game (shows whether alt lines came through)
         nl = {"spreads": [], "totals": []}
         for ev in events:
@@ -1345,9 +1362,9 @@ def main(argv: list[str] | None = None) -> None:
                            for o in m["outcomes"]}
                     if pts:
                         nl[f].append(len(pts))
-        print("NBA lines at Pinnacle per game: " + ", ".join(
+        print(f"{us['label']} lines at Pinnacle per game: " + ", ".join(
             f"{f} {sum(v) / len(v):.1f}" for f, v in nl.items() if v) + f" (alt range: spreads "
-            f"±{NBA_ALT_RANGE['spreads']:g}, totals ±{NBA_ALT_RANGE['totals']:g})", file=sys.stderr)
+            f"±{us['alt']['spreads']:g}, totals ±{us['alt']['totals']:g})", file=sys.stderr)
     bets = find_bets(
         events, a.sharp, soft, a.devig, a.min_ev, a.kelly_fraction, a.bankroll,
         a.max_kelly, a.min_odds, a.max_odds, a.max_sharp_age,
@@ -1430,7 +1447,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.csv:
         write_csv(bets, a.csv)
     if a.phone:
-        Path(a.phone).write_text(phone_text(bets, "NBA" if a.nba else "Football", near))
+        Path(a.phone).write_text(phone_text(bets, us["label"] if us else "Football", near))
 
 
 if __name__ == "__main__":
