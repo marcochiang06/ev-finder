@@ -222,3 +222,7 @@ keeps the defaults (football from 9am, NBA and NFL any time). Edit it in the Git
 lines within 3 points of Pinnacle's (NFL_ALT_SPREAD_RANGE / NFL_ALT_TOTALS_RANGE). Same rules as NBA:
 shares the 1 value bet per book per day. Timed scans include it in the same run (AUTO_SPORTS), with
 its own page (ev_bets_nfl.html). Needs The Odds API.
+
+### Leagues added 7 Dec 2026
+The default set (LEAGUES=top5) now also has the Scottish Premiership, the Conference League and
+Portugal's Primeira Liga, but for Portugal only games with Benfica, Porto or Sporting.

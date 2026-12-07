@@ -1,7 +1,7 @@
 """Which football competitions to scan.
 
 LEAGUES in .env (or --leagues) picks a set: top5 (the default: top 5 leagues, Champions
-League, Europa League, Championship, Eredivisie), top10 or all. Domestic cups for England,
+League, Europa League, Championship, Eredivisie, Scottish Premiership), top10 or all. Domestic cups for England,
 Italy, Germany and Spain are included too. You can also list
 your own names, comma separated, e.g. LEAGUES=top5,eredivisie,scottish premiership.
 
@@ -34,6 +34,15 @@ SETS = {
         # England Championship and Netherlands Eredivisie (added 1 Dec 2026)
         "efl championship", "england championship", "english championship", "sky bet championship",
         "eredivisie", "netherlands eredivisie", "dutch eredivisie",
+        # Scottish Premiership (added 7 Dec 2026; The Odds API key soccer_spl)
+        "scottish premiership", "scotland premiership", "spfl premiership", "premiership scotland", "spl",
+        "william hill premiership",
+        # Conference League and Portugal's Primeira Liga (added 7 Dec 2026). Portugal: only games
+        # with Benfica, Porto or Sporting (BIG_PORTUGAL below); smaller games look sharp.
+        "uefa europa conference league", "uefa conference league", "conference league",
+        "europa conference league",
+        "primeira liga", "portugal primeira liga", "liga portugal", "liga portugal betclic",
+        "primeira liga portugal", "portugal primeira liga",
     ],
 }
 SETS["main"] = SETS["top5"]
@@ -148,7 +157,7 @@ AMBIGUOUS = {
     "ligue 1": ("top5", FRENCH),
     "serie a": ("top5", ITALIAN),
     "championship": ("top5", ENGLISH),
-    "premiership": ("top10", SCOTTISH),
+    "premiership": ("top5", SCOTTISH),
     "pro league": ("top10", BELGIAN),
     "first division a": ("top10", BELGIAN),
 }
@@ -190,6 +199,11 @@ TOP_FLIGHT = {
 TOP_COUNTRIES.update(england=ENGLISH, italy=ITALIAN, germany=GERMAN, france=FRENCH)
 
 
+BIG_PORTUGAL = _clubs("benfica", "sl benfica", "porto", "fc porto", "sporting", "sporting cp",
+                      "sporting lisbon", "sporting clube de portugal")
+PORTUGAL = re.compile(r"\b(portug\w*|primeira liga|liga portugal|taca)\b")
+
+
 def keep(event: dict, names: set[str] | None) -> bool:
     title, comp = norm(event.get("sport_title")), norm(event.get("competition_key"))
     teams = norm(f"{event.get('home_team', '')} {event.get('away_team', '')}")
@@ -207,6 +221,10 @@ def keep(event: dict, names: set[str] | None) -> bool:
         if ENGLISH.search(home) and ENGLISH.search(away):
             return True
         if not re.search(r"\b(scot\w*|wales|welsh)\b", f"{title} {comp}"):
+            return False
+    if PORTUGAL.search(f"{title} {comp}") and names is not None and "@top10" not in names:
+        # Primeira Liga (7 Dec 2026): only Benfica, Porto or Sporting games
+        if not (title in names or comp in names) or not (BIG_PORTUGAL.search(home) or BIG_PORTUGAL.search(away)):
             return False
     if title in names or comp in names:
         return True

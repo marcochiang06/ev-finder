@@ -711,3 +711,15 @@ def test_nfl_sport(monkeypatch, tmp_path):
     assert cloud.nfl_hours(datetime(2026, 12, 13, 15, 0, tzinfo=uk))
     assert cloud.nfl_hours(datetime(2026, 12, 14, 1, 30, tzinfo=uk))
     assert cloud.nfl_hours(datetime(2026, 12, 15, 1, 30, tzinfo=uk))  # no row: any time
+
+
+def test_new_leagues_7_dec():
+    import leagues as lg
+    n = lg.allowed_names("top5")
+    k = lambda t, c, h, a: lg.keep({"sport_title": t, "competition_key": c, "home_team": h, "away_team": a}, n)
+    assert k("Premiership - Scotland", "soccer_spl", "Celtic", "Rangers")
+    assert not k("Championship - Scotland", "soccer_scotland_championship", "Partick Thistle", "Ayr United")
+    assert k("UEFA Europa Conference League", "soccer_uefa_europa_conference_league", "Chelsea", "Legia")
+    assert k("Primeira Liga - Portugal", "soccer_portugal_primeira_liga", "Benfica", "Braga")
+    assert not k("Primeira Liga - Portugal", "soccer_portugal_primeira_liga", "Estoril", "Arouca")
+    assert not k("Taca de Portugal", "soccer_portugal_cup", "Benfica", "Fafe")
