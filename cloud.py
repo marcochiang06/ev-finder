@@ -193,17 +193,30 @@ def night_stop(now=None) -> bool:
     return a <= t < b if a <= b else (t >= a or t < b)
 
 
-def football_hours(now=None) -> bool:
-    """AUTO_FOOTBALL_HOURS=09:00-20:00 (UK): Marco, 6 Dec 2026 - last football timed scan at 8pm.
-    NBA isn't affected. Empty = any time."""
+def in_window(spec: str, now=None) -> bool:
+    """'HH:MM-HH:MM' in UK time, end included; a window past midnight (18:00-03:00) wraps.
+    Empty = any time."""
     from datetime import datetime
     from zoneinfo import ZoneInfo
-    spec = os.environ.get("AUTO_FOOTBALL_HOURS", "").strip()
+    spec = (spec or "").strip()
     if "-" not in spec:
         return True
     now = now or datetime.now(ZoneInfo("Europe/London"))
     a, b = (x.strip() for x in spec.split("-", 1))
-    return a <= now.strftime("%H:%M") <= b
+    t = now.strftime("%H:%M")
+    return a <= t <= b if a <= b else (t >= a or t <= b)
+
+
+def football_hours(now=None) -> bool:
+    """AUTO_FOOTBALL_HOURS=11:30-20:00 (UK): Marco, 6-7 Dec 2026 - football timed scans start at
+    11:30, last one at 8pm. NBA isn't affected. Empty = any time."""
+    return in_window(os.environ.get("AUTO_FOOTBALL_HOURS", ""), now)
+
+
+def nba_hours(now=None) -> bool:
+    """AUTO_NBA_HOURS=18:00-03:00 (UK): Marco, 7 Dec 2026 - NBA timed scans start at 6pm.
+    Empty = any time."""
+    return in_window(os.environ.get("AUTO_NBA_HOURS", ""), now)
 
 
 def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
@@ -315,6 +328,9 @@ def auto() -> int:
                                     "6" if sp == "nba" else "6") or 6)
         if sp != "nba" and not football_hours():
             print(f"Football: outside {os.environ.get('AUTO_FOOTBALL_HOURS')} UK, so no scan (cost: 0 credits).")
+            continue
+        if sp == "nba" and not nba_hours():
+            print(f"NBA: outside {os.environ.get('AUTO_NBA_HOURS')} UK, so no scan (cost: 0 credits).")
             continue
         games = kickoff_soon(lead, sp)
         if not games:

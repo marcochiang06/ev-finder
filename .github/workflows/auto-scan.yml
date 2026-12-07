@@ -47,7 +47,8 @@ jobs:
           # No timed scans while Marco is abroad (no betting outside the UK). Comma-separate more ranges.
           AUTO_PAUSE: "2026-12-15..2027-01-15"
           AUTO_LEAD_HOURS: "6"
-          AUTO_FOOTBALL_HOURS: "09:00-20:00"  # UK: last football timed scan at 8pm (Marco, 6 Dec); NBA not affected
+          AUTO_FOOTBALL_HOURS: "11:30-20:00"  # UK: football timed scans 11:30am to 8pm (Marco, 6-7 Dec)
+          AUTO_NBA_HOURS: "18:00-03:00"  # UK: NBA timed scans from 6pm (Marco, 7 Dec); 3am night stop still applies
           # Every price checked, per game/market/line/book, in detail.txt + the results page. "0" turns it off.
           SCAN_DETAIL: "1"
           # Send that list to the phone too ("1"). Off: phone only gets alerts for +EV bets.

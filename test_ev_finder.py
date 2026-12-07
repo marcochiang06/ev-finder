@@ -675,3 +675,18 @@ def test_football_hours(monkeypatch):
     assert not cloud.football_hours(datetime(2026, 12, 6, 20, 5, tzinfo=uk))
     assert not cloud.football_hours(datetime(2026, 12, 7, 0, 30, tzinfo=uk))
     assert cloud.football_hours(datetime(2026, 12, 6, 12, 0, tzinfo=uk))
+
+
+def test_start_times(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import cloud
+    uk = ZoneInfo("Europe/London")
+    monkeypatch.setenv("AUTO_FOOTBALL_HOURS", "11:30-20:00")
+    assert not cloud.football_hours(datetime(2026, 12, 7, 11, 20, tzinfo=uk))
+    assert cloud.football_hours(datetime(2026, 12, 7, 11, 30, tzinfo=uk))
+    monkeypatch.setenv("AUTO_NBA_HOURS", "18:00-03:00")
+    assert not cloud.nba_hours(datetime(2026, 12, 7, 17, 50, tzinfo=uk))
+    assert cloud.nba_hours(datetime(2026, 12, 7, 18, 0, tzinfo=uk))
+    assert cloud.nba_hours(datetime(2026, 12, 8, 1, 30, tzinfo=uk))
+    assert not cloud.nba_hours(datetime(2026, 12, 8, 12, 0, tzinfo=uk))
