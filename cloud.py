@@ -193,17 +193,57 @@ def night_stop(now=None) -> bool:
     return a <= t < b if a <= b else (t >= a or t < b)
 
 
-def football_hours(now=None) -> bool:
-    """AUTO_FOOTBALL_HOURS=09:00-20:00 (UK): Marco, 6 Dec 2026 - last football timed scan at 8pm.
-    NBA isn't affected. Empty = any time."""
+def in_window(spec: str, now=None) -> bool:
+    """'HH:MM-HH:MM' in UK time, end included; a window past midnight (18:00-03:00) wraps.
+    Empty = any time."""
     from datetime import datetime
     from zoneinfo import ZoneInfo
-    spec = os.environ.get("AUTO_FOOTBALL_HOURS", "").strip()
+    spec = (spec or "").strip()
     if "-" not in spec:
         return True
     now = now or datetime.now(ZoneInfo("Europe/London"))
     a, b = (x.strip() for x in spec.split("-", 1))
-    return a <= now.strftime("%H:%M") <= b
+    t = now.strftime("%H:%M")
+    return a <= t <= b if a <= b else (t >= a or t <= b)
+
+
+START_TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "start_times.csv")
+
+
+def start_time(sport: str, now=None, path: str = START_TIMES) -> str:
+    """That day's start time (HH:MM, UK) for timed scans of a sport, from start_times.csv
+    (date,football,nba). Marco, 7 Dec 2026: set day by day from the day's games. Runs before
+    3am count as the previous day. No row or empty cell = no start time."""
+    import csv
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    now = now or datetime.now(ZoneInfo("Europe/London"))
+    day = (now - timedelta(hours=3)).strftime("%Y-%m-%d")
+    try:
+        with open(path, newline="") as f:
+            for row in csv.DictReader(f):
+                if (row.get("date") or "").strip() == day:
+                    return (row.get(sport) or "").strip()
+    except FileNotFoundError:
+        pass
+    return ""
+
+
+def football_hours(now=None) -> bool:
+    """AUTO_FOOTBALL_HOURS=09:00-20:00 (UK): Marco, 6 Dec 2026 - last football timed scan at 8pm.
+    A start time for the day in start_times.csv replaces the 09:00. NBA isn't affected."""
+    spec = os.environ.get("AUTO_FOOTBALL_HOURS", "").strip()
+    start = start_time("football", now)
+    if start:
+        spec = f"{start}-{spec.split('-', 1)[1].strip() if '-' in spec else '23:59'}"
+    return in_window(spec, now)
+
+
+def nba_hours(now=None) -> bool:
+    """NBA timed scans start at that day's start time in start_times.csv (Marco, 7 Dec 2026);
+    any time when the day has none. The 3am night stop still applies."""
+    start = start_time("nba", now)
+    return in_window(f"{start}-03:00" if start else "", now)
 
 
 def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
@@ -314,7 +354,11 @@ def auto() -> int:
         lead = float(os.environ.get("AUTO_NBA_LEAD_HOURS" if sp == "nba" else "AUTO_LEAD_HOURS",
                                     "6" if sp == "nba" else "6") or 6)
         if sp != "nba" and not football_hours():
-            print(f"Football: outside {os.environ.get('AUTO_FOOTBALL_HOURS')} UK, so no scan (cost: 0 credits).")
+            st = start_time("football")
+            print(f"Football: outside {(st + '-' + os.environ.get('AUTO_FOOTBALL_HOURS', '-').split('-')[1]) if st else os.environ.get('AUTO_FOOTBALL_HOURS')} UK, so no scan (cost: 0 credits).")
+            continue
+        if sp == "nba" and not nba_hours():
+            print(f"NBA: today's timed scans start at {start_time('nba')} UK, so no scan yet (cost: 0 credits).")
             continue
         games = kickoff_soon(lead, sp)
         if not games:
