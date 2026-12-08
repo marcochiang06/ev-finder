@@ -220,9 +220,14 @@ keeps the defaults (football from 9am, NBA and NFL any time). Edit it in the Git
 ### NFL
 `./nfl.sh` (or Actions → Scan → nfl) scans the NFL: moneyline, spreads and totals, main lines plus alt
 lines within 3 points of Pinnacle's (NFL_ALT_SPREAD_RANGE / NFL_ALT_TOTALS_RANGE). Same rules as NBA:
-shares the 1 value bet per book per day. Timed scans include it in the same run (AUTO_SPORTS), with
+shares the daily value-bet limit per book. Timed scans include it in the same run (AUTO_SPORTS), with
 its own page (ev_bets_nfl.html). Needs The Odds API.
 
 ### Leagues added 7 Dec 2026
 The default set (LEAGUES=top5) now also has the Scottish Premiership, the Conference League and
 Portugal's Primeira Liga, but for Portugal only games with Benfica, Porto or Sporting.
+
+### Value bets per book per day (8 Dec 2026)
+2 a day at Paddy Power, Sky Bet, William Hill, Betfair Sportsbook, Unibet, Virgin Bet and BoyleSports;
+1 at every other book. Shared across football, NBA and NFL. A book drops out of scans only once it
+hits its limit. Change with DAILY_EV_LIMITS (e.g. `paddypower:1`) in settings.env/.env.

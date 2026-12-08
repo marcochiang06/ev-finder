@@ -308,13 +308,13 @@ def clv_step() -> None:
 
 
 def open_books() -> list[str]:
-    """Books on The Odds API with no value bet logged today (bets.csv as synced to GitHub)."""
+    """Books on The Odds API still under today's value-bet limit (bets.csv as synced to GitHub)."""
     import ev_finder as ef
-    from betlog import ev_today, read_log
+    from betlog import book_done, read_log
     rows = read_log(HERE / "bets.csv")
     paused_books = {b.strip() for b in ef._env_setting("PAUSED_BOOKS", "").split(",") if b.strip()}
     return [b for b in (x.strip() for x in ef.DEFAULT_BOOKS.split(",")) if b and b not in ef.NOT_ON_ODDS_API
-            and b not in paused_books and ev_today(rows, b) == 0]
+            and b not in paused_books and not book_done(rows, b)]
 
 
 def auto() -> int:
