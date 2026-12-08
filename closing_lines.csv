@@ -6,6 +6,6 @@ bet_id,captured_at,kickoff,sport,event,kind,book,market,selection,bet_odds,book_
 98,2026-12-06T23:10:30Z,2026-12-06T23:11:00Z,basketball_nba,Cleveland Cavaliers v Orlando Magic,ev,betano,h2h,Cleveland Cavaliers,1.900,1.900,1.810,1.856,2.37,0.00
 100,2026-12-07T00:10:28Z,2026-12-07T00:12:00Z,basketball_nba,Minnesota Timberwolves v Los Angeles Clippers,ev,virginbet,totals,Under 219.5,1.800,1.810,1.910,1.978,-9.00,-0.55
 101,2026-12-07T19:55:26Z,2026-12-07T20:00:00Z,soccer_spain_la_liga,Sevilla v Málaga,ev,paddypower,totals_corners,Over 9.5,2.200,2.100,2.010,2.105,4.51,4.76
-103,2026-12-08T01:05:25Z,2026-12-08T01:10:00Z,basketball_nba,New Orleans Pelicans v Golden State Warriors,ev,grosvenor,totals,Under 234.5,1.870,,1.940,2.005,-6.73,
-104,2026-12-08T01:05:25Z,2026-12-08T01:15:00Z,americanfootball_nfl,Seattle Seahawks v Dallas Cowboys,ev,virginbet,totals,Under 53.5,1.730,1.710,1.630,1.674,3.35,1.17
-106,2026-12-08T01:05:25Z,2026-12-08T01:10:00Z,basketball_nba,New Orleans Pelicans v Golden State Warriors,ev,unibet_uk,spreads,New Orleans Pelicans +4.5,1.800,1.750,1.770,1.813,-0.72,2.86
+103,2026-12-08T01:10:29Z,2026-12-08T01:11:00Z,basketball_nba,New Orleans Pelicans v Golden State Warriors,ev,grosvenor,totals,Under 234.5,1.870,,1.940,2.005,-6.73,
+104,2026-12-08T01:10:29Z,2026-12-08T01:18:00Z,americanfootball_nfl,Seattle Seahawks v Dallas Cowboys,ev,virginbet,totals,Under 53.5,1.730,1.700,1.630,1.674,3.35,1.76
+106,2026-12-08T01:10:29Z,2026-12-08T01:11:00Z,basketball_nba,New Orleans Pelicans v Golden State Warriors,ev,unibet_uk,spreads,New Orleans Pelicans +4.5,1.800,1.750,1.770,1.813,-0.72,2.86
