@@ -9,3 +9,4 @@ bet_id,captured_at,kickoff,sport,event,kind,book,market,selection,bet_odds,book_
 103,2026-12-08T01:10:29Z,2026-12-08T01:11:00Z,basketball_nba,New Orleans Pelicans v Golden State Warriors,ev,grosvenor,totals,Under 234.5,1.870,,1.940,2.005,-6.73,
 104,2026-12-08T01:15:37Z,2026-12-08T01:18:00Z,americanfootball_nfl,Seattle Seahawks v Dallas Cowboys,ev,virginbet,totals,Under 53.5,1.730,1.730,1.630,1.674,3.35,0.00
 106,2026-12-08T01:10:29Z,2026-12-08T01:11:00Z,basketball_nba,New Orleans Pelicans v Golden State Warriors,ev,unibet_uk,spreads,New Orleans Pelicans +4.5,1.800,1.750,1.770,1.813,-0.72,2.86
+123,2026-12-08T19:35:25Z,2026-12-08T19:45:00Z,soccer_efl_champ,Blackburn Rovers v Norwich City,ev,williamhill,totals,Under 3.5,1.500,1.440,1.450,1.488,0.81,4.17
