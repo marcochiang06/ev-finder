@@ -47,7 +47,7 @@ jobs:
           AUTO_ALL_BOOKS: "0"
           # No timed scans while Marco is abroad (no betting outside the UK). Comma-separate more ranges.
           AUTO_PAUSE: "2026-12-15..2027-01-15"
-          AUTO_LEAD_HOURS: "6"
+          AUTO_LEAD_HOURS: "3"  # football timed scans look 3h ahead (Marco, 8 Dec: credits to last to 14 Dec)
           # UK: last football timed scan at 8pm (Marco, 6 Dec). Day-by-day start times: start_times.csv
           AUTO_FOOTBALL_HOURS: "09:00-20:00"
           # Every price checked, per game/market/line/book, in detail.txt + the results page. "0" turns it off.
