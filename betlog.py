@@ -235,8 +235,31 @@ def uk_date(dt: datetime):
         return dt.date()
 
 
+# Value bets allowed per book per UK day (shared across football, NBA, NFL). Marco, 8 Dec 2026:
+# 2 at these books, 1 everywhere else. DAILY_EV_LIMITS in .env/settings.env overrides, e.g.
+# "paddypower:2,skybet:1".
+DAILY_EV_LIMITS = {"paddypower": 2, "skybet": 2, "williamhill": 2, "betfair_sb_uk": 2, "unibet_uk": 2,
+                   "virginbet": 2, "boylesports": 2}
+
+
+def daily_limit(book: str) -> int:
+    limits = dict(DAILY_EV_LIMITS)
+    for part in (p for p in _env("DAILY_EV_LIMITS", "").split(",") if ":" in p):
+        k, v = part.split(":", 1)
+        try:
+            limits[canon_book(k.strip())] = int(v)
+        except ValueError:
+            pass
+    return limits.get(book, 1)
+
+
+def book_done(rows: list[dict], book: str, now: datetime | None = None) -> bool:
+    """This book has used up today's value bets (its daily_limit)."""
+    return ev_today(rows, book, now) >= daily_limit(book)
+
+
 def ev_today(rows: list[dict], book: str, now: datetime | None = None) -> int:
-    """Value bets logged at this book today (UK date). The rule: at most 1 per book per day."""
+    """Value bets logged at this book today (UK date). Limit per book: daily_limit()."""
     today = uk_date(now or datetime.now(timezone.utc))
     return sum(1 for r in rows if r["book"] == book and r["kind"] == "ev" and uk_date(_ts(r["placed_at"])) == today)
 
@@ -291,9 +314,9 @@ def cmd_add(a, path: Path) -> None:
     print(f"Logged bet #{new_id}")
     h = book_heat(rows, a.book)
     print(f"{a.book}: {h.status} ({h.score})" + (f" - {'; '.join(h.reasons)}" if h.reasons else ""))
-    n = ev_today(rows, a.book)
-    print(f"Today at {a.book}: " + ("no value bet yet" if not n else
-          "value bet done, no more there today" if n == 1 else f"{n} value bets today (the plan is 1)"))
+    n, lim = ev_today(rows, a.book), daily_limit(a.book)
+    print(f"Today at {a.book}: {n} of {lim} value bets" + (", no more there today" if n >= lim else "")
+          + (" (over the plan!)" if n > lim else ""))
 
 
 def cmd_settle(a, path: Path) -> None:
@@ -353,10 +376,10 @@ def cmd_report(a, path: Path) -> None:
     print(f"Bankroll £{current_bankroll(start, rows):,.2f}  (start £{start:,.0f}, settled P/L "
           f"£{settled_pnl(rows):+,.2f}, £{open_stakes:,.2f} in open bets)\n")
     books = [canon_book(b) for b in _env("BOOKS", ",".join(WEEKLY_EV_LIMITS)).split(",") if b.strip()]
-    print("Today (max 1 value bet per book per day)")
+    print("Today (value bets per book: 2 at some books, else 1)")
     for bk in books:
-        n = ev_today(rows, bk)
-        print(f"  {bk:<14}" + ("done" if n else "open") + (f" ({n} value bets!)" if n > 1 else ""))
+        n, lim = ev_today(rows, bk), daily_limit(bk)
+        print(f"  {bk:<14}{n}/{lim} " + ("done" if n >= lim else "open"))
     print()
     heats = all_heat(rows)
     if not heats:

@@ -648,8 +648,8 @@ def drop_logged(bets: list[Bet], log_path: Path, show_done: bool | None = None) 
         if (t is None or t >= now - timedelta(days=3)) and r.get("event") and r.get("kind") == "ev":
             # cover bets (kind mug) are ignored for overlaps (Marco, 2 Dec 2026)
             logged.append(r)
-        if r.get("kind") == "ev" and t is not None and t.astimezone(UK_TZ).date() == today:
-            done_today.add(r.get("book"))
+    from betlog import book_done as _bd
+    done_today = {r.get("book") for r in rows if r.get("book") and _bd(rows, r.get("book"), now)}
     if show_done is None:  # Off again (Marco, 5 Dec 17:53): hide books already bet today; SHOW_DONE_BOOKS=1 shows them, marked
         show_done = _env_setting("SHOW_DONE_BOOKS", "0").strip().lower() in ("1", "yes", "on")
     keep, dupes, book_done = [], {}, set()
@@ -1142,11 +1142,11 @@ def main(argv: list[str] | None = None) -> None:
         soft = [b for b in soft if b not in paused]
     listed_books = list(soft)  # every book, incl. ones skipped below, for the done/open list
     if a.open_books_only:
-        # Timed scans (Marco, 5 Dec 2026): 1 value bet per book per day, so a book that's done
+        # Timed scans (Marco, 5 Dec 2026): a book that has hit its daily value-bet limit (betlog.daily_limit)
         # today needn't be fetched. Pinnacle + up to 9 books = 1 region = half the credits.
-        from betlog import read_log as _rl0, ev_today as _today0
+        from betlog import read_log as _rl0, book_done as _done0
         _rows0 = _rl0(Path(a.log)) if Path(a.log).exists() else []
-        done0 = [b for b in soft if _today0(_rows0, b) > 0]
+        done0 = [b for b in soft if _done0(_rows0, b)]
         soft = [b for b in soft if b not in done0]
         if done0:
             print(f"Value bet already done today, not fetched: {', '.join(BOOK_NAMES.get(b, b) for b in done0)}",
@@ -1297,12 +1297,13 @@ def main(argv: list[str] | None = None) -> None:
         a.bankroll = current_bankroll(start, read_log(Path(a.log)))
         print(f"Bankroll £{a.bankroll:,.2f} (start £{start:,.0f} + settled P/L)", file=sys.stderr)
     BANKROLL_NOTE["text"] = f"Bankroll £{a.bankroll:,.2f}"
-    from betlog import read_log as _rl, ev_today as _today
+    from betlog import read_log as _rl, ev_today as _today, daily_limit as _lim
     _rows = _rl(Path(a.log)) if Path(a.log).exists() else []
     for bk in listed_books:
-        done = _today(_rows, bk) > 0
-        ACCOUNTS.append((BOOK_NAMES.get(bk, bk), "done" if done else "open", 0, done))
-    print("Today (1 value bet per book): " + ", ".join(f"{n} {u}" for n, u, d, f in ACCOUNTS), file=sys.stderr)
+        n, lim = _today(_rows, bk), _lim(bk)
+        done = n >= lim
+        ACCOUNTS.append((BOOK_NAMES.get(bk, bk), "done" if done else ("open" if not n else f"open ({n}/{lim})"), 0, done))
+    print("Today (value bets per book, 2 at some books): " + ", ".join(f"{n} {u}" for n, u, d, f in ACCOUNTS), file=sys.stderr)
 
     is_football = not us and (a.sports.strip().lower() in ("football", "soccer") or a.sports.startswith("soccer")
                                  or (provider == "oddsrelay" and not a.sample))

@@ -260,7 +260,8 @@ def test_long_odds_need_more_edge_and_gap():
     assert b and b[0].gap_min == 12.0
 
 
-def test_one_value_bet_per_book_per_day(tmp_path):
+def test_one_value_bet_per_book_per_day(tmp_path, monkeypatch):
+    monkeypatch.setenv("DAILY_EV_LIMITS", "skybet:1")  # limit-1 book (Sky Bet's real limit is 2 since 8 Dec)
     import betlog
     from ev_finder import drop_logged
     log = tmp_path / "bets.csv"
@@ -506,6 +507,7 @@ def test_timed_scan_helpers(tmp_path, monkeypatch):
 
 
 def test_open_books_only_skips_done_books(monkeypatch, tmp_path):
+    monkeypatch.setenv("DAILY_EV_LIMITS", "skybet:1")
     import ev_finder as ef
     from datetime import datetime, timezone
     log = tmp_path / "bets.csv"
@@ -741,3 +743,20 @@ def test_day_end_times(monkeypatch, tmp_path):
     assert not cloud.nba_hours(datetime(2026, 12, 8, 20, 35, tzinfo=uk))
     assert not cloud.nba_hours(datetime(2026, 12, 9, 0, 30, tzinfo=uk))
     assert not cloud.nfl_hours(datetime(2026, 12, 8, 21, 0, tzinfo=uk))
+
+
+def test_daily_limits_8_dec(monkeypatch):
+    import betlog
+    monkeypatch.delenv("DAILY_EV_LIMITS", raising=False)
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 8, 15, 0, tzinfo=timezone.utc)
+    row = lambda bk: {"book": bk, "kind": "ev", "placed_at": "2026-12-08T12:00:00+00:00"}
+    for bk in ("paddypower", "skybet", "williamhill", "betfair_sb_uk", "unibet_uk", "virginbet", "boylesports"):
+        assert betlog.daily_limit(bk) == 2
+        assert not betlog.book_done([row(bk)], bk, now)
+        assert betlog.book_done([row(bk), row(bk)], bk, now)
+    for bk in ("betvictor", "livescorebet", "betano_uk", "grosvenor", "betfred_uk"):
+        assert betlog.daily_limit(bk) == 1
+        assert betlog.book_done([row(bk)], bk, now)
+    monkeypatch.setenv("DAILY_EV_LIMITS", "paddypower:1")
+    assert betlog.daily_limit("paddypower") == 1
