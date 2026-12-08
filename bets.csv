@@ -103,3 +103,4 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 104,2026-12-07T23:08:37+00:00,virginbet,ev,Seattle Seahawks v Dallas Cowboys,totals,Under 53.5,1.73,10.0,1.693,1.674,,,
 105,2026-12-07T23:21:11+00:00,paddypower,mug,Fiorentina,builder,Fiorentina builder (free bet),3.0,0.0,,,win,9.98,5.0
 106,2026-12-08T00:07:49+00:00,unibet_uk,ev,New Orleans Pelicans v Golden State Warriors,spreads,New Orleans Pelicans +4.5,1.8,10.0,1.734,1.813,,,
+107,2026-12-08T09:58:36+00:00,unibet_uk,mug,cover,cover,cover,3.5,2.0,,,,,
