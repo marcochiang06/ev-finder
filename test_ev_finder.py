@@ -751,11 +751,11 @@ def test_daily_limits_8_dec(monkeypatch):
     from datetime import datetime, timezone
     now = datetime(2026, 12, 8, 15, 0, tzinfo=timezone.utc)
     row = lambda bk: {"book": bk, "kind": "ev", "placed_at": "2026-12-08T12:00:00+00:00"}
-    for bk in ("paddypower", "skybet", "williamhill", "betfair_sb_uk", "unibet_uk", "virginbet", "boylesports"):
+    for bk in ("paddypower", "skybet", "williamhill", "betfair_sb_uk", "unibet_uk", "boylesports"):
         assert betlog.daily_limit(bk) == 2
         assert not betlog.book_done([row(bk)], bk, now)
         assert betlog.book_done([row(bk), row(bk)], bk, now)
-    for bk in ("betvictor", "livescorebet", "betano_uk", "grosvenor", "betfred_uk"):
+    for bk in ("virginbet", "betvictor", "livescorebet", "betano_uk", "grosvenor", "betfred_uk"):
         assert betlog.daily_limit(bk) == 1
         assert betlog.book_done([row(bk)], bk, now)
     monkeypatch.setenv("DAILY_EV_LIMITS", "paddypower:1")

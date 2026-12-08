@@ -228,6 +228,6 @@ The default set (LEAGUES=top5) now also has the Scottish Premiership, the Confer
 Portugal's Primeira Liga, but for Portugal only games with Benfica, Porto or Sporting.
 
 ### Value bets per book per day (8 Dec 2026)
-2 a day at Paddy Power, Sky Bet, William Hill, Betfair Sportsbook, Unibet, Virgin Bet and BoyleSports;
+2 a day at Paddy Power, Sky Bet, William Hill, Betfair Sportsbook, Unibet and BoyleSports (Virgin Bet back to 1, 8 Dec);
 1 at every other book. Shared across football, NBA and NFL. A book drops out of scans only once it
 hits its limit. Change with DAILY_EV_LIMITS (e.g. `paddypower:1`) in settings.env/.env.

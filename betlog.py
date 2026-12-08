@@ -239,7 +239,7 @@ def uk_date(dt: datetime):
 # 2 at these books, 1 everywhere else. DAILY_EV_LIMITS in .env/settings.env overrides, e.g.
 # "paddypower:2,skybet:1".
 DAILY_EV_LIMITS = {"paddypower": 2, "skybet": 2, "williamhill": 2, "betfair_sb_uk": 2, "unibet_uk": 2,
-                   "virginbet": 2, "boylesports": 2}
+                   "boylesports": 2}  # Virgin Bet back to 1 (Marco, 8 Dec: boost capped at £1)
 
 
 def daily_limit(book: str) -> int:
