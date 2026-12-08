@@ -9,4 +9,8 @@ bet_id,captured_at,kickoff,sport,event,kind,book,market,selection,bet_odds,book_
 103,2026-12-08T01:10:29Z,2026-12-08T01:11:00Z,basketball_nba,New Orleans Pelicans v Golden State Warriors,ev,grosvenor,totals,Under 234.5,1.870,,1.940,2.005,-6.73,
 104,2026-12-08T01:15:37Z,2026-12-08T01:18:00Z,americanfootball_nfl,Seattle Seahawks v Dallas Cowboys,ev,virginbet,totals,Under 53.5,1.730,1.730,1.630,1.674,3.35,0.00
 106,2026-12-08T01:10:29Z,2026-12-08T01:11:00Z,basketball_nba,New Orleans Pelicans v Golden State Warriors,ev,unibet_uk,spreads,New Orleans Pelicans +4.5,1.800,1.750,1.770,1.813,-0.72,2.86
+119,2026-12-08T19:50:31Z,2026-12-08T20:00:00Z,soccer_efl_champ,Birmingham City v Watford,ev,grosvenor,h2h,Birmingham City,1.470,1.430,1.510,1.536,-4.30,2.80
+121,2026-12-08T19:50:31Z,2026-12-08T20:00:00Z,soccer_efl_champ,Birmingham City v Watford,ev,williamhill,btts,No,2.000,2.000,1.980,2.056,-2.72,0.00
+122,2026-12-08T19:50:31Z,2026-12-08T20:00:00Z,soccer_uefa_champs_league,Bayern Munich v Slavia Praha,ev,betfair_sb_uk,btts,Yes,1.830,1.730,1.770,1.830,0.00,5.78
 123,2026-12-08T19:40:30Z,2026-12-08T19:45:00Z,soccer_efl_champ,Blackburn Rovers v Norwich City,ev,williamhill,totals,Under 3.5,1.500,1.440,1.450,1.488,0.81,4.17
+124,2026-12-08T19:50:31Z,2026-12-08T20:00:00Z,soccer_uefa_champs_league,Aston Villa v Paris Saint Germain,ev,paddypower,h2h,Paris Saint Germain,2.050,1.950,1.980,2.014,1.79,5.13
