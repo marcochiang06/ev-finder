@@ -723,3 +723,21 @@ def test_new_leagues_7_dec():
     assert k("Primeira Liga - Portugal", "soccer_portugal_primeira_liga", "Benfica", "Braga")
     assert not k("Primeira Liga - Portugal", "soccer_portugal_primeira_liga", "Estoril", "Arouca")
     assert not k("Taca de Portugal", "soccer_portugal_cup", "Benfica", "Fafe")
+
+
+def test_day_end_times(monkeypatch, tmp_path):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import cloud
+    uk = ZoneInfo("Europe/London")
+    p = tmp_path / "start_times.csv"
+    p.write_text("date,football,nba,nfl\n2026-12-08,11:45,18:00-20:30,off\n")
+    monkeypatch.setattr(cloud.start_time, "__defaults__", (None, str(p)))
+    monkeypatch.setenv("AUTO_FOOTBALL_HOURS", "09:00-20:00")
+    assert not cloud.football_hours(datetime(2026, 12, 8, 11, 40, tzinfo=uk))
+    assert cloud.football_hours(datetime(2026, 12, 8, 19, 55, tzinfo=uk))
+    assert not cloud.nba_hours(datetime(2026, 12, 8, 17, 55, tzinfo=uk))
+    assert cloud.nba_hours(datetime(2026, 12, 8, 20, 30, tzinfo=uk))
+    assert not cloud.nba_hours(datetime(2026, 12, 8, 20, 35, tzinfo=uk))
+    assert not cloud.nba_hours(datetime(2026, 12, 9, 0, 30, tzinfo=uk))
+    assert not cloud.nfl_hours(datetime(2026, 12, 8, 21, 0, tzinfo=uk))

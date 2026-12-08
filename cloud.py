@@ -230,28 +230,34 @@ def start_time(sport: str, now=None, path: str = START_TIMES) -> str:
     return ""
 
 
+def _day_window(sport: str, default_end: str, default_spec: str, now=None) -> bool:
+    """A day's cell in start_times.csv: "HH:MM" (start, until default_end), "HH:MM-HH:MM"
+    (start and end, Marco 8 Dec 2026), or "off" (no timed scans that day). Empty: default_spec."""
+    cell = start_time(sport, now).lower()
+    if cell in ("off", "no", "none", "x"):
+        return False
+    if "-" in cell:
+        return in_window(cell, now)
+    return in_window(f"{cell}-{default_end}" if cell else default_spec, now)
+
+
 def football_hours(now=None) -> bool:
     """AUTO_FOOTBALL_HOURS=09:00-20:00 (UK): Marco, 6 Dec 2026 - last football timed scan at 8pm.
-    A start time for the day in start_times.csv replaces the 09:00. NBA isn't affected."""
+    The day's cell in start_times.csv replaces the start (or start and end)."""
     spec = os.environ.get("AUTO_FOOTBALL_HOURS", "").strip()
-    start = start_time("football", now)
-    if start:
-        spec = f"{start}-{spec.split('-', 1)[1].strip() if '-' in spec else '23:59'}"
-    return in_window(spec, now)
+    end = spec.split("-", 1)[1].strip() if "-" in spec else "23:59"
+    return _day_window("football", end, spec, now)
 
 
 def nba_hours(now=None) -> bool:
-    """NBA timed scans start at that day's start time in start_times.csv (Marco, 7 Dec 2026);
-    any time when the day has none. The 3am night stop still applies."""
-    start = start_time("nba", now)
-    return in_window(f"{start}-03:00" if start else "", now)
+    """NBA timed scans: the day's cell in start_times.csv (Marco, 7-8 Dec 2026); a start alone
+    runs until 03:00. No cell = any time. The 3am night stop still applies."""
+    return _day_window("nba", "03:00", "", now)
 
 
 def nfl_hours(now=None) -> bool:
-    """NFL timed scans start at that day's start time in start_times.csv (Marco, 7 Dec 2026);
-    with no start time for the day, any time. The 3am night stop still applies."""
-    start = start_time("nfl", now)
-    return in_window(f"{start}-03:00" if start else "", now)
+    """NFL timed scans: same rules as NBA (Marco, 7 Dec 2026)."""
+    return _day_window("nfl", "03:00", "", now)
 
 
 def kickoff_soon(lead_hours: float, sport_name: str = "football") -> list[str]:
@@ -362,14 +368,14 @@ def auto() -> int:
         lead = float(os.environ.get({"nba": "AUTO_NBA_LEAD_HOURS", "nfl": "AUTO_NFL_LEAD_HOURS"}.get(
             sp, "AUTO_LEAD_HOURS"), "6") or 6)
         if sp == "nfl" and not nfl_hours():
-            print(f"NFL: today's timed scans start at {start_time('nfl')} UK, so no scan yet (cost: 0 credits).")
+            print(f"NFL: outside today's timed-scan hours ({start_time('nfl')} UK), so no scan (cost: 0 credits).")
             continue
         if sp not in ("nba", "nfl") and not football_hours():
             st = start_time("football")
             print(f"Football: outside {(st + '-' + os.environ.get('AUTO_FOOTBALL_HOURS', '-').split('-')[1]) if st else os.environ.get('AUTO_FOOTBALL_HOURS')} UK, so no scan (cost: 0 credits).")
             continue
         if sp == "nba" and not nba_hours():
-            print(f"NBA: today's timed scans start at {start_time('nba')} UK, so no scan yet (cost: 0 credits).")
+            print(f"NBA: outside today's timed-scan hours ({start_time('nba')} UK), so no scan (cost: 0 credits).")
             continue
         games = kickoff_soon(lead, sp)
         if not games:
