@@ -361,7 +361,7 @@ def cmd_edit(a, path: Path) -> None:
 def cmd_list(a, path: Path) -> None:
     rows = read_log(path)
     if a.open:
-        rows = [r for r in rows if not r["result"] or not r["closing_odds"] and r["kind"] == "ev"]
+        rows = [r for r in rows if not r["result"]]
     for r in rows[-a.n:]:
         c = clv_pct(r)
         print(f'#{r["id"]:>4} {r["placed_at"][:16]} {r["book"]:<12} {r["kind"]:<3} '
@@ -463,7 +463,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--fair", type=float)
 
     p = sub.add_parser("list", help="show recent bets")
-    p.add_argument("--open", action="store_true", help="only bets missing result or closing odds")
+    p.add_argument("--open", action="store_true", help="only unsettled bets")
     p.add_argument("-n", type=int, default=30)
 
     sub.add_parser("report", help="heat score per bookie")
