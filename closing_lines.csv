@@ -14,3 +14,5 @@ bet_id,captured_at,kickoff,sport,event,kind,book,market,selection,bet_odds,book_
 122,2026-12-08T19:55:25Z,2026-12-08T20:00:00Z,soccer_uefa_champs_league,Bayern Munich v Slavia Praha,ev,betfair_sb_uk,btts,Yes,1.830,1.730,1.770,1.830,0.00,5.78
 123,2026-12-08T19:40:30Z,2026-12-08T19:45:00Z,soccer_efl_champ,Blackburn Rovers v Norwich City,ev,williamhill,totals,Under 3.5,1.500,1.440,1.450,1.488,0.81,4.17
 124,2026-12-08T20:00:52Z,2026-12-08T20:05:00Z,soccer_uefa_champs_league,Aston Villa v Paris Saint Germain,ev,paddypower,h2h,Paris Saint Germain,2.050,1.950,1.980,2.014,1.79,5.13
+139,2026-12-09T19:35:24Z,2026-12-09T19:45:00Z,soccer_efl_champ,Derby County v Bristol City,ev,williamhill,btts,No,2.000,2.000,1.950,2.028,-1.38,0.00
+140,2026-12-09T19:35:24Z,2026-12-09T19:45:00Z,soccer_efl_champ,Derby County v Bristol City,ev,betfair_sb_uk,h2h,Bristol City,2.900,3.000,3.140,3.244,-10.60,-3.33
