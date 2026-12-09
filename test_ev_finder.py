@@ -760,3 +760,21 @@ def test_daily_limits_8_dec(monkeypatch):
         assert betlog.book_done([row(bk)], bk, now)
     monkeypatch.setenv("DAILY_EV_LIMITS", "paddypower:1")
     assert betlog.daily_limit("paddypower") == 1
+
+
+def test_late_night_nba(monkeypatch, tmp_path):
+    """Marco 9 Dec 2026: NBA 18:00-03:30 runs past the 3am night stop; next day unaffected."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import cloud
+    uk = ZoneInfo("Europe/London")
+    p = tmp_path / "start_times.csv"
+    p.write_text("date,football,nba,nfl\n2026-12-10,12:00,18:00-03:30,\n")
+    monkeypatch.setattr(cloud.start_time, "__defaults__", (None, str(p)))
+    assert cloud.late_night(["football", "nba"], datetime(2026, 12, 11, 3, 15, tzinfo=uk))
+    assert cloud.nba_hours(datetime(2026, 12, 11, 3, 30, tzinfo=uk))
+    assert not cloud.late_night(["nba"], datetime(2026, 12, 11, 3, 35, tzinfo=uk))
+    assert not cloud.nba_hours(datetime(2026, 12, 11, 3, 35, tzinfo=uk))
+    assert not cloud.late_night(["nba"], datetime(2026, 12, 10, 3, 15, tzinfo=uk))
+    assert cloud.nba_hours(datetime(2026, 12, 10, 18, 0, tzinfo=uk))
+    assert not cloud.nba_hours(datetime(2026, 12, 10, 17, 55, tzinfo=uk))
