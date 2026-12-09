@@ -873,7 +873,8 @@ def bet_cmd(b: Bet) -> str:
     sel = b.selection + ("" if b.point is None else (f" {b.point:+g}" if b.market == "spreads" else f" {b.point:g}"))
     return "add " + " ".join(shlex.quote(x) for x in [
         "--book", b.book, "--event", b.event, "--market", b.market, "--selection", sel,
-        "--odds", f"{b.odds:.2f}", "--stake", f"{b.stake:.0f}", "--fair", f"{b.fair_odds:.3f}"])
+        "--odds", f"{b.odds:.2f}", "--stake", f"{b.stake:.0f}", "--fair", f"{b.fair_odds:.3f}"]
+        + (["--pinn", f"{b.sharp_odds:.2f}"] if b.sharp_odds else []))
 
 
 def phone_text(bets: list[Bet], title: str, near: list[Bet] | None = None, limit: int = 15) -> str:
@@ -930,10 +931,11 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
 
     import shlex
 
-    def log_cmd(book, event, market, selection, odds, stake, fair) -> str:
+    def log_cmd(book, event, market, selection, odds, stake, fair, pinn=None) -> str:
         return ("python3 betlog.py add " + " ".join(shlex.quote(x) for x in [
             "--book", book, "--event", event, "--market", market, "--selection", selection,
-            "--odds", f"{odds:.2f}", "--stake", f"{stake:.0f}", "--fair", f"{fair:.3f}"]))
+            "--odds", f"{odds:.2f}", "--stake", f"{stake:.0f}", "--fair", f"{fair:.3f}"]
+            + (["--pinn", f"{pinn:.2f}"] if pinn else [])))
 
     def gap_note(b: Bet) -> str:
         if b.gap_min is None:
@@ -952,7 +954,7 @@ def write_html(bets: list[Bet], doubles: list | None, path: str, open_it: bool =
         f"{'<br><small class=warn>⚠ Already bet on this game: ' + e(b.clash) + '</small>' if b.clash else ''}"
         f"{'<br><small class=warn>⚠ This book already has today&#39;s value bet</small>' if b.done_book else ''}</td>"
         f"<td>{e(uk_time(b.commence))}</td>"
-        f"<td>{copy_btn(log_cmd(b.book, b.event, b.market, sel(b), b.odds, b.stake, b.fair_odds))}</td></tr>"
+        f"<td>{copy_btn(log_cmd(b.book, b.event, b.market, sel(b), b.odds, b.stake, b.fair_odds, b.sharp_odds))}</td></tr>"
         for b in bets
     ) or "<tr><td colspan=11>No +EV bets right now.</td></tr>"
     drows = ""
