@@ -194,6 +194,19 @@ def night_stop(now=None) -> bool:
     return a <= t < b if a <= b else (t >= a or t < b)
 
 
+def late_night(sports, now=None) -> bool:
+    """True when a sport's start_times.csv range runs past the 3am night stop and covers now,
+    e.g. nba "18:00-03:30" (Marco, 9 Dec 2026). Only an explicit end lifts the night stop."""
+    for sp in sports:
+        cell = start_time(sp, now).lower()
+        if "-" not in cell:
+            continue
+        a, b = (x.strip() for x in cell.split("-", 1))
+        if b < a and b > "03:00" and in_window(cell, now):
+            return True
+    return False
+
+
 def in_window(spec: str, now=None) -> bool:
     """'HH:MM-HH:MM' in UK time, end included; a window past midnight (18:00-03:00) wraps.
     Empty = any time."""
@@ -214,12 +227,13 @@ START_TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "start_ti
 def start_time(sport: str, now=None, path: str = START_TIMES) -> str:
     """That day's start time (HH:MM, UK) for timed scans of a sport, from start_times.csv
     (date,football,nba). Marco, 7 Dec 2026: set day by day from the day's games. Runs before
-    3am count as the previous day. No row or empty cell = no start time."""
+    4am count as the previous day (an NBA night can run to 03:30). No row or empty cell = no
+    start time."""
     import csv
     from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
     now = now or datetime.now(ZoneInfo("Europe/London"))
-    day = (now - timedelta(hours=3)).strftime("%Y-%m-%d")
+    day = (now - timedelta(hours=4)).strftime("%Y-%m-%d")
     try:
         with open(path, newline="") as f:
             for row in csv.DictReader(f):
@@ -329,7 +343,7 @@ def auto() -> int:
             and os.environ.get("GITHUB_EVENT_NAME") == "schedule":
         print("Timed scans are switched off (AUTO_ON in auto-scan.yml). Nothing to do.")
         return 0
-    if night_stop():
+    if night_stop() and not late_night(sports):
         # Marco, 6 Dec 2026: don't switch the workflow off (cron-job.org then fails and disables
         # itself). The cron job's own hours stop the calls at 3am; this is just a safety net.
         print(f"Night time (after {os.environ['AUTO_STOP'].split('-')[0]} UK), so no scan (cost: 0 credits).")
