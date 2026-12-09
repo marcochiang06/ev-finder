@@ -62,18 +62,19 @@ jobs:
         run: |
           echo "Timed scan started $(TZ=Europe/London date '+%a %d %b %H:%M') UK" | tee run-log.txt
           python3 cloud.py auto 2>&1 | tee -a run-log.txt
-      - name: Save closing prices (CLV, backtesting) to bets.csv + closing_lines.csv
+      - name: Save closing prices (CLV, backtesting) to bets.csv + closing_lines.csv + price_moves.csv
         if: always()
         run: |
-          [ -z "$(git status --porcelain -- bets.csv closing_lines.csv)" ] && exit 0
+          [ -z "$(git status --porcelain -- bets.csv closing_lines.csv price_moves.csv)" ] && exit 0
           git config user.name "ev-finder timed scan"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p /tmp/clv && cp bets.csv /tmp/clv/bets.csv && { cp closing_lines.csv /tmp/clv/ 2>/dev/null || true; }
+          mkdir -p /tmp/clv && cp bets.csv /tmp/clv/bets.csv && { cp closing_lines.csv /tmp/clv/ 2>/dev/null || true; } && { cp price_moves.csv /tmp/clv/ 2>/dev/null || true; }
           for i in 1 2 3; do
-            git checkout -q -- bets.csv && rm -f closing_lines.csv && git checkout -q -- closing_lines.csv 2>/dev/null || true
+            git checkout -q -- bets.csv && rm -f closing_lines.csv price_moves.csv
+            git checkout -q -- closing_lines.csv 2>/dev/null || true; git checkout -q -- price_moves.csv 2>/dev/null || true
             git pull -q --rebase
             python3 clv.py --merge /tmp/clv/bets.csv
-            git add bets.csv; git add closing_lines.csv 2>/dev/null || true
+            git add bets.csv; git add closing_lines.csv 2>/dev/null || true; git add price_moves.csv 2>/dev/null || true
             git diff --cached --quiet && exit 0
             git commit -qm "Closing prices (CLV) from timed scan"
             git push -q && exit 0

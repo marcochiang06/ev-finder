@@ -790,3 +790,39 @@ def test_betlog_pinn(tmp_path):
     betlog.main(["--log", str(log), "edit", "1", "--pinn", "1.93"])
     row = next(csv.DictReader(open(log)))
     assert row["pinn_odds"] == "1.93" and row["fair_odds"] == "2.0"
+
+
+def test_track_moves(monkeypatch, tmp_path):
+    """Marco 9 Dec 2026: save bookie + Pinnacle prices 10/30/60/120 min after each value bet."""
+    import csv
+    from datetime import datetime, timedelta, timezone
+    import betlog
+    import clv
+    import ev_finder as ef
+    log = tmp_path / "bets.csv"
+    placed = datetime(2030, 12, 9, 18, 37, tzinfo=timezone.utc)
+    betlog.main(["--log", str(log), "add", "--book", "betfair_sb_uk", "--event", "Derby County v Bristol City",
+                 "--market", "h2h", "--selection", "Bristol City", "--odds", "2.90", "--stake", "5",
+                 "--fair", "2.795", "--pinn", "2.72", "--at", placed.isoformat()])
+    ko = "2030-12-09T19:45:00Z"
+    game = {"id": "g1", "sport_key": "soccer_efl_champ", "home_team": "Derby County",
+            "away_team": "Bristol City", "commence_time": ko}
+    monkeypatch.setattr(clv, "upcoming", lambda key, lead: [game])
+
+    def oc(h, d, a):
+        return [{"name": "Derby County", "price": h}, {"name": "Draw", "price": d},
+                {"name": "Bristol City", "price": a}]
+    upd = "2030-12-09T18:45:00Z"
+    data = {**game, "bookmakers": [
+        {"key": "pinnacle", "last_update": upd, "markets": [{"key": "h2h", "last_update": upd, "outcomes": oc(2.6, 3.4, 2.9)}]},
+        {"key": "betfair_sb_uk", "last_update": upd, "markets": [{"key": "h2h", "last_update": upd, "outcomes": oc(2.5, 3.3, 2.95)}]}]}
+    calls = []
+    monkeypatch.setattr(ef, "_api_get", lambda path, params: calls.append(path) or data)
+    assert clv.track_moves(log, key="k", now=placed + timedelta(minutes=5)) == []
+    out = clv.track_moves(log, key="k", now=placed + timedelta(minutes=12))
+    assert len(out) == 1 and "+10m" in out[0]
+    assert clv.track_moves(log, key="k", now=placed + timedelta(minutes=17)) == []  # already saved
+    clv.track_moves(log, key="k", now=placed + timedelta(minutes=65))  # missed 30: takes 60 only
+    rows = list(csv.DictReader(open(tmp_path / "price_moves.csv")))
+    assert [r["check"] for r in rows] == ["10", "60"]
+    assert rows[0]["book_odds"] == "2.950" and rows[0]["pinnacle"] == "2.900" and rows[0]["minutes_to_ko"] == "56"

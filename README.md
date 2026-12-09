@@ -212,6 +212,13 @@ cover singles with a market the feed carries. Books not on The Odds API (bet365,
 BetUK, Tote) show `not on feed` for book_close. Adding your book to the Pinnacle call costs
 no extra credits.
 
+Price moves after you bet: 10, 30, 60 and 120 minutes after you log a value bet (`MOVE_CHECKS`),
+the timed scans save the price at your bookie and Pinnacle's price and fair price in
+`price_moves.csv` (only before kick-off; ~1-2 credits each). Log bets with the scan's copy
+button so `--pinn` (Pinnacle's price when you bet) is stored too. One report per bet:
+
+    python3 betlog.py moves 145        # or no number: the last 10 value bets
+
 ### Day-by-day start times for timed scans
 `start_times.csv` holds one row per day: `date,football,nba,nfl` (UK times), e.g. `2026-12-07,11:30,18:00,`.
 Football timed scans run from that time until 8pm; NBA and NFL from that time until 3am. A cell can also be a range (`18:00-20:30`) or `off`. A day with no row
