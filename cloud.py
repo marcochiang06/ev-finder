@@ -313,6 +313,11 @@ def clv_step() -> None:
         import clv
         log = Path(__file__).resolve().parent / "bets.csv"
         lines = clv.capture(log)
+        try:
+            for ln in clv.track_moves(log):  # Marco, 9 Dec 2026: price moves after each bet
+                print(ln)
+        except Exception as e:  # noqa: BLE001
+            print(f"Moves: couldn't check prices after bets ({e})")
         for ln in lines:
             print(ln)
         if lines:

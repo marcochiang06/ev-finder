@@ -186,6 +186,99 @@ def capture(log_path: Path, lead_min: float | None = None, key: str | None = Non
     return out
 
 
+# Price moves after you bet (Marco, 9 Dec 2026): how the price at your bookie and at Pinnacle moved
+# after you placed each value bet. Checked at these minutes after placing (only before kick-off).
+MOVES_FIELDS = ["bet_id", "check", "captured_at", "minutes_after", "minutes_to_ko", "event", "book",
+                "selection", "bet_odds", "book_odds", "pinnacle", "pinnacle_fair"]
+
+
+def move_checks() -> list[int]:
+    return [int(x) for x in os.environ.get("MOVE_CHECKS", "10,30,60,120").split(",") if x.strip()]
+
+
+def read_moves(path: Path) -> list[dict]:
+    return read_lines(path)
+
+
+def write_moves(path: Path, rows: list[dict]) -> None:
+    rows = sorted(rows, key=lambda r: (int(r["bet_id"]) if str(r["bet_id"]).isdigit() else 0,
+                                       int(r["check"]) if str(r["check"]).isdigit() else 0))
+    tmp = path.with_suffix(".tmp")
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=MOVES_FIELDS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+    tmp.replace(path)
+
+
+def track_moves(log_path: Path, key: str | None = None, moves_path: Path | None = None,
+                now: datetime | None = None) -> list[str]:
+    """For each open value bet, once 10, 30, 60 and 120 minutes have passed since you placed it
+    (MOVE_CHECKS), save the price at your bookie and Pinnacle's price and fair price, if the game
+    hasn't started. If a scan was missed, only the latest due check is taken. About 1-2 credits
+    per check (one game, your book + Pinnacle)."""
+    moves_path = moves_path or log_path.with_name("price_moves.csv")
+    checks = move_checks()
+    if not checks:
+        return []
+    now = now or datetime.now(timezone.utc)
+    rows = betlog.read_log(log_path)
+    saved = {(r["bet_id"], r["check"]): r for r in read_moves(moves_path)}
+    due = []
+    for r in rows:
+        if r["kind"] != "ev" or r["result"] or not r.get("event") or not r.get("selection") \
+                or ef.family(r.get("market") or "") not in PIN_MARKETS:
+            continue
+        mins = (now - betlog._ts(r["placed_at"])).total_seconds() / 60
+        if mins > max(checks) + 60:
+            continue
+        passed = [c for c in checks if c <= mins]
+        if passed and (str(r["id"]), str(passed[-1])) not in saved:
+            due.append((r, passed[-1], mins))
+    if not due:
+        return []
+    key = key or ef.load_api_key()
+    games = upcoming(key, max(checks) + 24 * 60)
+    out = []
+    for g in games:
+        name = f"{g['home_team']} v {g['away_team']}"
+        mine = [d for d in due if ef._same_game(ef._teams(d[0]["event"]), ef._teams(name))]
+        if not mine:
+            continue
+        markets = sorted({m for d in mine for m in PIN_MARKETS[ef.family(d[0]["market"])]})
+        books = sorted({ef.ODDS_API_KEYS.get(d[0]["book"], d[0]["book"]) for d in mine
+                        if d[0]["book"] not in ef.NOT_ON_ODDS_API})
+        data = ef._api_get(f"/sports/{g['sport_key']}/events/{g['id']}/odds", {
+            "apiKey": key, "bookmakers": ",".join(["pinnacle"] + books), "markets": ",".join(markets),
+            "oddsFormat": "decimal", "dateFormat": "iso"})
+        if not data:
+            continue
+        ko = datetime.strptime(g["commence_time"], FMT).replace(tzinfo=timezone.utc) \
+            if g.get("commence_time") else None
+        for r, chk, mins in mine:
+            on_feed = r["book"] not in ef.NOT_ON_ODDS_API
+            c = closing_prices(data, r["market"], r["selection"],
+                               ef.ODDS_API_KEYS.get(r["book"], r["book"]) if on_feed else None)
+            if c is None:
+                continue
+            saved[(str(r["id"]), str(chk))] = {
+                "bet_id": str(r["id"]), "check": str(chk), "captured_at": now.strftime(FMT),
+                "minutes_after": f"{mins:.0f}",
+                "minutes_to_ko": f"{(ko - now).total_seconds() / 60:.0f}" if ko else "",
+                "event": r["event"], "book": r["book"], "selection": r["selection"],
+                "bet_odds": f"{float(r['odds']):.3f}",
+                "book_odds": f"{c['book']:.3f}" if c["book"] else ("not on feed" if not on_feed else ""),
+                "pinnacle": f"{c['pinnacle']:.3f}" if c["pinnacle"] else "",
+                "pinnacle_fair": f"{c['fair']:.3f}"}
+            bname = ef.BOOK_NAMES.get(r["book"], r["book"])
+            out.append(f"Move: #{r['id']} {bname} {r['selection']} +{chk}m: "
+                       + (f"{bname} {c['book']:.2f}, " if c["book"] else "")
+                       + f"Pinnacle {c['pinnacle']:.2f} (fair {c['fair']:.2f}), you {float(r['odds']):.2f}")
+    if out:
+        write_moves(moves_path, list(saved.values()))
+    return out
+
+
 def merge_closing(new_path: Path, log_path: Path) -> int:
     """Copy closing odds from new_path into log_path (bets logged meanwhile are kept). For the
     timed scan, which saves them to GitHub after pulling the latest bets.csv."""
@@ -206,6 +299,12 @@ def merge_closing(new_path: Path, log_path: Path) -> int:
         merged = {r["bet_id"]: r for r in read_lines(target)}
         merged.update({r["bet_id"]: r for r in read_lines(new_lines)})
         write_lines(target, list(merged.values()))
+    new_moves = new_path.with_name("price_moves.csv")
+    if new_path.name != "price_moves.csv" and new_moves.exists():
+        target = log_path.with_name("price_moves.csv")
+        merged = {(r["bet_id"], r["check"]): r for r in read_moves(target)}
+        merged.update({(r["bet_id"], r["check"]): r for r in read_moves(new_moves)})
+        write_moves(target, list(merged.values()))
     return n
 
 

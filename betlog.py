@@ -10,6 +10,7 @@ those signals per account and gives each one a heat score (0-100).
     python betlog.py add --book bet365 --kind mug --selection "4-fold acca" --odds 12 --stake 5
     python betlog.py settle 7 --result win --closing 1.44
     python betlog.py list --open
+    python betlog.py moves 145      (price when placed, moves after, close)
     python betlog.py report
 
 --fair      fair (no-vig Pinnacle) odds when you placed the bet; the EV finder shows it.
@@ -362,6 +363,47 @@ def cmd_edit(a, path: Path) -> None:
           f'{row["selection"]} @{row["odds"]} £{row["stake"]}')
 
 
+def cmd_moves(a, path: Path) -> None:
+    """Per value bet: price when placed, how it moved after (your bookie and Pinnacle), and the
+    close (Marco, 9 Dec 2026). Moves come from price_moves.csv, closes from closing_lines.csv,
+    both filled in by the timed scans."""
+    def read(name):
+        p = path.with_name(name)
+        if not p.exists():
+            return []
+        with open(p, newline="") as f:
+            return list(csv.DictReader(f))
+    closes = {r["bet_id"]: r for r in read("closing_lines.csv")}
+    moves: dict[str, list[dict]] = {}
+    for m in read("price_moves.csv"):
+        moves.setdefault(m["bet_id"], []).append(m)
+    rows = [r for r in read_log(path) if r["kind"] == "ev"]
+    if a.ids:
+        rows = [r for r in rows if int(r["id"]) in a.ids]
+    else:
+        rows = rows[-a.n:]
+
+    def px(v):
+        try:
+            return f"{float(v):.2f}"
+        except (TypeError, ValueError):
+            return v or "-"
+    for r in rows:
+        i = r["id"]
+        print(f'#{i} {r["book"]} {r["selection"]} ({r["event"]}) {r["placed_at"][:16].replace("T", " ")} UTC')
+        print(f'  placed:  {r["book"]} {px(r["odds"])}, Pinnacle {px(r.get("pinn_odds"))} '
+              f'(fair {px(r["fair_odds"])})')
+        for m in sorted(moves.get(i, []), key=lambda m: int(m["check"])):
+            print(f'  +{m["check"]:>3}m:   {r["book"]} {px(m["book_odds"])}, Pinnacle {px(m["pinnacle"])} '
+                  f'(fair {px(m["pinnacle_fair"])}), {m["minutes_to_ko"]} min to kick-off')
+        c = closes.get(i)
+        if c:
+            print(f'  close:   {r["book"]} {px(c["book_close"])}, Pinnacle {px(c["pinnacle_close"])} '
+                  f'(fair {px(c["pinnacle_fair_close"])})'
+                  + (f', CLV {float(c["clv_pct"]):+.1f}%' if c.get("clv_pct") else ""))
+        print()
+
+
 def cmd_list(a, path: Path) -> None:
     rows = read_log(path)
     if a.open:
@@ -472,6 +514,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--open", action="store_true", help="only unsettled bets")
     p.add_argument("-n", type=int, default=30)
 
+    p = sub.add_parser("moves", help="price when placed, moves after, and close, per value bet")
+    p.add_argument("ids", type=int, nargs="*", help="bet numbers (default: the last -n value bets)")
+    p.add_argument("-n", type=int, default=10)
+
     sub.add_parser("report", help="heat score per bookie")
     sub.add_parser("bankroll", help="bankroll and P/L only (free, no scan)")
 
@@ -481,7 +527,7 @@ def main(argv: list[str] | None = None) -> None:
     if sync:
         import gitsync
         gitsync.pull()
-    {"add": cmd_add, "edit": cmd_edit, "settle": cmd_settle, "list": cmd_list, "report": cmd_report, "bankroll": cmd_bankroll}[a.cmd](a, Path(a.log))
+    {"moves": cmd_moves, "add": cmd_add, "edit": cmd_edit, "settle": cmd_settle, "list": cmd_list, "report": cmd_report, "bankroll": cmd_bankroll}[a.cmd](a, Path(a.log))
     if sync:
         gitsync.push(f"betlog {a.cmd}" + (f" #{a.id}" if getattr(a, "id", None) else ""))
 
