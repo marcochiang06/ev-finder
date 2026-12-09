@@ -125,7 +125,7 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 126,2026-12-08T19:18:44+00:00,paddypower,mug,Boston Celtics @ Atlanta Hawks,specials,Tatum 20+ pts & Celtics win (boost),2.1,10.0,,,win,21.0,
 127,2026-12-08T19:18:46+00:00,betfair_sb_uk,mug,cover,builder,Wrexham v Charlton builder,2.0,10.0,,,loss,0,
 128,2026-12-08T19:18:48+00:00,betfred_uk,mug,cover,builder,Bayern v Slavia money-back builder,2.0,5.0,,,loss,0,
-129,2026-12-08T19:18:51+00:00,virginbet,mug,cover,builder,Villa v PSG +50% builder,2.0,1.0,,,,,
+129,2026-12-08T19:18:51+00:00,virginbet,mug,cover,builder,Villa v PSG +50% builder,2.0,1.0,,,loss,0,
 130,2026-12-08T19:18:53+00:00,skybet,mug,cover,builder,Roma v Sporting Ghost Leg,2.0,5.0,,,loss,0,
 131,2026-12-08T19:21:24+00:00,betfair_sb_uk,mug,cover,builder,NBA free bet,2.0,0.0,,,win,12.87,5.0
 132,2026-12-08T19:23:03+00:00,paddypower,mug,cover,acca,NBA free bet acca,2.0,0.0,,,loss,0,2.0
