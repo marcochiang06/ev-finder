@@ -146,3 +146,4 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 147,2026-12-09T19:36:54+00:00,betfair_sb_uk,ev,Southampton v Burnley,h2h,Southampton,1.75,10.0,1.713,1.805,,,
 148,2026-12-09T19:56:53+00:00,unibet_uk,mug,cover,cover,cover,2.0,2.0,,,,,
 149,2026-12-09T19:56:55+00:00,betfair_sb_uk,mug,cover,cover,free bet,2.0,0.0,,,,,5.0
+150,2026-12-09T19:56:58+00:00,boylesports,mug,Arsenal v Real Madrid,builder,+50% builder boost,4.0,5.0,,,,,
