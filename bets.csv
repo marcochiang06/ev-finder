@@ -145,7 +145,7 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 146,2026-12-09T19:35:17+00:00,livescorebet,ev,Preston North End v Portsmouth,totals_corners,Under 9.5,2.65,10.0,2.503,2.733,loss,0,
 147,2026-12-09T19:36:54+00:00,betfair_sb_uk,ev,Southampton v Burnley,h2h,Southampton,1.75,10.0,1.713,1.795,loss,0,
 148,2026-12-09T19:56:53+00:00,unibet_uk,mug,cover,cover,cover,2.0,2.0,,,loss,0,
-149,2026-12-09T19:56:55+00:00,betfair_sb_uk,mug,cover,cover,free bet,2.0,0.0,,,,,5.0
+149,2026-12-09T19:56:55+00:00,betfair_sb_uk,mug,cover,cover,free bet,2.0,0.0,,,loss,0,5.0
 150,2026-12-09T19:56:58+00:00,boylesports,mug,Arsenal v Real Madrid,builder,+50% builder boost,4.0,5.0,,,loss,0,
 151,2026-12-09T19:57:00+00:00,boylesports,mug,Liverpool v Porto,builder,Squad Builder +50%,4.0,5.0,,,loss,0,
 152,2026-12-09T20:53:59+00:00,virginbet,mug,Arsenal v Real Madrid,player,Bellingham 1+ SOT (boost),2.58,1.0,,,,,
