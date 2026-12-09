@@ -133,3 +133,4 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 134,2026-12-08T22:15:35+00:00,betfred_uk,mug,Napoli v Club Brugge,builder,Napoli win + BTTS (free bet),2.65,0.0,,,,,5.0
 135,2026-12-08T22:15:37+00:00,bet365,mug,Manchester United v RB Leipzig,builder,Man Utd builder (bet credits),5.4,0.0,,,,,7.0
 136,2026-12-09T13:04:56+00:00,paddypower,mug,Arsenal v Real Madrid,player,Bellingham 1+ SOT (boost),2.0,10.0,,,,,
+137,2026-12-09T13:04:58+00:00,williamhill,mug,Arsenal v Real Madrid,boost,Arsenal to lead any time (boost),2.0,10.0,,,,,
