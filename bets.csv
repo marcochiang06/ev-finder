@@ -133,7 +133,7 @@ id,placed_at,book,kind,event,market,selection,odds,stake,fair_odds,closing_odds,
 134,2026-12-08T22:15:35+00:00,betfred_uk,mug,Napoli v Club Brugge,builder,Napoli win + BTTS (free bet),2.65,0.0,,,win,8.27,5.0
 135,2026-12-08T22:15:37+00:00,bet365,mug,Manchester United v RB Leipzig,builder,Man Utd builder (bet credits),5.4,0.0,,,loss,0,7.0
 136,2026-12-09T13:04:56+00:00,paddypower,mug,Arsenal v Real Madrid,player,Bellingham 1+ SOT (boost),2.0,10.0,,,,,
-137,2026-12-09T13:04:58+00:00,williamhill,mug,Arsenal v Real Madrid,boost,Arsenal to lead any time (boost),2.0,10.0,,,,,
+137,2026-12-09T13:04:58+00:00,williamhill,mug,Arsenal v Real Madrid,boost,Arsenal to lead any time (boost),2.0,10.0,,,loss,0,
 138,2026-12-09T13:05:01+00:00,livescorebet,mug,Arsenal v Real Madrid,builder,BTTS + both teams 4+ corners (boost),4.59,1.0,,,,,
 139,2026-12-09T15:03:07+00:00,williamhill,ev,Derby County v Bristol City,btts,No,2.0,5.0,1.952,2.028,,,
 140,2026-12-09T18:37:04+00:00,betfair_sb_uk,ev,Derby County v Bristol City,h2h,Bristol City,2.9,5.0,2.795,3.244,,,
