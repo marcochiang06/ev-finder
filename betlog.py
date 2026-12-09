@@ -13,6 +13,7 @@ those signals per account and gives each one a heat score (0-100).
     python betlog.py report
 
 --fair      fair (no-vig Pinnacle) odds when you placed the bet; the EV finder shows it.
+--pinn      Pinnacle's raw odds when you placed the bet (before removing its margin).
 --closing   fair Pinnacle odds just before kick-off. This gives your CLV.
 --kind      ev (a value bet) or mug (a fun/cover bet).
 """
@@ -29,7 +30,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEFAULT_LOG = HERE / "bets.csv"
 FIELDS = ["id", "placed_at", "book", "kind", "event", "market", "selection",
-          "odds", "stake", "fair_odds", "closing_odds", "result", "returns", "free_amount"]
+          "odds", "stake", "fair_odds", "closing_odds", "result", "returns", "free_amount", "pinn_odds"]
+# pinn_odds: Pinnacle's raw price (with its margin) when you placed the bet (Marco, 9 Dec 2026).
 # free_amount: a free bet's value. Its stake is logged as £0 (the bookie keeps the free stake),
 # and a win settles to free_amount x (odds - 1).
 
@@ -76,7 +78,7 @@ def read_log(path: Path) -> list[dict]:
 def write_log(path: Path, rows: list[dict]) -> None:
     tmp = path.with_suffix(".tmp")
     with open(tmp, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
     tmp.replace(path)
@@ -308,7 +310,7 @@ def cmd_add(a, path: Path) -> None:
         "book": canon_book(a.book), "kind": a.kind, "event": a.event or "", "market": a.market or "",
         "selection": a.selection, "odds": a.odds, "stake": a.stake,
         "fair_odds": a.fair or "", "closing_odds": "", "result": "", "returns": "",
-        "free_amount": a.free if a.free is not None else "",
+        "free_amount": a.free if a.free is not None else "", "pinn_odds": a.pinn or "",
     })
     write_log(path, rows)
     print(f"Logged bet #{new_id}")
@@ -353,6 +355,8 @@ def cmd_edit(a, path: Path) -> None:
             row[f] = canon_book(v) if f == "book" else v
     if a.fair is not None:
         row["fair_odds"] = a.fair
+    if a.pinn is not None:
+        row["pinn_odds"] = a.pinn
     write_log(path, rows)
     print(f'Bet #{a.id}: {row["book"]} {row["kind"]} {row["event"]} | {row["market"]} | '
           f'{row["selection"]} @{row["odds"]} £{row["stake"]}')
@@ -445,6 +449,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--stake", type=float, help="cash staked (leave out for a free bet: use --free)")
     p.add_argument("--free", type=float, help="free-bet amount: logged as stake £0, a win pays free x (odds - 1)")
     p.add_argument("--fair", type=float, help="fair Pinnacle odds at the time")
+    p.add_argument("--pinn", type=float, help="Pinnacle's raw odds at the time (with its margin)")
     p.add_argument("--at", help="ISO time placed (default now)")
 
     p = sub.add_parser("settle", help="add result and/or closing odds")
@@ -461,6 +466,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--odds", type=float)
     p.add_argument("--stake", type=float)
     p.add_argument("--fair", type=float)
+    p.add_argument("--pinn", type=float)
 
     p = sub.add_parser("list", help="show recent bets")
     p.add_argument("--open", action="store_true", help="only unsettled bets")

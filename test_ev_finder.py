@@ -778,3 +778,15 @@ def test_late_night_nba(monkeypatch, tmp_path):
     assert not cloud.late_night(["nba"], datetime(2026, 12, 10, 3, 15, tzinfo=uk))
     assert cloud.nba_hours(datetime(2026, 12, 10, 18, 0, tzinfo=uk))
     assert not cloud.nba_hours(datetime(2026, 12, 10, 17, 55, tzinfo=uk))
+
+
+def test_betlog_pinn(tmp_path):
+    """Marco 9 Dec 2026: store Pinnacle's raw price at the time of the bet."""
+    import csv
+    import betlog
+    log = tmp_path / "bets.csv"
+    betlog.main(["--log", str(log), "add", "--book", "skybet", "--selection", "X", "--odds", "2.1",
+                 "--stake", "10", "--fair", "2.0", "--pinn", "1.95"])
+    betlog.main(["--log", str(log), "edit", "1", "--pinn", "1.93"])
+    row = next(csv.DictReader(open(log)))
+    assert row["pinn_odds"] == "1.93" and row["fair_odds"] == "2.0"
