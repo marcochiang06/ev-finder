@@ -21,4 +21,4 @@ bet_id,captured_at,kickoff,sport,event,kind,book,market,selection,bet_odds,book_
 145,2026-12-09T19:55:28Z,2026-12-09T20:00:00Z,soccer_uefa_champs_league,Arsenal v Real Madrid,ev,unibet_uk,h2h,Arsenal,2.380,2.200,2.220,2.266,5.03,8.18
 146,2026-12-09T19:45:35Z,2026-12-09T19:55:00Z,soccer_efl_champ,Preston North End v Portsmouth,ev,livescorebet,totals_corners,Under 9.5,2.650,2.330,2.520,2.733,-3.04,13.73
 147,2026-12-09T20:00:56Z,2026-12-09T20:10:00Z,soccer_efl_champ,Southampton v Burnley,ev,betfair_sb_uk,h2h,Southampton,1.750,1.700,1.760,1.795,-2.51,2.94
-163,2026-12-10T15:20:35Z,2026-12-10T15:30:00Z,soccer_uefa_europa_conference_league,FC Kairat v Universitatea Craiova,ev,unibet_uk,h2h,Universitatea Craiova,2.150,2.150,2.220,2.281,-5.74,0.00
+163,2026-12-10T15:30:48Z,2026-12-10T15:32:00Z,soccer_uefa_europa_conference_league,FC Kairat v Universitatea Craiova,ev,unibet_uk,h2h,Universitatea Craiova,2.150,2.200,2.220,2.281,-5.74,-2.27
