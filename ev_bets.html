@@ -1,0 +1,404 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>EV bets</title><style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#e5e5e5;--ev:#0a7d32;--amber:#b06d00;--red:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--mut:#999;--line:#2a2a2a;--ev:#4cc775;--amber:#f0a83a;--red:#ff6b61}}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;margin:16px}
+table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500}.ev{color:var(--ev);font-weight:600}small,.m{color:var(--mut)}
+tr.amber .acct{color:var(--amber)}tr.red,tr.full{opacity:.5}tr.red .acct{color:var(--red)}
+div.wrap{overflow-x:auto}.accts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.acc{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}.acc.full{color:var(--red);border-color:var(--red)}small.warn{color:var(--amber)}button.cp{font:12px system-ui;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}.sum{border:1px solid var(--line);border-radius:8px;padding:10px 12px}</style>
+<h1>EV bets</h1><p class=m>Bankroll £927.86. Updated Thu 10 Dec 19:55 UK time. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown, and check Pinnacle hasn't moved first.</p>
+<div class=accts><div><span class='acc full'><b>Done today</b> (value bet placed, not scanned): William Hill, LiveScore Bet, Virgin Bet, Unibet</span></div><div><span class='acc'><b>Open today</b>: Paddy Power, Sky Bet, BoyleSports, Grosvenor, Betano, Betfair Sportsbook, BetVictor, Betfred</span></div></div>
+<p class=sum>Scanned 17 games (0 already started, skipped); 17 have Pinnacle prices. Bookies with prices on those games: paddypower (17), skybet (17), boylesports (9), grosvenor (9), betano (17), betvictor (17), betfred_uk (17). No prices from: betfair_sb_uk. Sports: UEFA Europa Conference League, UEFA Europa League. Markets (games priced): h2h pinnacle 17, paddypower 17, skybet 17, betano 17, betvictor 17, betfred_uk 17, grosvenor 9, boylesports 9; totals pinnacle 17, grosvenor 9; alternate_totals pinnacle 17; btts betfred_uk 17, pinnacle 9; alternate_totals_corners pinnacle 9; double_chance pinnacle 9; draw_no_bet pinnacle 9. API credits left: 43809.</p>
+<div class=wrap><h2>Singles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
+<th>Bet</th><th>Market</th><th>Game</th><th>Kick-off (UK)</th><th></th></tr><tr><td colspan=11>No +EV bets right now.</td></tr></table><h2>Closest to +EV</h2><p class=m>Not bets. These are the best prices found that are still below your minimum EV, shown so you can see the scan worked.</p><table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th><th>Market</th><th>Game</th><th>Kick-off (UK)</th></tr><tr><td class='m'>-0.65%</td><td>grosvenor</td><td><b>1.56</b></td><td>1.57</td><td>Under 3.5</td><td>totals</td><td>Bournemouth v Viktoria Plzeň</td><td>Thu 10 Dec 20:00</td></tr><tr><td class='m'>-0.75%</td><td>betfred_uk</td><td><b>1.40</b></td><td>1.41</td><td>Bayer Leverkusen</td><td>h2h</td><td>Bayer Leverkusen v Besiktas JK</td><td>Thu 10 Dec 20:00</td></tr><tr><td class='m'>-0.76%</td><td>boylesports</td><td><b>1.40</b></td><td>1.41</td><td>Bournemouth</td><td>h2h</td><td>Bournemouth v Viktoria Plzeň</td><td>Thu 10 Dec 20:00</td></tr><tr><td class='m'>-1.17%</td><td>grosvenor</td><td><b>1.92</b></td><td>1.94</td><td>Under 2.5</td><td>totals</td><td>AC Milan v Sunderland</td><td>Thu 10 Dec 20:00</td></tr><tr><td class='m'>-1.75%</td><td>grosvenor</td><td><b>1.83</b></td><td>1.86</td><td>Under 2.5</td><td>totals</td><td>PFC Levski Sofia v Lillestrom</td><td>Thu 10 Dec 20:00</td></tr></table><h2>Every price checked</h2><details><summary>Show all (game, market, line, book, odds, Pinnacle, fair, EV%)</summary><pre>Every price checked: 345 (game | market | line | selection | book | odds | Pinnacle | fair | EV%)
+
+Thu 10 Dec 20:00  AC Milan v Sunderland
+  BTTS                 No                           Betfred              1.91  Pinn  2.00  fair  2.09   -8.45%
+  BTTS                 Yes                          Betfred              1.80  Pinn  1.85  fair  1.92   -6.28%
+  Match result         AC Milan                     Sky Bet              1.91  Pinn  1.94  fair  1.98   -3.65%
+  Match result         AC Milan                     Paddy Power          1.85  Pinn  1.94  fair  1.98   -6.67%
+  Match result         AC Milan                     BoyleSports          1.83  Pinn  1.94  fair  1.98   -7.68%
+  Match result         AC Milan                     Betfred              1.83  Pinn  1.94  fair  1.98   -7.68%
+  Match result         AC Milan                     Grosvenor            1.78  Pinn  1.94  fair  1.98  -10.21%
+  Match result         AC Milan                     BetVictor            1.77  Pinn  1.94  fair  1.98  -10.71%
+  Match result         AC Milan                     Betano               1.75  Pinn  1.94  fair  1.98  -11.72%
+  Match result         Draw                         Sky Bet              3.50  Pinn  3.52  fair  3.67   -4.56%
+  Match result         Draw                         Betfred              3.50  Pinn  3.52  fair  3.67   -4.56%
+  Match result         Draw                         Grosvenor            3.45  Pinn  3.52  fair  3.67   -5.92%
+  Match result         Draw                         Paddy Power          3.40  Pinn  3.52  fair  3.67   -7.29%
+  Match result         Draw                         BoyleSports          3.40  Pinn  3.52  fair  3.67   -7.29%
+  Match result         Draw                         Betano               3.40  Pinn  3.52  fair  3.67   -7.29%
+  Match result         Draw                         BetVictor            3.40  Pinn  3.52  fair  3.67   -7.29%
+  Match result         Sunderland                   Betfred              4.33  Pinn  4.28  fair  4.49   -3.51%
+  Match result         Sunderland                   Paddy Power          4.20  Pinn  4.28  fair  4.49   -6.40%
+  Match result         Sunderland                   BoyleSports          4.20  Pinn  4.28  fair  4.49   -6.40%
+  Match result         Sunderland                   Grosvenor            4.20  Pinn  4.28  fair  4.49   -6.40%
+  Match result         Sunderland                   Sky Bet              3.80  Pinn  4.28  fair  4.49  -15.32%
+  Match result         Sunderland                   Betano               3.75  Pinn  4.28  fair  4.49  -16.43%
+  Match result         Sunderland                   BetVictor            3.70  Pinn  4.28  fair  4.49  -17.55%
+  Total           2.5  Over                         Grosvenor            1.82  Pinn  2.00  fair  2.06  -11.68%
+  Total           2.5  Under                        Grosvenor            1.92  Pinn  1.89  fair  1.94   -1.17%
+
+Thu 10 Dec 20:00  AGF Aarhus v FC Twente Enschede
+  Match result         AGF Aarhus                   Paddy Power          3.10  Pinn  3.27  fair  3.40   -8.96%
+  Match result         AGF Aarhus                   Sky Bet              3.00  Pinn  3.27  fair  3.40  -11.89%
+  Match result         AGF Aarhus                   Betfred              3.00  Pinn  3.27  fair  3.40  -11.89%
+  Match result         AGF Aarhus                   Betano               2.80  Pinn  3.27  fair  3.40  -17.77%
+  Match result         AGF Aarhus                   BetVictor            2.80  Pinn  3.27  fair  3.40  -17.77%
+  Match result         Draw                         Betano               3.50  Pinn  3.60  fair  3.76   -6.94%
+  Match result         Draw                         BetVictor            3.50  Pinn  3.60  fair  3.76   -6.94%
+  Match result         Draw                         Betfred              3.40  Pinn  3.60  fair  3.76   -9.59%
+  Match result         Draw                         Paddy Power          3.30  Pinn  3.60  fair  3.76  -12.25%
+  Match result         Draw                         Sky Bet              3.20  Pinn  3.60  fair  3.76  -14.91%
+  Match result         FC Twente Enschede           Betfred              2.15  Pinn  2.21  fair  2.27   -5.31%
+  Match result         FC Twente Enschede           Paddy Power          2.10  Pinn  2.21  fair  2.27   -7.51%
+  Match result         FC Twente Enschede           Sky Bet              2.05  Pinn  2.21  fair  2.27   -9.72%
+  Match result         FC Twente Enschede           Betano               2.00  Pinn  2.21  fair  2.27  -11.92%
+  Match result         FC Twente Enschede           BetVictor            2.00  Pinn  2.21  fair  2.27  -11.92%
+
+Thu 10 Dec 20:00  Bayer Leverkusen v Besiktas JK
+  BTTS                 No                           Betfred              2.50  Pinn  2.71  fair  2.87  -12.85%
+  BTTS                 Yes                          Betfred              1.50  Pinn  1.50  fair  1.53   -2.29%
+  Match result         Bayer Leverkusen             Betfred              1.40  Pinn  1.39  fair  1.41   -0.75%
+  Match result         Bayer Leverkusen             Grosvenor            1.36  Pinn  1.39  fair  1.41   -3.58%
+  Match result         Bayer Leverkusen             Paddy Power          1.33  Pinn  1.39  fair  1.41   -5.71%
+  Match result         Bayer Leverkusen             Sky Bet              1.33  Pinn  1.39  fair  1.41   -5.71%
+  Match result         Bayer Leverkusen             BoyleSports          1.33  Pinn  1.39  fair  1.41   -5.71%
+  Match result         Bayer Leverkusen             Betano               1.30  Pinn  1.39  fair  1.41   -7.84%
+  Match result         Bayer Leverkusen             BetVictor            1.30  Pinn  1.39  fair  1.41   -7.84%
+  Match result         Besiktas JK                  Paddy Power          6.50  Pinn  7.30  fair  7.98  -18.51%
+  Match result         Besiktas JK                  Betfred              6.50  Pinn  7.30  fair  7.98  -18.51%
+  Match result         Besiktas JK                  Grosvenor            6.40  Pinn  7.30  fair  7.98  -19.76%
+  Match result         Besiktas JK                  Sky Bet              6.00  Pinn  7.30  fair  7.98  -24.78%
+  Match result         Besiktas JK                  BoyleSports          6.00  Pinn  7.30  fair  7.98  -24.78%
+  Match result         Besiktas JK                  Betano               5.40  Pinn  7.30  fair  7.98  -32.30%
+  Match result         Besiktas JK                  BetVictor            5.40  Pinn  7.30  fair  7.98  -32.30%
+  Match result         Draw                         Sky Bet              6.00  Pinn  5.59  fair  6.04   -0.59%
+  Match result         Draw                         Paddy Power          5.50  Pinn  5.59  fair  6.04   -8.87%
+  Match result         Draw                         Betfred              5.50  Pinn  5.59  fair  6.04   -8.87%
+  Match result         Draw                         Betano               5.25  Pinn  5.59  fair  6.04  -13.02%
+  Match result         Draw                         BetVictor            5.25  Pinn  5.59  fair  6.04  -13.02%
+  Match result         Draw                         Grosvenor            5.10  Pinn  5.59  fair  6.04  -15.50%
+  Match result         Draw                         BoyleSports          5.00  Pinn  5.59  fair  6.04  -17.16%
+  Total           3.5  Over                         Grosvenor            1.83  Pinn  1.81  fair  1.87   -2.25%
+  Total           3.5  Under                        Grosvenor            1.91  Pinn  2.06  fair  2.15  -11.02%
+
+Thu 10 Dec 20:00  Benfica v OFI Crete
+  BTTS                 No                           Betfred              1.62  Pinn  1.61  fair  1.67   -2.79%
+  BTTS                 Yes                          Betfred              2.20  Pinn  2.35  fair  2.50  -12.01%
+  Match result         Benfica                      Betfred              1.06  Pinn  1.07  fair  1.08   -1.70%
+  Match result         Benfica                      Paddy Power          1.05  Pinn  1.07  fair  1.08   -2.62%
+  Match result         Benfica                      BoyleSports          1.05  Pinn  1.07  fair  1.08   -2.62%
+  Match result         Benfica                      Grosvenor            1.05  Pinn  1.07  fair  1.08   -2.62%
+  Match result         Benfica                      Sky Bet              1.04  Pinn  1.07  fair  1.08   -3.55%
+  Match result         Benfica                      Betano               1.04  Pinn  1.07  fair  1.08   -3.55%
+  Match result         Benfica                      BetVictor            1.04  Pinn  1.07  fair  1.08   -3.55%
+  Match result         Draw                         Sky Bet             16.00  Pinn 14.41  fair 19.53  -18.06%
+  Match result         Draw                         Paddy Power         14.00  Pinn 14.41  fair 19.53  -28.31%
+  Match result         Draw                         BoyleSports         13.00  Pinn 14.41  fair 19.53  -33.43%
+  Match result         Draw                         Betfred             13.00  Pinn 14.41  fair 19.53  -33.43%
+  Match result         Draw                         Grosvenor           11.50  Pinn 14.41  fair 19.53  -41.11%
+  Match result         Draw                         Betano              11.00  Pinn 14.41  fair 19.53  -43.67%
+  Match result         Draw                         BetVictor           11.00  Pinn 14.41  fair 19.53  -43.67%
+  Match result         OFI Crete                    Paddy Power         31.00  Pinn 31.56  fair 46.76  -33.71%
+  Match result         OFI Crete                    BoyleSports         29.00  Pinn 31.56  fair 46.76  -37.98%
+  Match result         OFI Crete                    Betfred             29.00  Pinn 31.56  fair 46.76  -37.98%
+  Match result         OFI Crete                    Sky Bet             26.00  Pinn 31.56  fair 46.76  -44.40%
+  Match result         OFI Crete                    Grosvenor           23.00  Pinn 31.56  fair 46.76  -50.81%
+  Match result         OFI Crete                    Betano              22.00  Pinn 31.56  fair 46.76  -52.95%
+  Match result         OFI Crete                    BetVictor           22.00  Pinn 31.56  fair 46.76  -52.95%
+  Total           4.5  Over                         Grosvenor            2.20  Pinn  2.25  fair  2.42   -9.14%
+  Total           4.5  Under                        Grosvenor            1.62  Pinn  1.63  fair  1.70   -4.91%
+
+Thu 10 Dec 20:00  Bournemouth v Viktoria Plzeň
+  BTTS                 No                           Betfred              1.91  Pinn  1.94  fair  2.02   -5.29%
+  BTTS                 Yes                          Betfred              1.80  Pinn  1.91  fair  1.98   -9.26%
+  Match result         Bournemouth                  Betfred              1.44  Pinn  1.39  fair  1.41   +2.07%
+  Match result         Bournemouth                  BoyleSports          1.40  Pinn  1.39  fair  1.41   -0.76%
+  Match result         Bournemouth                  Paddy Power          1.36  Pinn  1.39  fair  1.41   -3.60%
+  Match result         Bournemouth                  Betano               1.36  Pinn  1.39  fair  1.41   -3.60%
+  Match result         Bournemouth                  BetVictor            1.36  Pinn  1.39  fair  1.41   -3.60%
+  Match result         Bournemouth                  Grosvenor            1.35  Pinn  1.39  fair  1.41   -4.31%
+  Match result         Bournemouth                  Sky Bet              1.33  Pinn  1.39  fair  1.41   -5.72%
+  Match result         Draw                         Sky Bet              5.50  Pinn  5.23  fair  5.63   -2.39%
+  Match result         Draw                         Paddy Power          4.75  Pinn  5.23  fair  5.63  -15.70%
+  Match result         Draw                         Grosvenor            4.75  Pinn  5.23  fair  5.63  -15.70%
+  Match result         Draw                         Betfred              4.60  Pinn  5.23  fair  5.63  -18.36%
+  Match result         Draw                         BoyleSports          4.50  Pinn  5.23  fair  5.63  -20.13%
+  Match result         Draw                         Betano               4.50  Pinn  5.23  fair  5.63  -20.13%
+  Match result         Draw                         BetVictor            4.50  Pinn  5.23  fair  5.63  -20.13%
+  Match result         Viktoria Plzeň               Grosvenor            7.50  Pinn  8.01  fair  8.80  -14.74%
+  Match result         Viktoria Plzeň               Paddy Power          7.00  Pinn  8.01  fair  8.80  -20.42%
+  Match result         Viktoria Plzeň               Sky Bet              7.00  Pinn  8.01  fair  8.80  -20.42%
+  Match result         Viktoria Plzeň               Betfred              7.00  Pinn  8.01  fair  8.80  -20.42%
+  Match result         Viktoria Plzeň               Betano               5.75  Pinn  8.01  fair  8.80  -34.63%
+  Match result         Viktoria Plzeň               BetVictor            5.75  Pinn  8.01  fair  8.80  -34.63%
+  Match result         Viktoria Plzeň               BoyleSports          5.50  Pinn  8.01  fair  8.80  -37.48%
+  Total           3.5  Over                         Grosvenor            2.30  Pinn  2.56  fair  2.75  -16.48%
+  Total           3.5  Under                        Grosvenor            1.56  Pinn  1.52  fair  1.57   -0.65%
+
+Thu 10 Dec 20:00  Brighton and Hove Albion v AS Monaco
+  Match result         AS Monaco                    Paddy Power          6.00  Pinn  7.23  fair  7.98  -24.78%
+  Match result         AS Monaco                    Sky Bet              6.00  Pinn  7.23  fair  7.98  -24.78%
+  Match result         AS Monaco                    Betfred              6.00  Pinn  7.23  fair  7.98  -24.78%
+  Match result         AS Monaco                    Betano               5.50  Pinn  7.23  fair  7.98  -31.05%
+  Match result         AS Monaco                    BetVictor            5.50  Pinn  7.23  fair  7.98  -31.05%
+  Match result         Brighton and Hove Albion     Paddy Power          1.40  Pinn  1.46  fair  1.49   -5.89%
+  Match result         Brighton and Hove Albion     Sky Bet              1.40  Pinn  1.46  fair  1.49   -5.89%
+  Match result         Brighton and Hove Albion     Betano               1.40  Pinn  1.46  fair  1.49   -5.89%
+  Match result         Brighton and Hove Albion     BetVictor            1.40  Pinn  1.46  fair  1.49   -5.89%
+  Match result         Brighton and Hove Albion     Betfred              1.40  Pinn  1.46  fair  1.49   -5.89%
+  Match result         Draw                         Betfred              4.50  Pinn  4.58  fair  4.94   -8.90%
+  Match result         Draw                         Betano               4.33  Pinn  4.58  fair  4.94  -12.34%
+  Match result         Draw                         BetVictor            4.33  Pinn  4.58  fair  4.94  -12.34%
+  Match result         Draw                         Paddy Power          4.20  Pinn  4.58  fair  4.94  -14.97%
+  Match result         Draw                         Sky Bet              4.20  Pinn  4.58  fair  4.94  -14.97%
+
+Thu 10 Dec 20:00  FC Thun v Gent
+  Match result         Draw                         Betano               3.60  Pinn  3.70  fair  3.87   -6.95%
+  Match result         Draw                         BetVictor            3.60  Pinn  3.70  fair  3.87   -6.95%
+  Match result         Draw                         Paddy Power          3.50  Pinn  3.70  fair  3.87   -9.54%
+  Match result         Draw                         Sky Bet              3.50  Pinn  3.70  fair  3.87   -9.54%
+  Match result         Draw                         Betfred              3.50  Pinn  3.70  fair  3.87   -9.54%
+  Match result         FC Thun                      Betfred              2.75  Pinn  2.82  fair  2.92   -5.87%
+  Match result         FC Thun                      Sky Bet              2.70  Pinn  2.82  fair  2.92   -7.58%
+  Match result         FC Thun                      Paddy Power          2.62  Pinn  2.82  fair  2.92  -10.32%
+  Match result         FC Thun                      Betano               2.50  Pinn  2.82  fair  2.92  -14.43%
+  Match result         FC Thun                      BetVictor            2.50  Pinn  2.82  fair  2.92  -14.43%
+  Match result         Gent                         Paddy Power          2.25  Pinn  2.43  fair  2.50  -10.17%
+  Match result         Gent                         Betfred              2.25  Pinn  2.43  fair  2.50  -10.17%
+  Match result         Gent                         Sky Bet              2.15  Pinn  2.43  fair  2.50  -14.16%
+  Match result         Gent                         Betano               2.10  Pinn  2.43  fair  2.50  -16.16%
+  Match result         Gent                         BetVictor            2.10  Pinn  2.43  fair  2.50  -16.16%
+
+Thu 10 Dec 20:00  Hajduk Split v FC Nordsjaelland
+  Match result         Draw                         Betano               3.25  Pinn  3.43  fair  3.57   -8.98%
+  Match result         Draw                         BetVictor            3.25  Pinn  3.43  fair  3.57   -8.98%
+  Match result         Draw                         Paddy Power          3.20  Pinn  3.43  fair  3.57  -10.38%
+  Match result         Draw                         Betfred              3.20  Pinn  3.43  fair  3.57  -10.38%
+  Match result         Draw                         Sky Bet              3.10  Pinn  3.43  fair  3.57  -13.18%
+  Match result         FC Nordsjaelland             Paddy Power          2.50  Pinn  2.67  fair  2.76   -9.32%
+  Match result         FC Nordsjaelland             Sky Bet              2.50  Pinn  2.67  fair  2.76   -9.32%
+  Match result         FC Nordsjaelland             Betfred              2.50  Pinn  2.67  fair  2.76   -9.32%
+  Match result         FC Nordsjaelland             Betano               2.40  Pinn  2.67  fair  2.76  -12.94%
+  Match result         FC Nordsjaelland             BetVictor            2.40  Pinn  2.67  fair  2.76  -12.94%
+  Match result         Hajduk Split                 Betfred              2.60  Pinn  2.71  fair  2.80   -7.13%
+  Match result         Hajduk Split                 Paddy Power          2.50  Pinn  2.71  fair  2.80  -10.70%
+  Match result         Hajduk Split                 Sky Bet              2.45  Pinn  2.71  fair  2.80  -12.48%
+  Match result         Hajduk Split                 Betano               2.40  Pinn  2.71  fair  2.80  -14.27%
+  Match result         Hajduk Split                 BetVictor            2.40  Pinn  2.71  fair  2.80  -14.27%
+
+Thu 10 Dec 20:00  Hearts v FK Borac Banja Luka
+  Match result         Draw                         Paddy Power          4.50  Pinn  4.68  fair  5.05  -10.84%
+  Match result         Draw                         Betano               4.50  Pinn  4.68  fair  5.05  -10.84%
+  Match result         Draw                         BetVictor            4.50  Pinn  4.68  fair  5.05  -10.84%
+  Match result         Draw                         Betfred              4.50  Pinn  4.68  fair  5.05  -10.84%
+  Match result         Draw                         Sky Bet              4.20  Pinn  4.68  fair  5.05  -16.78%
+  Match result         FK Borac Banja Luka          Paddy Power          6.00  Pinn  6.56  fair  7.19  -16.58%
+  Match result         FK Borac Banja Luka          Sky Bet              5.50  Pinn  6.56  fair  7.19  -23.53%
+  Match result         FK Borac Banja Luka          Betfred              5.50  Pinn  6.56  fair  7.19  -23.53%
+  Match result         FK Borac Banja Luka          Betano               5.00  Pinn  6.56  fair  7.19  -30.48%
+  Match result         FK Borac Banja Luka          BetVictor            5.00  Pinn  6.56  fair  7.19  -30.48%
+  Match result         Hearts                       Betfred              1.44  Pinn  1.48  fair  1.51   -4.55%
+  Match result         Hearts                       Paddy Power          1.40  Pinn  1.48  fair  1.51   -7.20%
+  Match result         Hearts                       Sky Bet              1.40  Pinn  1.48  fair  1.51   -7.20%
+  Match result         Hearts                       Betano               1.40  Pinn  1.48  fair  1.51   -7.20%
+  Match result         Hearts                       BetVictor            1.40  Pinn  1.48  fair  1.51   -7.20%
+
+Thu 10 Dec 20:00  KF Egnatia v FK Kauno Žalgiris
+  Match result         Draw                         Betano               3.80  Pinn  3.95  fair  4.18   -9.16%
+  Match result         Draw                         BetVictor            3.80  Pinn  3.95  fair  4.18   -9.16%
+  Match result         Draw                         Betfred              3.75  Pinn  3.95  fair  4.18  -10.35%
+  Match result         Draw                         Paddy Power          3.70  Pinn  3.95  fair  4.18  -11.55%
+  Match result         Draw                         Sky Bet              3.60  Pinn  3.95  fair  4.18  -13.94%
+  Match result         FK Kauno Žalgiris            Paddy Power          5.00  Pinn  5.56  fair  5.97  -16.29%
+  Match result         FK Kauno Žalgiris            Sky Bet              4.75  Pinn  5.56  fair  5.97  -20.47%
+  Match result         FK Kauno Žalgiris            Betfred              4.60  Pinn  5.56  fair  5.97  -22.98%
+  Match result         FK Kauno Žalgiris            Betano               4.40  Pinn  5.56  fair  5.97  -26.33%
+  Match result         FK Kauno Žalgiris            BetVictor            4.40  Pinn  5.56  fair  5.97  -26.33%
+  Match result         KF Egnatia                   Betfred              1.62  Pinn  1.65  fair  1.69   -3.85%
+  Match result         KF Egnatia                   Sky Bet              1.60  Pinn  1.65  fair  1.69   -5.04%
+  Match result         KF Egnatia                   Paddy Power          1.57  Pinn  1.65  fair  1.69   -6.82%
+  Match result         KF Egnatia                   Betano               1.57  Pinn  1.65  fair  1.69   -6.82%
+  Match result         KF Egnatia                   BetVictor            1.57  Pinn  1.65  fair  1.69   -6.82%
+
+Thu 10 Dec 20:00  Lech Poznań v Ferencváros TC
+  BTTS                 No                           Betfred              2.38  Pinn  2.57  fair  2.72  -12.55%
+  BTTS                 Yes                          Betfred              1.53  Pinn  1.54  fair  1.58   -3.22%
+  Match result         Draw                         Sky Bet              3.60  Pinn  3.62  fair  3.75   -4.02%
+  Match result         Draw                         BoyleSports          3.50  Pinn  3.62  fair  3.75   -6.69%
+  Match result         Draw                         Betano               3.50  Pinn  3.62  fair  3.75   -6.69%
+  Match result         Draw                         BetVictor            3.50  Pinn  3.62  fair  3.75   -6.69%
+  Match result         Draw                         Betfred              3.50  Pinn  3.62  fair  3.75   -6.69%
+  Match result         Draw                         Grosvenor            3.45  Pinn  3.62  fair  3.75   -8.02%
+  Match result         Draw                         Paddy Power          3.40  Pinn  3.62  fair  3.75   -9.35%
+  Match result         Ferencváros TC               Betfred              2.62  Pinn  2.69  fair  2.76   -5.23%
+  Match result         Ferencváros TC               Paddy Power          2.50  Pinn  2.69  fair  2.76   -9.57%
+  Match result         Ferencváros TC               Sky Bet              2.50  Pinn  2.69  fair  2.76   -9.57%
+  Match result         Ferencváros TC               Grosvenor            2.50  Pinn  2.69  fair  2.76   -9.57%
+  Match result         Ferencváros TC               BoyleSports          2.40  Pinn  2.69  fair  2.76  -13.18%
+  Match result         Ferencváros TC               Betano               2.30  Pinn  2.69  fair  2.76  -16.80%
+  Match result         Ferencváros TC               BetVictor            2.30  Pinn  2.69  fair  2.76  -16.80%
+  Match result         Lech Poznań                  Paddy Power          2.60  Pinn  2.62  fair  2.69   -3.37%
+  Match result         Lech Poznań                  Betfred              2.60  Pinn  2.62  fair  2.69   -3.37%
+  Match result         Lech Poznań                  Sky Bet              2.50  Pinn  2.62  fair  2.69   -7.08%
+  Match result         Lech Poznań                  Grosvenor            2.50  Pinn  2.62  fair  2.69   -7.08%
+  Match result         Lech Poznań                  BoyleSports          2.40  Pinn  2.62  fair  2.69  -10.80%
+  Match result         Lech Poznań                  Betano               2.38  Pinn  2.62  fair  2.69  -11.54%
+  Match result         Lech Poznań                  BetVictor            2.38  Pinn  2.62  fair  2.69  -11.54%
+  Total           2.5  Over                         Grosvenor            1.64  Pinn  1.67  fair  1.72   -4.63%
+  Total           2.5  Under                        Grosvenor            2.17  Pinn  2.28  fair  2.39   -9.19%
+
+Thu 10 Dec 20:00  Lyon v Union Saint-Gilloise
+  BTTS                 No                           Betfred              2.20  Pinn  2.36  fair  2.49  -11.71%
+  BTTS                 Yes                          Betfred              1.62  Pinn  1.62  fair  1.67   -3.01%
+  Match result         Draw                         Sky Bet              3.50  Pinn  3.52  fair  3.65   -4.01%
+  Match result         Draw                         Paddy Power          3.40  Pinn  3.52  fair  3.65   -6.76%
+  Match result         Draw                         BoyleSports          3.40  Pinn  3.52  fair  3.65   -6.76%
+  Match result         Draw                         Grosvenor            3.40  Pinn  3.52  fair  3.65   -6.76%
+  Match result         Draw                         Betano               3.40  Pinn  3.52  fair  3.65   -6.76%
+  Match result         Draw                         BetVictor            3.40  Pinn  3.52  fair  3.65   -6.76%
+  Match result         Draw                         Betfred              3.40  Pinn  3.52  fair  3.65   -6.76%
+  Match result         Lyon                         Betfred              2.40  Pinn  2.45  fair  2.51   -4.47%
+  Match result         Lyon                         Sky Bet              2.38  Pinn  2.45  fair  2.51   -5.27%
+  Match result         Lyon                         Paddy Power          2.30  Pinn  2.45  fair  2.51   -8.45%
+  Match result         Lyon                         BoyleSports          2.25  Pinn  2.45  fair  2.51  -10.44%
+  Match result         Lyon                         Grosvenor            2.20  Pinn  2.45  fair  2.51  -12.43%
+  Match result         Lyon                         Betano               2.20  Pinn  2.45  fair  2.51  -12.43%
+  Match result         Lyon                         BetVictor            2.20  Pinn  2.45  fair  2.51  -12.43%
+  Match result         Union Saint-Gilloise         Grosvenor            2.95  Pinn  2.96  fair  3.05   -3.32%
+  Match result         Union Saint-Gilloise         Betfred              2.88  Pinn  2.96  fair  3.05   -5.62%
+  Match result         Union Saint-Gilloise         Paddy Power          2.80  Pinn  2.96  fair  3.05   -8.24%
+  Match result         Union Saint-Gilloise         Sky Bet              2.80  Pinn  2.96  fair  3.05   -8.24%
+  Match result         Union Saint-Gilloise         BoyleSports          2.62  Pinn  2.96  fair  3.05  -14.14%
+  Match result         Union Saint-Gilloise         Betano               2.55  Pinn  2.96  fair  3.05  -16.43%
+  Match result         Union Saint-Gilloise         BetVictor            2.55  Pinn  2.96  fair  3.05  -16.43%
+  Total           2.5  Over                         Grosvenor            1.81  Pinn  1.85  fair  1.90   -4.88%
+  Total           2.5  Under                        Grosvenor            1.93  Pinn  2.04  fair  2.11   -8.43%
+
+Thu 10 Dec 20:00  Mjällby AIF v Pafos FC
+  Match result         Draw                         Betano               3.30  Pinn  3.28  fair  3.41   -3.31%
+  Match result         Draw                         BetVictor            3.30  Pinn  3.28  fair  3.41   -3.31%
+  Match result         Draw                         Betfred              3.20  Pinn  3.28  fair  3.41   -6.24%
+  Match result         Draw                         Paddy Power          3.10  Pinn  3.28  fair  3.41   -9.17%
+  Match result         Draw                         Sky Bet              3.00  Pinn  3.28  fair  3.41  -12.10%
+  Match result         Mjällby AIF                  Betfred              2.38  Pinn  2.50  fair  2.58   -7.68%
+  Match result         Mjällby AIF                  Paddy Power          2.30  Pinn  2.50  fair  2.58  -10.78%
+  Match result         Mjällby AIF                  Sky Bet              2.30  Pinn  2.50  fair  2.58  -10.78%
+  Match result         Mjällby AIF                  Betano               2.20  Pinn  2.50  fair  2.58  -14.66%
+  Match result         Mjällby AIF                  BetVictor            2.20  Pinn  2.50  fair  2.58  -14.66%
+  Match result         Pafos FC                     Paddy Power          2.80  Pinn  3.02  fair  3.13  -10.65%
+  Match result         Pafos FC                     Betfred              2.80  Pinn  3.02  fair  3.13  -10.65%
+  Match result         Pafos FC                     Sky Bet              2.75  Pinn  3.02  fair  3.13  -12.25%
+  Match result         Pafos FC                     Betano               2.62  Pinn  3.02  fair  3.13  -16.40%
+  Match result         Pafos FC                     BetVictor            2.62  Pinn  3.02  fair  3.13  -16.40%
+
+Thu 10 Dec 20:00  PFC Levski Sofia v Lillestrom
+  BTTS                 No                           Betfred              1.80  Pinn  1.83  fair  1.90   -5.06%
+  BTTS                 Yes                          Betfred              1.91  Pinn  2.03  fair  2.12   -9.74%
+  Match result         Draw                         Paddy Power          3.75  Pinn  3.78  fair  3.95   -5.07%
+  Match result         Draw                         Sky Bet              3.75  Pinn  3.78  fair  3.95   -5.07%
+  Match result         Draw                         BoyleSports          3.75  Pinn  3.78  fair  3.95   -5.07%
+  Match result         Draw                         Betfred              3.75  Pinn  3.78  fair  3.95   -5.07%
+  Match result         Draw                         Grosvenor            3.65  Pinn  3.78  fair  3.95   -7.60%
+  Match result         Draw                         Betano               3.60  Pinn  3.78  fair  3.95   -8.87%
+  Match result         Draw                         BetVictor            3.60  Pinn  3.78  fair  3.95   -8.87%
+  Match result         Lillestrom                   Paddy Power          5.00  Pinn  5.01  fair  5.29   -5.39%
+  Match result         Lillestrom                   Betfred              5.00  Pinn  5.01  fair  5.29   -5.39%
+  Match result         Lillestrom                   BoyleSports          4.75  Pinn  5.01  fair  5.29  -10.12%
+  Match result         Lillestrom                   Betano               4.75  Pinn  5.01  fair  5.29  -10.12%
+  Match result         Lillestrom                   BetVictor            4.75  Pinn  5.01  fair  5.29  -10.12%
+  Match result         Lillestrom                   Grosvenor            4.70  Pinn  5.01  fair  5.29  -11.07%
+  Match result         Lillestrom                   Sky Bet              4.50  Pinn  5.01  fair  5.29  -14.85%
+  Match result         PFC Levski Sofia             Sky Bet              1.73  Pinn  1.76  fair  1.79   -3.53%
+  Match result         PFC Levski Sofia             Betfred              1.70  Pinn  1.76  fair  1.79   -5.20%
+  Match result         PFC Levski Sofia             Grosvenor            1.67  Pinn  1.76  fair  1.79   -6.87%
+  Match result         PFC Levski Sofia             Paddy Power          1.62  Pinn  1.76  fair  1.79   -9.66%
+  Match result         PFC Levski Sofia             BoyleSports          1.62  Pinn  1.76  fair  1.79   -9.66%
+  Match result         PFC Levski Sofia             Betano               1.60  Pinn  1.76  fair  1.79  -10.78%
+  Match result         PFC Levski Sofia             BetVictor            1.60  Pinn  1.76  fair  1.79  -10.78%
+  Total           2.5  Over                         Grosvenor            1.89  Pinn  2.07  fair  2.16  -12.47%
+  Total           2.5  Under                        Grosvenor            1.83  Pinn  1.80  fair  1.86   -1.75%
+
+Thu 10 Dec 20:00  Real Sociedad v Torreense
+  BTTS                 No                           Betfred              1.62  Pinn  1.67  fair  1.73   -6.08%
+  BTTS                 Yes                          Betfred              2.20  Pinn  2.26  fair  2.38   -7.54%
+  Match result         Draw                         Paddy Power         10.00  Pinn 10.56  fair 13.08  -23.56%
+  Match result         Draw                         Sky Bet             10.00  Pinn 10.56  fair 13.08  -23.56%
+  Match result         Draw                         BoyleSports         10.00  Pinn 10.56  fair 13.08  -23.56%
+  Match result         Draw                         Betano              10.00  Pinn 10.56  fair 13.08  -23.56%
+  Match result         Draw                         Betfred             10.00  Pinn 10.56  fair 13.08  -23.56%
+  Match result         Draw                         BetVictor            9.50  Pinn 10.56  fair 13.08  -27.38%
+  Match result         Draw                         Grosvenor            9.00  Pinn 10.56  fair 13.08  -31.20%
+  Match result         Real Sociedad                Sky Bet              1.11  Pinn  1.11  fair  1.12   -0.94%
+  Match result         Real Sociedad                Betfred              1.11  Pinn  1.11  fair  1.12   -0.94%
+  Match result         Real Sociedad                Grosvenor            1.10  Pinn  1.11  fair  1.12   -1.84%
+  Match result         Real Sociedad                Paddy Power          1.08  Pinn  1.11  fair  1.12   -3.62%
+  Match result         Real Sociedad                BoyleSports          1.08  Pinn  1.11  fair  1.12   -3.62%
+  Match result         Real Sociedad                BetVictor            1.06  Pinn  1.11  fair  1.12   -5.41%
+  Match result         Real Sociedad                Betano               1.05  Pinn  1.11  fair  1.12   -6.30%
+  Match result         Torreense                    BoyleSports         23.00  Pinn 24.04  fair 32.09  -28.33%
+  Match result         Torreense                    Paddy Power         21.00  Pinn 24.04  fair 32.09  -34.56%
+  Match result         Torreense                    Betfred             19.00  Pinn 24.04  fair 32.09  -40.80%
+  Match result         Torreense                    Betano              18.00  Pinn 24.04  fair 32.09  -43.91%
+  Match result         Torreense                    BetVictor           18.00  Pinn 24.04  fair 32.09  -43.91%
+  Match result         Torreense                    Grosvenor           16.00  Pinn 24.04  fair 32.09  -50.14%
+  Match result         Torreense                    Sky Bet             14.00  Pinn 24.04  fair 32.09  -56.38%
+  Total           3.5  Over                         Grosvenor            1.70  Pinn  1.75  fair  1.81   -6.16%
+  Total           3.5  Under                        Grosvenor            2.07  Pinn  2.13  fair  2.23   -7.26%
+
+Thu 10 Dec 20:00  Salzburg v Sparta Prague
+  BTTS                 No                           Betfred              3.00  Pinn  3.10  fair  3.33   -9.83%
+  BTTS                 Yes                          Betfred              1.36  Pinn  1.40  fair  1.43   -4.88%
+  Match result         Draw                         Sky Bet              4.00  Pinn  4.04  fair  4.22   -5.13%
+  Match result         Draw                         Betfred              4.00  Pinn  4.04  fair  4.22   -5.13%
+  Match result         Draw                         Grosvenor            3.90  Pinn  4.04  fair  4.22   -7.50%
+  Match result         Draw                         Betano               3.90  Pinn  4.04  fair  4.22   -7.50%
+  Match result         Draw                         BetVictor            3.90  Pinn  4.04  fair  4.22   -7.50%
+  Match result         Draw                         BoyleSports          3.80  Pinn  4.04  fair  4.22   -9.87%
+  Match result         Draw                         Paddy Power          3.75  Pinn  4.04  fair  4.22  -11.06%
+  Match result         Salzburg                     Paddy Power          2.05  Pinn  2.07  fair  2.12   -3.14%
+  Match result         Salzburg                     Betfred              2.05  Pinn  2.07  fair  2.12   -3.14%
+  Match result         Salzburg                     Sky Bet              2.00  Pinn  2.07  fair  2.12   -5.51%
+  Match result         Salzburg                     Grosvenor            1.93  Pinn  2.07  fair  2.12   -8.81%
+  Match result         Salzburg                     BoyleSports          1.91  Pinn  2.07  fair  2.12   -9.76%
+  Match result         Salzburg                     Betano               1.87  Pinn  2.07  fair  2.12  -11.65%
+  Match result         Salzburg                     BetVictor            1.87  Pinn  2.07  fair  2.12  -11.65%
+  Match result         Sparta Prague                Betfred              3.20  Pinn  3.32  fair  3.44   -7.09%
+  Match result         Sparta Prague                Grosvenor            3.15  Pinn  3.32  fair  3.44   -8.54%
+  Match result         Sparta Prague                Paddy Power          3.10  Pinn  3.32  fair  3.44   -9.99%
+  Match result         Sparta Prague                Sky Bet              3.10  Pinn  3.32  fair  3.44   -9.99%
+  Match result         Sparta Prague                BoyleSports          2.88  Pinn  3.32  fair  3.44  -16.38%
+  Match result         Sparta Prague                Betano               2.70  Pinn  3.32  fair  3.44  -21.60%
+  Match result         Sparta Prague                BetVictor            2.70  Pinn  3.32  fair  3.44  -21.60%
+  Total           3.5  Over                         Grosvenor            2.07  Pinn  2.04  fair  2.12   -2.42%
+  Total           3.5  Under                        Grosvenor            1.70  Pinn  1.83  fair  1.89  -10.13%
+
+Thu 10 Dec 20:00  Sint Truiden v Ajax
+  Match result         Ajax                         Betfred              2.25  Pinn  2.39  fair  2.46   -8.64%
+  Match result         Ajax                         Paddy Power          2.20  Pinn  2.39  fair  2.46  -10.67%
+  Match result         Ajax                         Sky Bet              2.15  Pinn  2.39  fair  2.46  -12.70%
+  Match result         Ajax                         Betano               2.05  Pinn  2.39  fair  2.46  -16.76%
+  Match result         Ajax                         BetVictor            2.05  Pinn  2.39  fair  2.46  -16.76%
+  Match result         Draw                         Betano               3.80  Pinn  3.87  fair  4.05   -6.27%
+  Match result         Draw                         BetVictor            3.80  Pinn  3.87  fair  4.05   -6.27%
+  Match result         Draw                         Paddy Power          3.60  Pinn  3.87  fair  4.05  -11.21%
+  Match result         Draw                         Betfred              3.60  Pinn  3.87  fair  4.05  -11.21%
+  Match result         Draw                         Sky Bet              3.40  Pinn  3.87  fair  4.05  -16.14%
+  Match result         Sint Truiden                 Paddy Power          2.70  Pinn  2.78  fair  2.88   -6.23%
+  Match result         Sint Truiden                 Sky Bet              2.70  Pinn  2.78  fair  2.88   -6.23%
+  Match result         Sint Truiden                 Betfred              2.62  Pinn  2.78  fair  2.88   -9.01%
+  Match result         Sint Truiden                 Betano               2.45  Pinn  2.78  fair  2.88  -14.91%
+  Match result         Sint Truiden                 BetVictor            2.45  Pinn  2.78  fair  2.88  -14.91%</pre></details><h2>Games scanned</h2><table><tr><th>Kick-off (UK)</th><th>Game</th><th>Competition</th></tr><tr><td>Thu 10 Dec 20:00</td><td>AGF Aarhus v FC Twente Enschede</td><td>UEFA Europa Conference League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Brighton and Hove Albion v AS Monaco</td><td>UEFA Europa Conference League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Sint Truiden v Ajax</td><td>UEFA Europa Conference League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Hajduk Split v FC Nordsjaelland</td><td>UEFA Europa Conference League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>FC Thun v Gent</td><td>UEFA Europa Conference League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Hearts v FK Borac Banja Luka</td><td>UEFA Europa Conference League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>KF Egnatia v FK Kauno Žalgiris</td><td>UEFA Europa Conference League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Mjällby AIF v Pafos FC</td><td>UEFA Europa Conference League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>AC Milan v Sunderland</td><td>UEFA Europa League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Bayer Leverkusen v Besiktas JK</td><td>UEFA Europa League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Benfica v OFI Crete</td><td>UEFA Europa League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Bournemouth v Viktoria Plzeň</td><td>UEFA Europa League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Lech Poznań v Ferencváros TC</td><td>UEFA Europa League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>PFC Levski Sofia v Lillestrom</td><td>UEFA Europa League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Lyon v Union Saint-Gilloise</td><td>UEFA Europa League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Real Sociedad v Torreense</td><td>UEFA Europa League</td></tr><tr><td>Thu 10 Dec 20:00</td><td>Salzburg v Sparta Prague</td><td>UEFA Europa League</td></tr></table></div>
+<p class=m>After placing a bet, press its button and paste into Terminal (in the ev-finder folder) to log it.
+Settle later with <code>python3 betlog.py settle ID --result win|loss|void</code>. <code>python3 betlog.py report</code> shows your bankroll.</p>
+<script>
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button.cp"); if (!b) return;
+  const t = b.dataset.cmd, done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy log command", 1500); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  function fallback() { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a);
+    a.select(); try { document.execCommand("copy"); done(); } catch (e) { prompt("Copy this:", t); } a.remove(); }
+});
+</script>

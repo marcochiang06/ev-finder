@@ -1,0 +1,347 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>EV bets</title><style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#e5e5e5;--ev:#0a7d32;--amber:#b06d00;--red:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--mut:#999;--line:#2a2a2a;--ev:#4cc775;--amber:#f0a83a;--red:#ff6b61}}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;margin:16px}
+table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500}.ev{color:var(--ev);font-weight:600}small,.m{color:var(--mut)}
+tr.amber .acct{color:var(--amber)}tr.red,tr.full{opacity:.5}tr.red .acct{color:var(--red)}
+div.wrap{overflow-x:auto}.accts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.acc{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}.acc.full{color:var(--red);border-color:var(--red)}small.warn{color:var(--amber)}button.cp{font:12px system-ui;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}.sum{border:1px solid var(--line);border-radius:8px;padding:10px 12px}</style>
+<h1>EV bets</h1><p class=m>Bankroll £927.86. Updated Thu 10 Dec 22:50 UK time. Stakes already rounded. Fair = Pinnacle no-vig price. Bet only if the bookie still offers at least the odds shown, and check Pinnacle hasn't moved first.</p>
+<div class=accts><div><span class='acc full'><b>Done today</b> (value bet placed, not scanned): William Hill, LiveScore Bet, Virgin Bet, Unibet</span></div><div><span class='acc'><b>Open today</b>: Paddy Power, Sky Bet, BoyleSports, Grosvenor, Betano, Betfair Sportsbook, BetVictor, Betfred</span></div></div>
+<p class=sum>Scanned 13 games (0 already started, skipped); 13 have Pinnacle prices. Bookies with prices on those games: paddypower (13), skybet (13), boylesports (13), grosvenor (13), betano (13), betfair_sb_uk (9), betvictor (13), betfred_uk (13). Sports: NBA. Markets (games priced): h2h paddypower 13, betano 13, boylesports 13, skybet 13, betvictor 13, betfred_uk 13, betfair_sb_uk 9, pinnacle 13; totals betano 13, betvictor 13, grosvenor 13, pinnacle 13; spreads pinnacle 13; alternate_spreads pinnacle 13, skybet 2; alternate_totals pinnacle 13, skybet 2. API credits left: 43396.</p>
+<div class=wrap><h2>Singles</h2><table><tr><th>EV</th><th>Stake</th><th>Book</th><th>Account</th><th>Odds</th><th>Fair</th>
+<th>Bet</th><th>Market</th><th>Game</th><th>Kick-off (UK)</th><th></th></tr><tr><td colspan=11>No +EV bets right now.</td></tr></table><h2>Also above 0% EV</h2><p class=m>Not bets: positive EV but below your minimum (+2%, or +3% above 2.50), so no stake.</p><table><tr><th>EV</th><th>Book</th><th>Odds</th><th>Fair</th><th>Bet</th><th>Market</th><th>Game</th><th>Kick-off (UK)</th></tr><tr><td class='m'>+0.41%</td><td>betano</td><td><b>1.95</b></td><td>1.94</td><td>Over 232.5</td><td>totals</td><td>Miami Heat v Cleveland Cavaliers</td><td>Fri 11 Dec 00:40</td></tr></table><h2>Every price checked</h2><details><summary>Show all (game, market, line, book, odds, Pinnacle, fair, EV%)</summary><pre>Every price checked: 296 (game | market | line | selection | book | odds | Pinnacle | fair | EV%)
+
+Fri 11 Dec 00:10  Charlotte Hornets v New York Knicks
+  Match result         Charlotte Hornets            Paddy Power          2.45  Pinn  2.55  fair  2.63   -6.79%
+  Match result         Charlotte Hornets            Betfair Sportsbook   2.45  Pinn  2.55  fair  2.63   -6.79%
+  Match result         Charlotte Hornets            Betano               2.40  Pinn  2.55  fair  2.63   -8.69%
+  Match result         Charlotte Hornets            BetVictor            2.40  Pinn  2.55  fair  2.63   -8.69%
+  Match result         Charlotte Hornets            Betfred              2.40  Pinn  2.55  fair  2.63   -8.69%
+  Match result         Charlotte Hornets            Sky Bet              2.38  Pinn  2.55  fair  2.63   -9.45%
+  Match result         Charlotte Hornets            BoyleSports          2.38  Pinn  2.55  fair  2.63   -9.45%
+  Match result         New York Knicks              Sky Bet              1.57  Pinn  1.59  fair  1.61   -2.73%
+  Match result         New York Knicks              Paddy Power          1.53  Pinn  1.59  fair  1.61   -5.21%
+  Match result         New York Knicks              BoyleSports          1.53  Pinn  1.59  fair  1.61   -5.21%
+  Match result         New York Knicks              Betano               1.53  Pinn  1.59  fair  1.61   -5.21%
+  Match result         New York Knicks              Betfair Sportsbook   1.53  Pinn  1.59  fair  1.61   -5.21%
+  Match result         New York Knicks              BetVictor            1.53  Pinn  1.59  fair  1.61   -5.21%
+  Match result         New York Knicks              Betfred              1.53  Pinn  1.59  fair  1.61   -5.21%
+  Total         207.5  Over                         Betano               1.90  Pinn  1.89  fair  1.95   -2.68%
+  Total         207.5  Over                         BetVictor            1.90  Pinn  1.89  fair  1.95   -2.68%
+  Total         207.5  Over                         Grosvenor            1.87  Pinn  1.89  fair  1.95   -4.21%
+  Total         207.5  Under                        Betano               1.95  Pinn  1.98  fair  2.05   -4.88%
+  Total         207.5  Under                        BetVictor            1.95  Pinn  1.98  fair  2.05   -4.88%
+  Total         207.5  Under                        Grosvenor            1.93  Pinn  1.98  fair  2.05   -5.86%
+
+Fri 11 Dec 00:10  Orlando Magic v Chicago Bulls
+  Match result         Chicago Bulls                BoyleSports          3.60  Pinn  3.95  fair  4.18  -13.92%
+  Match result         Chicago Bulls                Betano               3.60  Pinn  3.95  fair  4.18  -13.92%
+  Match result         Chicago Bulls                BetVictor            3.60  Pinn  3.95  fair  4.18  -13.92%
+  Match result         Chicago Bulls                Betfred              3.60  Pinn  3.95  fair  4.18  -13.92%
+  Match result         Chicago Bulls                Paddy Power          3.50  Pinn  3.95  fair  4.18  -16.31%
+  Match result         Chicago Bulls                Sky Bet              3.50  Pinn  3.95  fair  4.18  -16.31%
+  Match result         Chicago Bulls                Betfair Sportsbook   3.50  Pinn  3.95  fair  4.18  -16.31%
+  Match result         Orlando Magic                Paddy Power          1.29  Pinn  1.30  fair  1.31   -1.85%
+  Match result         Orlando Magic                Sky Bet              1.29  Pinn  1.30  fair  1.31   -1.85%
+  Match result         Orlando Magic                Betfair Sportsbook   1.29  Pinn  1.30  fair  1.31   -1.85%
+  Match result         Orlando Magic                Betano               1.26  Pinn  1.30  fair  1.31   -4.13%
+  Match result         Orlando Magic                BetVictor            1.26  Pinn  1.30  fair  1.31   -4.13%
+  Match result         Orlando Magic                BoyleSports          1.25  Pinn  1.30  fair  1.31   -4.89%
+  Match result         Orlando Magic                Betfred              1.25  Pinn  1.30  fair  1.31   -4.89%
+  Total         221.5  Over                         Betano               1.91  Pinn  2.00  fair  2.06   -7.32%
+  Total         221.5  Over                         BetVictor            1.91  Pinn  2.00  fair  2.06   -7.32%
+  Total         221.5  Over                         Grosvenor            1.89  Pinn  2.00  fair  2.06   -8.29%
+  Total         221.5  Under                        Grosvenor            1.91  Pinn  1.89  fair  1.94   -1.68%
+  Total         221.5  Under                        Betano               1.91  Pinn  1.89  fair  1.94   -1.68%
+  Total         221.5  Under                        BetVictor            1.91  Pinn  1.89  fair  1.94   -1.68%
+
+Fri 11 Dec 00:10  Philadelphia 76ers v Detroit Pistons
+  Match result         Detroit Pistons              Sky Bet              2.63  Pinn  2.59  fair  2.70   -2.45%
+  Match result         Detroit Pistons              Paddy Power          2.55  Pinn  2.59  fair  2.70   -5.42%
+  Match result         Detroit Pistons              Betano               2.55  Pinn  2.59  fair  2.70   -5.42%
+  Match result         Detroit Pistons              Betfair Sportsbook   2.55  Pinn  2.59  fair  2.70   -5.42%
+  Match result         Detroit Pistons              BetVictor            2.55  Pinn  2.59  fair  2.70   -5.42%
+  Match result         Detroit Pistons              Betfred              2.55  Pinn  2.59  fair  2.70   -5.42%
+  Match result         Detroit Pistons              BoyleSports          2.50  Pinn  2.59  fair  2.70   -7.28%
+  Match result         Philadelphia 76ers           Paddy Power          1.50  Pinn  1.56  fair  1.59   -5.63%
+  Match result         Philadelphia 76ers           Sky Bet              1.50  Pinn  1.56  fair  1.59   -5.63%
+  Match result         Philadelphia 76ers           BoyleSports          1.50  Pinn  1.56  fair  1.59   -5.63%
+  Match result         Philadelphia 76ers           Betano               1.50  Pinn  1.56  fair  1.59   -5.63%
+  Match result         Philadelphia 76ers           Betfair Sportsbook   1.50  Pinn  1.56  fair  1.59   -5.63%
+  Match result         Philadelphia 76ers           BetVictor            1.50  Pinn  1.56  fair  1.59   -5.63%
+  Match result         Philadelphia 76ers           Betfred              1.50  Pinn  1.56  fair  1.59   -5.63%
+  Total         213.5  Over                         Betano               1.90  Pinn  1.89  fair  1.95   -2.68%
+  Total         213.5  Over                         BetVictor            1.90  Pinn  1.89  fair  1.95   -2.68%
+  Total         213.5  Over                         Grosvenor            1.88  Pinn  1.89  fair  1.95   -3.70%
+  Total         213.5  Under                        Betano               1.95  Pinn  1.98  fair  2.05   -4.88%
+  Total         213.5  Under                        BetVictor            1.95  Pinn  1.98  fair  2.05   -4.88%
+  Total         213.5  Under                        Grosvenor            1.93  Pinn  1.98  fair  2.05   -5.86%
+
+Fri 11 Dec 00:10  Washington Wizards v Indiana Pacers
+  Match result         Indiana Pacers               Betano               1.45  Pinn  1.50  fair  1.53   -5.29%
+  Match result         Indiana Pacers               BetVictor            1.45  Pinn  1.50  fair  1.53   -5.29%
+  Match result         Indiana Pacers               Betfred              1.45  Pinn  1.50  fair  1.53   -5.29%
+  Match result         Indiana Pacers               Paddy Power          1.44  Pinn  1.50  fair  1.53   -5.95%
+  Match result         Indiana Pacers               Sky Bet              1.44  Pinn  1.50  fair  1.53   -5.95%
+  Match result         Indiana Pacers               BoyleSports          1.44  Pinn  1.50  fair  1.53   -5.95%
+  Match result         Indiana Pacers               Betfair Sportsbook   1.44  Pinn  1.50  fair  1.53   -5.95%
+  Match result         Washington Wizards           Sky Bet              2.75  Pinn  2.74  fair  2.88   -4.62%
+  Match result         Washington Wizards           Paddy Power          2.70  Pinn  2.74  fair  2.88   -6.35%
+  Match result         Washington Wizards           Betfair Sportsbook   2.70  Pinn  2.74  fair  2.88   -6.35%
+  Match result         Washington Wizards           Betano               2.65  Pinn  2.74  fair  2.88   -8.09%
+  Match result         Washington Wizards           BetVictor            2.65  Pinn  2.74  fair  2.88   -8.09%
+  Match result         Washington Wizards           Betfred              2.65  Pinn  2.74  fair  2.88   -8.09%
+  Match result         Washington Wizards           BoyleSports          2.62  Pinn  2.74  fair  2.88   -9.13%
+  Total         232.5  Over                         Betano               1.90  Pinn  1.86  fair  1.92   -0.89%
+  Total         232.5  Over                         BetVictor            1.90  Pinn  1.86  fair  1.92   -0.89%
+  Total         232.5  Over                         Grosvenor            1.88  Pinn  1.86  fair  1.92   -1.94%
+  Total         232.5  Under                        Betano               1.95  Pinn  2.02  fair  2.09   -6.72%
+  Total         232.5  Under                        BetVictor            1.95  Pinn  2.02  fair  2.09   -6.72%
+  Total         232.5  Under                        Grosvenor            1.92  Pinn  2.02  fair  2.09   -8.15%
+
+Fri 11 Dec 00:40  Brooklyn Nets v New Orleans Pelicans
+  Match result         Brooklyn Nets                Paddy Power          2.00  Pinn  2.04  fair  2.09   -4.51%
+  Match result         Brooklyn Nets                Sky Bet              2.00  Pinn  2.04  fair  2.09   -4.51%
+  Match result         Brooklyn Nets                Betfair Sportsbook   2.00  Pinn  2.04  fair  2.09   -4.51%
+  Match result         Brooklyn Nets                BoyleSports          1.91  Pinn  2.04  fair  2.09   -8.81%
+  Match result         Brooklyn Nets                Betano               1.91  Pinn  2.04  fair  2.09   -8.81%
+  Match result         Brooklyn Nets                BetVictor            1.91  Pinn  2.04  fair  2.09   -8.81%
+  Match result         Brooklyn Nets                Betfred              1.91  Pinn  2.04  fair  2.09   -8.81%
+  Match result         New Orleans Pelicans         Betfred              1.87  Pinn  1.87  fair  1.91   -2.28%
+  Match result         New Orleans Pelicans         Betano               1.85  Pinn  1.87  fair  1.91   -3.33%
+  Match result         New Orleans Pelicans         BetVictor            1.85  Pinn  1.87  fair  1.91   -3.33%
+  Match result         New Orleans Pelicans         BoyleSports          1.83  Pinn  1.87  fair  1.91   -4.38%
+  Match result         New Orleans Pelicans         Paddy Power          1.80  Pinn  1.87  fair  1.91   -5.94%
+  Match result         New Orleans Pelicans         Sky Bet              1.80  Pinn  1.87  fair  1.91   -5.94%
+  Match result         New Orleans Pelicans         Betfair Sportsbook   1.80  Pinn  1.87  fair  1.91   -5.94%
+  Handicap       -3.5  New Orleans Pelicans         Sky Bet              2.10  Pinn  2.27  fair  2.36  -11.12%
+  Handicap       -2.5  New Orleans Pelicans         Sky Bet              2.00  Pinn  2.11  fair  2.18   -8.28%
+  Handicap       -1.5  Brooklyn Nets                Sky Bet              2.10  Pinn  2.17  fair  2.24   -6.43%
+  Handicap       -1.5  New Orleans Pelicans         Sky Bet              1.83  Pinn  1.95  fair  2.00   -8.50%
+  Handicap       +1.5  Brooklyn Nets                Sky Bet              1.83  Pinn  1.95  fair  2.00   -8.50%
+  Handicap       +1.5  New Orleans Pelicans         Sky Bet              1.67  Pinn  1.76  fair  1.80   -7.41%
+  Handicap       +2.5  Brooklyn Nets                Sky Bet              1.73  Pinn  1.80  fair  1.85   -6.34%
+  Handicap       +3.5  Brooklyn Nets                Sky Bet              1.67  Pinn  1.69  fair  1.73   -3.68%
+  Total         226.5  Over                         Sky Bet              1.67  Pinn  1.74  fair  1.79   -6.66%
+  Total         226.5  Under                        Sky Bet              2.10  Pinn  2.18  fair  2.27   -7.37%
+  Total         227.5  Over                         Sky Bet              1.73  Pinn  1.81  fair  1.87   -7.40%
+  Total         227.5  Under                        Sky Bet              2.00  Pinn  2.07  fair  2.15   -7.06%
+  Total         228.5  Over                         Betano               1.90  Pinn  1.89  fair  1.96   -2.92%
+  Total         228.5  Over                         BetVictor            1.90  Pinn  1.89  fair  1.96   -2.92%
+  Total         228.5  Over                         Grosvenor            1.88  Pinn  1.89  fair  1.96   -3.94%
+  Total         228.5  Over                         Sky Bet              1.80  Pinn  1.89  fair  1.96   -8.03%
+  Total         228.5  Under                        Betano               1.95  Pinn  1.97  fair  2.04   -4.63%
+  Total         228.5  Under                        BetVictor            1.95  Pinn  1.97  fair  2.04   -4.63%
+  Total         228.5  Under                        Grosvenor            1.93  Pinn  1.97  fair  2.04   -5.61%
+  Total         228.5  Under                        Sky Bet              1.83  Pinn  1.97  fair  2.04  -10.50%
+  Total         229.5  Over                         Sky Bet              1.83  Pinn  1.99  fair  2.06  -11.23%
+  Total         229.5  Under                        Sky Bet              1.83  Pinn  1.88  fair  1.94   -5.77%
+  Total         230.5  Over                         Sky Bet              2.00  Pinn  2.09  fair  2.17   -7.83%
+  Total         230.5  Under                        Sky Bet              1.73  Pinn  1.80  fair  1.85   -6.72%
+  Total         231.5  Over                         Sky Bet              2.10  Pinn  2.19  fair  2.27   -7.58%
+  Total         231.5  Under                        Sky Bet              1.67  Pinn  1.74  fair  1.79   -6.49%
+
+Fri 11 Dec 00:40  Miami Heat v Cleveland Cavaliers
+  Match result         Cleveland Cavaliers          Sky Bet              2.00  Pinn  2.04  fair  2.09   -4.51%
+  Match result         Cleveland Cavaliers          Paddy Power          1.90  Pinn  2.04  fair  2.09   -9.28%
+  Match result         Cleveland Cavaliers          Betfair Sportsbook   1.90  Pinn  2.04  fair  2.09   -9.28%
+  Match result         Cleveland Cavaliers          Betano               1.88  Pinn  2.04  fair  2.09  -10.24%
+  Match result         Cleveland Cavaliers          BetVictor            1.88  Pinn  2.04  fair  2.09  -10.24%
+  Match result         Cleveland Cavaliers          BoyleSports          1.87  Pinn  2.04  fair  2.09  -10.72%
+  Match result         Cleveland Cavaliers          Betfred              1.87  Pinn  2.04  fair  2.09  -10.72%
+  Match result         Miami Heat                   Betano               1.91  Pinn  1.87  fair  1.91   -0.19%
+  Match result         Miami Heat                   BetVictor            1.91  Pinn  1.87  fair  1.91   -0.19%
+  Match result         Miami Heat                   Betfred              1.91  Pinn  1.87  fair  1.91   -0.19%
+  Match result         Miami Heat                   Paddy Power          1.90  Pinn  1.87  fair  1.91   -0.72%
+  Match result         Miami Heat                   Betfair Sportsbook   1.90  Pinn  1.87  fair  1.91   -0.72%
+  Match result         Miami Heat                   BoyleSports          1.87  Pinn  1.87  fair  1.91   -2.28%
+  Match result         Miami Heat                   Sky Bet              1.83  Pinn  1.87  fair  1.91   -4.38%
+  Total         232.5  Over                         Betano               1.95  Pinn  1.88  fair  1.94   +0.41%
+  Total         232.5  Over                         BetVictor            1.90  Pinn  1.88  fair  1.94   -2.16%
+  Total         232.5  Under                        BetVictor            1.95  Pinn  1.99  fair  2.06   -5.41%
+  Total         232.5  Under                        Betano               1.90  Pinn  1.99  fair  2.06   -7.84%
+  Total         233.5  Over                         Grosvenor            1.88  Pinn  1.97  fair  2.04   -8.06%
+  Total         233.5  Under                        Grosvenor            1.93  Pinn  1.89  fair  1.96   -1.39%
+
+Fri 11 Dec 01:10  Dallas Mavericks v Portland Trail Blazers
+  Match result         Dallas Mavericks             Paddy Power          1.80  Pinn  1.83  fair  1.87   -3.81%
+  Match result         Dallas Mavericks             Sky Bet              1.80  Pinn  1.83  fair  1.87   -3.81%
+  Match result         Dallas Mavericks             BoyleSports          1.80  Pinn  1.83  fair  1.87   -3.81%
+  Match result         Dallas Mavericks             Betano               1.80  Pinn  1.83  fair  1.87   -3.81%
+  Match result         Dallas Mavericks             Betfair Sportsbook   1.80  Pinn  1.83  fair  1.87   -3.81%
+  Match result         Dallas Mavericks             BetVictor            1.80  Pinn  1.83  fair  1.87   -3.81%
+  Match result         Dallas Mavericks             Betfred              1.80  Pinn  1.83  fair  1.87   -3.81%
+  Match result         Portland Trail Blazers       Paddy Power          2.00  Pinn  2.09  fair  2.15   -6.88%
+  Match result         Portland Trail Blazers       Sky Bet              2.00  Pinn  2.09  fair  2.15   -6.88%
+  Match result         Portland Trail Blazers       Betfair Sportsbook   2.00  Pinn  2.09  fair  2.15   -6.88%
+  Match result         Portland Trail Blazers       Betfred              2.00  Pinn  2.09  fair  2.15   -6.88%
+  Match result         Portland Trail Blazers       Betano               1.98  Pinn  2.09  fair  2.15   -7.81%
+  Match result         Portland Trail Blazers       BetVictor            1.98  Pinn  2.09  fair  2.15   -7.81%
+  Match result         Portland Trail Blazers       BoyleSports          1.95  Pinn  2.09  fair  2.15   -9.20%
+  Total         225.5  Over                         Betano               1.90  Pinn  1.86  fair  1.91   -0.66%
+  Total         225.5  Over                         BetVictor            1.90  Pinn  1.86  fair  1.91   -0.66%
+  Total         225.5  Under                        Betano               1.95  Pinn  2.03  fair  2.10   -6.95%
+  Total         225.5  Under                        BetVictor            1.95  Pinn  2.03  fair  2.10   -6.95%
+  Total         226.5  Over                         Grosvenor            1.93  Pinn  1.94  fair  2.00   -3.76%
+  Total         226.5  Under                        Grosvenor            1.87  Pinn  1.93  fair  2.00   -6.25%
+
+Fri 11 Dec 01:10  Milwaukee Bucks v Toronto Raptors
+  Match result         Milwaukee Bucks              Paddy Power          3.10  Pinn  3.35  fair  3.56  -12.80%
+  Match result         Milwaukee Bucks              Betfair Sportsbook   3.10  Pinn  3.35  fair  3.56  -12.80%
+  Match result         Milwaukee Bucks              Betano               3.05  Pinn  3.35  fair  3.56  -14.21%
+  Match result         Milwaukee Bucks              BetVictor            3.05  Pinn  3.35  fair  3.56  -14.21%
+  Match result         Milwaukee Bucks              Sky Bet              3.00  Pinn  3.35  fair  3.56  -15.62%
+  Match result         Milwaukee Bucks              BoyleSports          3.00  Pinn  3.35  fair  3.56  -15.62%
+  Match result         Milwaukee Bucks              Betfred              3.00  Pinn  3.35  fair  3.56  -15.62%
+  Match result         Toronto Raptors              Paddy Power          1.36  Pinn  1.37  fair  1.39   -2.25%
+  Match result         Toronto Raptors              Sky Bet              1.36  Pinn  1.37  fair  1.39   -2.25%
+  Match result         Toronto Raptors              BoyleSports          1.36  Pinn  1.37  fair  1.39   -2.25%
+  Match result         Toronto Raptors              Betano               1.36  Pinn  1.37  fair  1.39   -2.25%
+  Match result         Toronto Raptors              Betfair Sportsbook   1.36  Pinn  1.37  fair  1.39   -2.25%
+  Match result         Toronto Raptors              BetVictor            1.36  Pinn  1.37  fair  1.39   -2.25%
+  Match result         Toronto Raptors              Betfred              1.36  Pinn  1.37  fair  1.39   -2.25%
+  Total         227.5  Over                         Betano               1.90  Pinn  1.88  fair  1.93   -1.69%
+  Total         227.5  Over                         BetVictor            1.90  Pinn  1.88  fair  1.93   -1.69%
+  Total         227.5  Over                         Grosvenor            1.89  Pinn  1.88  fair  1.93   -2.20%
+  Total         227.5  Under                        Betano               1.95  Pinn  2.01  fair  2.07   -5.90%
+  Total         227.5  Under                        BetVictor            1.95  Pinn  2.01  fair  2.07   -5.90%
+  Total         227.5  Under                        Grosvenor            1.91  Pinn  2.01  fair  2.07   -7.83%
+
+Fri 11 Dec 02:10  Phoenix Suns v Oklahoma City Thunder
+  Match result         Oklahoma City Thunder        Sky Bet              1.62  Pinn  1.65  fair  1.68   -3.63%
+  Match result         Oklahoma City Thunder        Betano               1.60  Pinn  1.65  fair  1.68   -4.82%
+  Match result         Oklahoma City Thunder        BetVictor            1.60  Pinn  1.65  fair  1.68   -4.82%
+  Match result         Oklahoma City Thunder        Betfred              1.60  Pinn  1.65  fair  1.68   -4.82%
+  Match result         Oklahoma City Thunder        Paddy Power          1.57  Pinn  1.65  fair  1.68   -6.60%
+  Match result         Oklahoma City Thunder        BoyleSports          1.57  Pinn  1.65  fair  1.68   -6.60%
+  Match result         Oklahoma City Thunder        Betfair Sportsbook   1.57  Pinn  1.65  fair  1.68   -6.60%
+  Match result         Phoenix Suns                 Paddy Power          2.38  Pinn  2.39  fair  2.47   -3.59%
+  Match result         Phoenix Suns                 Betfair Sportsbook   2.38  Pinn  2.39  fair  2.47   -3.59%
+  Match result         Phoenix Suns                 BoyleSports          2.30  Pinn  2.39  fair  2.47   -6.83%
+  Match result         Phoenix Suns                 Betano               2.30  Pinn  2.39  fair  2.47   -6.83%
+  Match result         Phoenix Suns                 BetVictor            2.30  Pinn  2.39  fair  2.47   -6.83%
+  Match result         Phoenix Suns                 Betfred              2.30  Pinn  2.39  fair  2.47   -6.83%
+  Match result         Phoenix Suns                 Sky Bet              2.25  Pinn  2.39  fair  2.47   -8.85%
+  Total         222.5  Over                         Betano               1.90  Pinn  1.88  fair  1.94   -1.92%
+  Total         222.5  Over                         BetVictor            1.90  Pinn  1.88  fair  1.94   -1.92%
+  Total         222.5  Over                         Grosvenor            1.87  Pinn  1.88  fair  1.94   -3.47%
+  Total         222.5  Under                        Grosvenor            1.93  Pinn  2.00  fair  2.07   -6.63%
+  Total         222.5  Under                        Betano               1.90  Pinn  2.00  fair  2.07   -8.08%
+  Total         222.5  Under                        BetVictor            1.90  Pinn  2.00  fair  2.07   -8.08%
+
+Fri 11 Dec 03:10  Golden State Warriors v Denver Nuggets
+  Match result         Denver Nuggets               BoyleSports          1.80  Pinn  1.80  fair  1.84   -2.16%
+  Match result         Denver Nuggets               Betano               1.80  Pinn  1.80  fair  1.84   -2.16%
+  Match result         Denver Nuggets               BetVictor            1.80  Pinn  1.80  fair  1.84   -2.16%
+  Match result         Denver Nuggets               Betfred              1.80  Pinn  1.80  fair  1.84   -2.16%
+  Match result         Denver Nuggets               Paddy Power          1.73  Pinn  1.80  fair  1.84   -5.97%
+  Match result         Denver Nuggets               Sky Bet              1.73  Pinn  1.80  fair  1.84   -5.97%
+  Match result         Golden State Warriors        Paddy Power          2.10  Pinn  2.13  fair  2.19   -4.14%
+  Match result         Golden State Warriors        Sky Bet              2.10  Pinn  2.13  fair  2.19   -4.14%
+  Match result         Golden State Warriors        Betfred              2.00  Pinn  2.13  fair  2.19   -8.71%
+  Match result         Golden State Warriors        Betano               1.98  Pinn  2.13  fair  2.19   -9.62%
+  Match result         Golden State Warriors        BetVictor            1.98  Pinn  2.13  fair  2.19   -9.62%
+  Match result         Golden State Warriors        BoyleSports          1.95  Pinn  2.13  fair  2.19  -10.99%
+  Total         233.5  Over                         Grosvenor            1.93  Pinn  1.97  fair  2.04   -5.33%
+  Total         233.5  Over                         Betano               1.90  Pinn  1.97  fair  2.04   -6.81%
+  Total         233.5  Over                         BetVictor            1.90  Pinn  1.97  fair  2.04   -6.81%
+  Total         233.5  Under                        Betano               1.90  Pinn  1.90  fair  1.96   -3.19%
+  Total         233.5  Under                        BetVictor            1.90  Pinn  1.90  fair  1.96   -3.19%
+  Total         233.5  Under                        Grosvenor            1.88  Pinn  1.90  fair  1.96   -4.21%
+
+Fri 11 Dec 03:10  Los Angeles Lakers v Utah Jazz
+  Match result         Los Angeles Lakers           Paddy Power          1.40  Pinn  1.43  fair  1.46   -3.78%
+  Match result         Los Angeles Lakers           Sky Bet              1.40  Pinn  1.43  fair  1.46   -3.78%
+  Match result         Los Angeles Lakers           BoyleSports          1.40  Pinn  1.43  fair  1.46   -3.78%
+  Match result         Los Angeles Lakers           Betano               1.40  Pinn  1.43  fair  1.46   -3.78%
+  Match result         Los Angeles Lakers           BetVictor            1.40  Pinn  1.43  fair  1.46   -3.78%
+  Match result         Los Angeles Lakers           Betfred              1.40  Pinn  1.43  fair  1.46   -3.78%
+  Match result         Utah Jazz                    Paddy Power          2.88  Pinn  3.03  fair  3.20   -9.93%
+  Match result         Utah Jazz                    Sky Bet              2.88  Pinn  3.03  fair  3.20   -9.93%
+  Match result         Utah Jazz                    Betano               2.88  Pinn  3.03  fair  3.20   -9.93%
+  Match result         Utah Jazz                    BetVictor            2.88  Pinn  3.03  fair  3.20   -9.93%
+  Match result         Utah Jazz                    Betfred              2.88  Pinn  3.03  fair  3.20   -9.93%
+  Match result         Utah Jazz                    BoyleSports          2.80  Pinn  3.03  fair  3.20  -12.43%
+  Total         222.5  Over                         Betano               1.90  Pinn  1.92  fair  1.97   -3.73%
+  Total         222.5  Over                         BetVictor            1.90  Pinn  1.92  fair  1.97   -3.73%
+  Total         222.5  Over                         Grosvenor            1.88  Pinn  1.92  fair  1.97   -4.74%
+  Total         222.5  Under                        Grosvenor            1.92  Pinn  1.97  fair  2.03   -5.29%
+  Total         222.5  Under                        Betano               1.90  Pinn  1.97  fair  2.03   -6.27%
+  Total         222.5  Under                        BetVictor            1.90  Pinn  1.97  fair  2.03   -6.27%
+
+Fri 11 Dec 03:10  Sacramento Kings v Minnesota Timberwolves
+  Match result         Minnesota Timberwolves       Sky Bet              1.22  Pinn  1.23  fair  1.25   -2.04%
+  Match result         Minnesota Timberwolves       Betano               1.22  Pinn  1.23  fair  1.25   -2.04%
+  Match result         Minnesota Timberwolves       BetVictor            1.22  Pinn  1.23  fair  1.25   -2.04%
+  Match result         Minnesota Timberwolves       Betfred              1.22  Pinn  1.23  fair  1.25   -2.04%
+  Match result         Minnesota Timberwolves       Paddy Power          1.20  Pinn  1.23  fair  1.25   -3.64%
+  Match result         Minnesota Timberwolves       BoyleSports          1.20  Pinn  1.23  fair  1.25   -3.64%
+  Match result         Sacramento Kings             Paddy Power          4.33  Pinn  4.63  fair  5.08  -14.69%
+  Match result         Sacramento Kings             Betano               4.20  Pinn  4.63  fair  5.08  -17.25%
+  Match result         Sacramento Kings             BetVictor            4.20  Pinn  4.63  fair  5.08  -17.25%
+  Match result         Sacramento Kings             Betfred              4.20  Pinn  4.63  fair  5.08  -17.25%
+  Match result         Sacramento Kings             BoyleSports          4.10  Pinn  4.63  fair  5.08  -19.22%
+  Match result         Sacramento Kings             Sky Bet              4.00  Pinn  4.63  fair  5.08  -21.19%
+  Total         216.5  Over                         Grosvenor            1.91  Pinn  1.89  fair  1.95   -2.17%
+  Total         216.5  Over                         Betano               1.90  Pinn  1.89  fair  1.95   -2.68%
+  Total         216.5  Over                         BetVictor            1.90  Pinn  1.89  fair  1.95   -2.68%
+  Total         216.5  Under                        Betano               1.90  Pinn  1.98  fair  2.05   -7.32%
+  Total         216.5  Under                        BetVictor            1.90  Pinn  1.98  fair  2.05   -7.32%
+  Total         216.5  Under                        Grosvenor            1.88  Pinn  1.98  fair  2.05   -8.30%
+
+Fri 11 Dec 03:40  Los Angeles Clippers v Houston Rockets
+  Match result         Houston Rockets              Sky Bet              1.25  Pinn  1.26  fair  1.28   -2.21%
+  Match result         Houston Rockets              BoyleSports          1.25  Pinn  1.26  fair  1.28   -2.21%
+  Match result         Houston Rockets              Betano               1.24  Pinn  1.26  fair  1.28   -3.00%
+  Match result         Houston Rockets              BetVictor            1.24  Pinn  1.26  fair  1.28   -3.00%
+  Match result         Houston Rockets              Betfred              1.24  Pinn  1.26  fair  1.28   -3.00%
+  Match result         Houston Rockets              Paddy Power          1.22  Pinn  1.26  fair  1.28   -4.56%
+  Match result         Los Angeles Clippers         Paddy Power          4.10  Pinn  4.20  fair  4.59  -10.74%
+  Match result         Los Angeles Clippers         Betano               4.00  Pinn  4.20  fair  4.59  -12.92%
+  Match result         Los Angeles Clippers         BetVictor            4.00  Pinn  4.20  fair  4.59  -12.92%
+  Match result         Los Angeles Clippers         Betfred              4.00  Pinn  4.20  fair  4.59  -12.92%
+  Match result         Los Angeles Clippers         BoyleSports          3.90  Pinn  4.20  fair  4.59  -15.09%
+  Match result         Los Angeles Clippers         Sky Bet              3.75  Pinn  4.20  fair  4.59  -18.36%
+  Handicap      -11.5  Houston Rockets              Sky Bet              2.20  Pinn  2.32  fair  2.41   -8.72%
+  Handicap      -10.5  Houston Rockets              Sky Bet              2.00  Pinn  2.15  fair  2.23  -10.13%
+  Handicap       -9.5  Houston Rockets              Sky Bet              1.83  Pinn  1.99  fair  2.05  -10.71%
+  Handicap       -8.5  Houston Rockets              Sky Bet              1.80  Pinn  1.83  fair  1.88   -4.22%
+  Handicap       -7.5  Houston Rockets              Sky Bet              1.67  Pinn  1.71  fair  1.75   -4.78%
+  Handicap       -6.5  Houston Rockets              Sky Bet              1.57  Pinn  1.62  fair  1.66   -5.25%
+  Handicap       +6.5  Los Angeles Clippers         Sky Bet              2.25  Pinn  2.42  fair  2.52  -10.79%
+  Handicap       +7.5  Los Angeles Clippers         Sky Bet              2.10  Pinn  2.24  fair  2.33   -9.74%
+  Handicap       +8.5  Los Angeles Clippers         Sky Bet              1.91  Pinn  2.07  fair  2.14  -10.63%
+  Handicap       +9.5  Los Angeles Clippers         Sky Bet              1.83  Pinn  1.90  fair  1.95   -6.29%
+  Handicap      +10.5  Los Angeles Clippers         Sky Bet              1.73  Pinn  1.77  fair  1.82   -4.74%
+  Handicap      +11.5  Los Angeles Clippers         Sky Bet              1.62  Pinn  1.67  fair  1.71   -5.22%
+  Total         218.5  Over                         Sky Bet              1.67  Pinn  1.78  fair  1.83   -8.86%
+  Total         218.5  Under                        Sky Bet              2.10  Pinn  2.12  fair  2.20   -4.61%
+  Total         219.5  Over                         Betano               1.90  Pinn  1.85  fair  1.91   -0.61%
+  Total         219.5  Over                         BetVictor            1.90  Pinn  1.85  fair  1.91   -0.61%
+  Total         219.5  Over                         Sky Bet              1.73  Pinn  1.85  fair  1.91   -9.50%
+  Total         219.5  Under                        Sky Bet              2.00  Pinn  2.02  fair  2.10   -4.63%
+  Total         219.5  Under                        Betano               1.90  Pinn  2.02  fair  2.10   -9.39%
+  Total         219.5  Under                        BetVictor            1.90  Pinn  2.02  fair  2.10   -9.39%
+  Total         220.5  Over                         Grosvenor            1.89  Pinn  1.94  fair  2.00   -5.76%
+  Total         220.5  Over                         Sky Bet              1.80  Pinn  1.94  fair  2.00  -10.24%
+  Total         220.5  Under                        Sky Bet              1.91  Pinn  1.93  fair  2.00   -4.24%
+  Total         220.5  Under                        Grosvenor            1.91  Pinn  1.93  fair  2.00   -4.24%
+  Total         221.5  Over                         Sky Bet              1.83  Pinn  2.03  fair  2.10  -12.95%
+  Total         221.5  Under                        Sky Bet              1.83  Pinn  1.85  fair  1.91   -4.05%
+  Total         222.5  Over                         Sky Bet              2.00  Pinn  2.12  fair  2.20   -9.15%
+  Total         222.5  Under                        Sky Bet              1.73  Pinn  1.78  fair  1.83   -5.58%
+  Total         223.5  Over                         Sky Bet              2.10  Pinn  2.23  fair  2.32   -9.54%
+  Total         223.5  Under                        Sky Bet              1.67  Pinn  1.71  fair  1.76   -4.93%</pre></details><h2>Games scanned</h2><table><tr><th>Kick-off (UK)</th><th>Game</th><th>Competition</th></tr><tr><td>Fri 11 Dec 00:10</td><td>Charlotte Hornets v New York Knicks</td><td>NBA</td></tr><tr><td>Fri 11 Dec 00:10</td><td>Orlando Magic v Chicago Bulls</td><td>NBA</td></tr><tr><td>Fri 11 Dec 00:10</td><td>Philadelphia 76ers v Detroit Pistons</td><td>NBA</td></tr><tr><td>Fri 11 Dec 00:10</td><td>Washington Wizards v Indiana Pacers</td><td>NBA</td></tr><tr><td>Fri 11 Dec 00:40</td><td>Brooklyn Nets v New Orleans Pelicans</td><td>NBA</td></tr><tr><td>Fri 11 Dec 00:40</td><td>Miami Heat v Cleveland Cavaliers</td><td>NBA</td></tr><tr><td>Fri 11 Dec 01:10</td><td>Dallas Mavericks v Portland Trail Blazers</td><td>NBA</td></tr><tr><td>Fri 11 Dec 01:10</td><td>Milwaukee Bucks v Toronto Raptors</td><td>NBA</td></tr><tr><td>Fri 11 Dec 02:10</td><td>Phoenix Suns v Oklahoma City Thunder</td><td>NBA</td></tr><tr><td>Fri 11 Dec 03:10</td><td>Golden State Warriors v Denver Nuggets</td><td>NBA</td></tr><tr><td>Fri 11 Dec 03:10</td><td>Los Angeles Lakers v Utah Jazz</td><td>NBA</td></tr><tr><td>Fri 11 Dec 03:10</td><td>Sacramento Kings v Minnesota Timberwolves</td><td>NBA</td></tr><tr><td>Fri 11 Dec 03:40</td><td>Los Angeles Clippers v Houston Rockets</td><td>NBA</td></tr></table></div>
+<p class=m>After placing a bet, press its button and paste into Terminal (in the ev-finder folder) to log it.
+Settle later with <code>python3 betlog.py settle ID --result win|loss|void</code>. <code>python3 betlog.py report</code> shows your bankroll.</p>
+<script>
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button.cp"); if (!b) return;
+  const t = b.dataset.cmd, done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy log command", 1500); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  function fallback() { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a);
+    a.select(); try { document.execCommand("copy"); done(); } catch (e) { prompt("Copy this:", t); } a.remove(); }
+});
+</script>
